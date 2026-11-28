@@ -143,9 +143,12 @@ public sealed class AdminTripLoadService(
         return await db.Database.SqlQuery<AdminTripLoadStatusResponse>($"""
             SELECT v.planned_trip_id AS "PlannedTripId", v.trip_code AS "TripCode", v.service_date AS "ServiceDate",
                    v.boarding_status AS "BoardingStatus", v.observed_load_kg AS "ObservedLoadKg",
-                   v.observed_at AS "ObservedAt", v.max_load_kg AS "MaxLoadKg", v.load_status AS "LoadStatus"
+                   v.observed_at AS "ObservedAt",
+                   CASE WHEN cp.status = 'PUBLISHED' THEN v.max_load_kg ELSE NULL END AS "MaxLoadKg",
+                   CASE WHEN pt.load_profile_id IS NOT NULL AND cp.status IS DISTINCT FROM 'PUBLISHED' THEN 'NO_DATA' ELSE v.load_status END AS "LoadStatus"
             FROM metro.v_trip_load_status v
             JOIN metro.planned_trips pt ON pt.operator_id = v.operator_id AND pt.id = v.planned_trip_id
+            LEFT JOIN metro.capacity_profiles cp ON cp.operator_id = pt.operator_id AND cp.id = pt.load_profile_id
             WHERE v.operator_id = {opId} AND ({tripId}::uuid IS NULL OR v.planned_trip_id = {tripId})
               AND ({lineId}::uuid IS NULL OR pt.line_id = {lineId}) AND ({serviceDate}::date IS NULL OR v.service_date = {serviceDate})
             ORDER BY v.service_date DESC, pt.planned_start_at ASC LIMIT 200
@@ -163,9 +166,14 @@ public sealed class AdminTripLoadService(
         if (trip.Status is "COMPLETED" or "CANCELLED")
             throw new NetworkAdminException("TRIP_ALREADY_ENDED", StatusCodes.Status409Conflict, "Cannot record load on a completed or cancelled trip.");
 
-        decimal? maxKg = trip.LoadProfileId.HasValue
-            ? await db.Database.SqlQuery<decimal?>($"""SELECT max_load_kg AS "Value" FROM metro.capacity_profiles WHERE operator_id = {opId} AND id = {trip.LoadProfileId}""").SingleOrDefaultAsync(ct)
-            : null;
+        decimal? maxKg = null;
+        if (trip.LoadProfileId.HasValue)
+        {
+            var profile = await db.Database.SqlQuery<LoadProfileLimitRow>($"""SELECT status AS "Status", max_load_kg AS "MaxLoadKg" FROM metro.capacity_profiles WHERE operator_id = {opId} AND id = {trip.LoadProfileId}""").SingleOrDefaultAsync(ct);
+            if (profile is null || profile.Status != "PUBLISHED")
+                throw new NetworkAdminException("LOAD_PROFILE_NOT_PUBLISHED", StatusCodes.Status409Conflict, $"Assigned load profile must be PUBLISHED before recording load observations (current status: '{profile?.Status ?? "MISSING"}').");
+            maxKg = profile.MaxLoadKg;
+        }
         var id = Guid.NewGuid();
         var note = string.IsNullOrWhiteSpace(req.Note) ? null : req.Note.Trim();
         await ExecuteMappedAsync("LOAD_OBSERVATION_CONFLICT", "Load observation conflict.", async () =>
@@ -251,6 +259,7 @@ public sealed class AdminTripLoadService(
             catch (Exception ex) { throw NetworkAdminHelper.MapPostgresException(ex, dupCode, dupMsg); }
         });
 
+    private sealed record LoadProfileLimitRow(string Status, decimal? MaxLoadKg);
     private sealed record TrainsetRow(Guid Id, string Code, string? DepotCode, string Status, DateTime UpdatedAt);
     private sealed record CarRow(Guid Id, Guid TrainsetId, string Code, short SequenceNo, string? CarType, decimal? MaxLoadKg);
     private sealed record CarLimitSummary(int MissingCount, decimal TotalKg);

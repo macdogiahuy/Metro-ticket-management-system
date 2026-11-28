@@ -57,7 +57,7 @@ public sealed class AdminTripLoadEndpointsTests(MetroWebApplicationFactory facto
             }),
             HttpStatusCode.BadRequest, "LOAD_PROFILE_CAR_LIMIT_EXCEEDED");
 
-        // 3. Create valid 18,000.0 kg profile, enforce maker-checker on approve, publish with Admin 2, attach to trip.
+        // 3. Create valid 18,000.0 kg profile, enforce DRAFT/PENDING_APPROVAL rejection (both layers), maker-checker, publish, attach.
         var lpRes = await SendWithIdemAsync(client, HttpMethod.Post, "/api/v1/admin/trip-load/profiles", new
         {
             code = $"LP-{seed.Suffix}", lineId = seed.LineId, trainsetId = tsId, maxLoadKg = 18000.0m,
@@ -65,6 +65,49 @@ public sealed class AdminTripLoadEndpointsTests(MetroWebApplicationFactory facto
         }, $"lp-{seed.Suffix}");
         Assert.Equal(HttpStatusCode.Created, lpRes.StatusCode);
         var lpId = JsonDocument.Parse(await lpRes.Content.ReadAsStringAsync()).RootElement.GetProperty("id").GetGuid();
+
+        // Layer 1: DRAFT profile cannot be attached to trip.
+        await AssertProblemAsync(
+            await client.PutAsJsonAsync($"/api/v1/admin/trips/{seed.TripId}", new { status = "READY", loadProfileId = lpId, reason = "Attach draft" }),
+            HttpStatusCode.Conflict, "LOAD_PROFILE_NOT_PUBLISHED");
+
+        // Layer 1 + Layer 2 defense-in-depth: PENDING_APPROVAL profile cannot be attached AND cannot be used for observations or status limit.
+        var pendingProfileId = Guid.NewGuid();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            scope.ServiceProvider.GetRequiredService<IOperatorContext>().CurrentOperatorId = seed.OperatorId;
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO metro.capacity_profiles (id, operator_id, code, version, line_id, trainset_id, seated_capacity, standing_capacity, max_load_kg, status, effective_from, created_by_user_id)
+                VALUES ({pendingProfileId}, {seed.OperatorId}, {$"LP-PND-{seed.Suffix}"}, 1, {seed.LineId}, {tsId}, 0, 0, 18000.0, 'PENDING_APPROVAL', {now.AddMinutes(-5)}, {seed.Admin1.Id})
+                """);
+        }
+        await AssertProblemAsync(
+            await client.PutAsJsonAsync($"/api/v1/admin/trips/{seed.TripId}", new { status = "READY", loadProfileId = pendingProfileId, reason = "Attach pending" }),
+            HttpStatusCode.Conflict, "LOAD_PROFILE_NOT_PUBLISHED");
+
+        // Simulate legacy/direct-DB link to DRAFT and PENDING_APPROVAL profiles -> RecordLoadObservation must reject 409 & GetTripLoadStatuses hides maxLoadKg.
+        foreach (var unpublishedId in new[] { lpId, pendingProfileId })
+        {
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.planned_trips SET load_profile_id = {unpublishedId} WHERE operator_id = {seed.OperatorId} AND id = {seed.TripId}");
+            }
+            await AssertProblemAsync(
+                await client.PostAsJsonAsync("/api/v1/admin/trip-load/observations", new { plannedTripId = seed.TripId, observedLoadKg = 1000.0m, note = "Unpublished guard" }),
+                HttpStatusCode.Conflict, "LOAD_PROFILE_NOT_PUBLISHED");
+            var unpubStatusRes = await client.GetAsync($"/api/v1/admin/trip-load?tripId={seed.TripId}");
+            Assert.Equal(HttpStatusCode.OK, unpubStatusRes.StatusCode);
+            using var unpubDoc = JsonDocument.Parse(await unpubStatusRes.Content.ReadAsStringAsync());
+            Assert.Equal(JsonValueKind.Null, unpubDoc.RootElement[0].GetProperty("maxLoadKg").ValueKind);
+            Assert.Equal("NO_DATA", unpubDoc.RootElement[0].GetProperty("loadStatus").GetString());
+        }
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.planned_trips SET load_profile_id = NULL WHERE operator_id = {seed.OperatorId} AND id = {seed.TripId}");
+        }
 
         await AssertProblemAsync(
             await client.PostAsJsonAsync($"/api/v1/admin/trip-load/profiles/{lpId}/approve", new { reason = "Self" }),
