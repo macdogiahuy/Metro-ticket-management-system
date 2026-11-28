@@ -1,10 +1,95 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: light dark;
+  font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+  color: var(--color-text);
+  background: var(--color-bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  /* Semantic tokens from the Vietnam Metro reference screens. */
+  --color-brand: #ad3529;
+  --color-brand-strong: #83252d;
+  --color-brand-soft: #f7e8da;
+  --color-gold: #c69747;
+  --color-bg: #fff8ef;
+  --color-surface: #fffdf9;
+  --color-surface-muted: #f8eee4;
+  --color-text: #302b29;
+  --color-text-muted: #81766e;
+  --color-border: #eaded2;
+  --color-success: #267762;
+  --color-warning: #bd8b36;
+  --color-danger: #b52e3b;
+  --color-info: #527b91;
+  --color-focus: #a13b2e;
+  --color-brand-deep: #6e282d;
+  --color-brand-mid: #a3332c;
+  --color-brand-bright: #c24932;
+  --color-brand-contrast: #fff8ed;
+  --color-gold-light: #f1cf85;
+  --color-gold-pale: #eed2a1;
+  --color-success-soft: #e2f0e9;
+  --color-text-strong: #433730;
+  --color-text-secondary: #655b54;
+  --color-text-subtle: #9a8b7d;
+  --color-border-soft: #f0e5dc;
+  --color-surface-paper: #fffdf9;
+  --color-surface-warm: #fffaf4;
+  --color-surface-cream: #fff8ef;
+  --color-brand-wash: #f7e9dc;
+  --color-warning-wash: #f7eddc;
+  --color-accent-muted: #aa5141;
+  --color-accent-mid: #bc7661;
+  --color-accent-deep: #a25a47;
+  --color-border-warm: #c9b6a5;
+  --color-border-warm-light: #c5b4a6;
+  --color-glass-brand: rgba(255, 244, 224, .11);
+  --color-glass-surface: rgba(255, 253, 249, .8);
+  --color-glass-gold: rgba(217, 167, 90, .48);
+  --color-glass-gold-light: rgba(255, 246, 226, .42);
+  --shadow-mark: 0 5px 12px rgba(131, 37, 45, .16);
+  --shadow-light: 0 8px 20px rgba(57, 20, 18, .15);
+  --shadow-workspace: 0 7px 23px rgba(73, 47, 33, .035);
+  --shadow-brand: 0 7px 17px rgba(131, 37, 45, .17);
+  --shadow-brand-hover: 0 10px 22px rgba(131, 37, 45, .23);
+  --shadow-metro-card: 0 26px 55px rgba(40, 11, 15, .28);
+  --shadow-floating: 0 10px 25px rgba(48, 11, 16, .16);
+  --shadow-auth-button: 0 8px 18px rgba(133, 36, 42, .16);
+  --shadow-focus: 0 0 0 3px rgba(173, 53, 41, .12);
+  --font-sans: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --control-height: 42px;
+  --shadow-card: 0 12px 36px rgba(72, 43, 29, .07);
+  --content-max-width: 1240px;
+  --page-gutter: clamp(20px, 5vw, 72px);
+  --header-height: 78px;
+  --sidebar-width: 264px;
+  --z-sticky: 10;
+  --z-dialog: 30;
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+* { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; background: var(--color-bg); }
+body { min-width: 320px; min-height: 100vh; margin: 0; font-family: var(--font-sans); color: var(--color-text); background: var(--color-bg); }
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+a { color: inherit; }
+::selection { color: var(--color-brand-contrast); background: var(--color-brand); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
