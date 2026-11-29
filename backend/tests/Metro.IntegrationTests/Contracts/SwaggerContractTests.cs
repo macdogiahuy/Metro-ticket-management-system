@@ -1,5 +1,6 @@
 using Metro.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.Swagger;
 
@@ -86,6 +87,20 @@ public sealed class SwaggerContractTests(MetroWebApplicationFactory factory)
         var createNoticeOp = swagger.Paths["/api/v1/admin/notices"].Operations[OperationType.Post];
         Assert.Contains(createNoticeOp.Parameters, p => p.Name == "Idempotency-Key");
         Assert.NotEmpty(createNoticeOp.Security);
+        var createLoadProfileOp = swagger.Paths["/api/v1/admin/trip-load/profiles"].Operations[OperationType.Post];
+        Assert.Contains(createLoadProfileOp.Parameters, p => p.Name == "Idempotency-Key");
+        Assert.NotEmpty(createLoadProfileOp.Security);
+        var loadProfileExample = Assert.IsType<OpenApiObject>(createLoadProfileOp.RequestBody.Content["application/json"].Example);
+        Assert.True(
+            (loadProfileExample.TryGetValue("lineId", out var lineScope) && lineScope is OpenApiString lineStr && Guid.TryParse(lineStr.Value, out _)) ||
+            (loadProfileExample.TryGetValue("trainsetId", out var tsScope) && tsScope is OpenApiString tsStr && Guid.TryParse(tsStr.Value, out _)),
+            "CreateAdminLoadProfile OpenAPI example must include a valid lineId or trainsetId scope.");
+        var obsExample = Assert.IsType<OpenApiObject>(swagger.Paths["/api/v1/admin/trip-load/observations"].Operations[OperationType.Post].RequestBody.Content["application/json"].Example);
+        Assert.Contains("plannedTripId", obsExample.Keys);
+        Assert.Contains("observedLoadKg", obsExample.Keys);
+        var etaExample = Assert.IsType<OpenApiObject>(swagger.Paths["/api/v1/admin/trip-load/eta"].Operations[OperationType.Post].RequestBody.Content["application/json"].Example);
+        Assert.Contains("plannedTripId", etaExample.Keys);
+        Assert.Contains("stationId", etaExample.Keys);
         Assert.Contains("/api/v1/service-status", swagger.Paths.Keys);
         Assert.Contains("/api/v1/payments", swagger.Paths.Keys);
         Assert.Contains("/api/v1/payments/{id}/retry", swagger.Paths.Keys);
