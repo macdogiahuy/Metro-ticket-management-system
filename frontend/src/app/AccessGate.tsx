@@ -9,15 +9,16 @@ type AccessGateProps = {
 
 export function AccessGate({ roles, children }: AccessGateProps) {
   const location = useLocation();
-  const { accessToken, user } = useSessionStore();
+  const { accessToken, user, profileLoading, clearSession } = useSessionStore();
 
   if (!accessToken) {
     return <Navigate to="/auth/login" replace state={{ returnTo: location.pathname }} />;
   }
 
-  // A token without a resolved /auth/me profile is not enough to choose a shell.
+  // Keep the shell hidden while FE-02 resolves the profile; never spin forever on failure.
   if (!user) {
-    return <Spin className="route-loading" size="large" aria-label="Đang khôi phục phiên" />;
+    if (profileLoading) return <Spin className="route-loading" size="large" aria-label="Đang khôi phục phiên" />;
+    return <main className="system-state"><Result status="error" title="Không thể tải hồ sơ phiên" subTitle="Vui lòng đăng nhập lại để tiếp tục." extra={<Link className="button button-primary" to="/auth/login" onClick={clearSession}>Đăng nhập lại</Link>} /></main>;
   }
 
   if (!roles.some((role) => user.roles.includes(role))) {
