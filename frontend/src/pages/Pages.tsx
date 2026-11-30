@@ -1,24 +1,7 @@
 import { Card } from 'antd';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { ResourceState } from '../shared/ui/ResourceState';
-
-const routeCopy: Record<string, [string, string]> = {
-  '/network': ['Khám phá mạng lưới Metro', 'Tìm tuyến và nhà ga.'],
-  '/fare': ['Tra cứu giá vé', 'Xem thông tin vé và chính sách giá.'],
-  '/service-status': ['Thông tin vận hành', 'Theo dõi tình trạng phục vụ.'],
-  '/auth/login': ['Đăng nhập', 'Truy cập vé và hành trình của bạn.'],
-  '/auth/register': ['Tạo tài khoản', 'Đăng ký để quản lý các chuyến đi.'],
-  '/auth/verify-email': ['Xác minh email', 'Hoàn tất xác minh tài khoản.'],
-};
-
-const workspaceCopy: Record<string, string> = {
-  bookings: 'Đơn hàng & đặt vé', tickets: 'Vé của tôi', consents: 'Đồng ý mua vé',
-  payments: 'Lịch sử thanh toán', orders: 'Lịch sử đơn hàng', refunds: 'Yêu cầu hoàn tiền',
-  'ticket-changes': 'Yêu cầu đổi vé', profile: 'Hồ sơ cá nhân', eligibility: 'Hồ sơ ưu tiên',
-  gate: 'Soát vé tại cổng', lookup: 'Tra cứu vé', 'qr-support': 'Hỗ trợ QR', admin: 'Tổng quan vận hành',
-  accounts: 'Quản lý tài khoản', fares: 'Sản phẩm & giá vé', network: 'Tuyến & nhà ga',
-  schedules: 'Lịch & chuyến', operations: 'Vận hành', reports: 'Báo cáo',
-};
+import pageCopy from './page-copy.json';
 
 export function PublicLayout() {
   return <div className="public-layout">
@@ -45,7 +28,7 @@ export function AuthLayout() {
 
 export function AuthEntryPage() {
   const { pathname } = useLocation();
-  const [title, description] = routeCopy[pathname] ?? routeCopy['/auth/login'];
+  const [title, description] = pageCopy.routes[pathname as keyof typeof pageCopy.routes] ?? pageCopy.routes['/auth/login'];
   return <Card className="auth-card" variant="borderless"><div className="eyebrow">Tài khoản</div>
     <h2>{title}</h2><p>{description}</p><ResourceState status="empty" title="Khung tài khoản FE-01" description="Biểu mẫu và xác thực sẽ nối trong FE-02." />
     <Link to={pathname === '/auth/register' ? '/auth/login' : '/auth/register'}>{pathname === '/auth/register' ? 'Đăng nhập' : 'Tạo tài khoản'}</Link>
@@ -60,7 +43,7 @@ export function PublicInfoPage({ title, description }: { title: string; descript
 
 export function WorkspaceRoute() {
   const slug = useLocation().pathname.split('/').filter(Boolean).at(-1) ?? 'app';
-  const title = workspaceCopy[slug] ?? 'Không gian làm việc';
+  const title = pageCopy.workspace[slug as keyof typeof pageCopy.workspace] ?? 'Không gian làm việc';
   return <section className="page-wrap workspace-page"><div className="eyebrow">VIETNAM METRO</div><h1>{title}</h1>
     <ResourceState status="empty" title="Khung FE-01 sẵn sàng" description="Nghiệp vụ sẽ được nối ở task tương ứng." />
   </section>;
