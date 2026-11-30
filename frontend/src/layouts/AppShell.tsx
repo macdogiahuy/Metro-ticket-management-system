@@ -25,11 +25,12 @@ export function AppShell({ kind }: { kind: ShellKind }) {
   const [open, setOpen] = useState(false);
   const user = useSessionStore((state) => state.user);
   return <div className={`workspace workspace-${kind}`}>
+    <a className="skip-link" href="#workspace-main">Bỏ qua điều hướng</a>
     <aside className="workspace-sidebar"><Brand /><Navigation kind={kind} /><div className="sidebar-footer">{shellTitle[kind]}</div></aside>
     <Drawer className="mobile-nav-drawer" placement="left" open={open} onClose={() => setOpen(false)} title={<Brand />} width={286}><Navigation kind={kind} close={() => setOpen(false)} /></Drawer>
     <div className="workspace-main"><header className="workspace-topbar">
-      <Button className="mobile-menu-button" onClick={() => setOpen(true)} aria-label="Mở điều hướng">☰</Button>
+      <Button className="mobile-menu-button" onClick={() => setOpen(true)} aria-label="Mở điều hướng" aria-expanded={open}>☰</Button>
       <strong>{shellTitle[kind]}</strong><span className="user-name">{user?.fullName ?? 'Tài khoản Metro'}</span>
-    </header><main className="workspace-content"><Outlet /></main></div>
+    </header><main id="workspace-main" className="workspace-content" tabIndex={-1}><Outlet /></main></div>
   </div>;
 }

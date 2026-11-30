@@ -6,14 +6,17 @@ import 'antd/dist/reset.css';
 import './index.css';
 import './App.css';
 import App from './App';
+import { AppErrorBoundary } from './app/AppErrorBoundary';
 import { queryClient } from './lib/query-client';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </QueryClientProvider>
+    <AppErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </QueryClientProvider>
+    </AppErrorBoundary>
   </StrictMode>,
 );

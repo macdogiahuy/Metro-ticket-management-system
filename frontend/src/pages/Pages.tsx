@@ -22,10 +22,11 @@ const workspaceCopy: Record<string, string> = {
 
 export function PublicLayout() {
   return <div className="public-layout">
+    <a className="skip-link" href="#public-main">Bỏ qua điều hướng</a>
     <header className="public-header"><Link className="brand" to="/" aria-label="Vietnam Metro - trang chủ"><span className="brand-mark">M</span><span className="brand-name">VIETNAM <b>METRO</b></span></Link>
-      <nav className="public-nav"><Link to="/network">Mạng lưới</Link><Link to="/fare">Giá vé</Link><Link to="/service-status">Vận hành</Link></nav>
+      <nav className="public-nav" aria-label="Điều hướng chính"><Link to="/network">Mạng lưới</Link><Link to="/fare">Giá vé</Link><Link to="/service-status">Vận hành</Link></nav>
       <div className="public-actions"><Link to="/auth/login">Đăng nhập</Link><Link className="button button-primary" to="/auth/register">Tạo tài khoản</Link></div>
-    </header><main className="public-main"><Outlet /></main>
+    </header><main id="public-main" className="public-main" tabIndex={-1}><Outlet /></main>
   </div>;
 }
 
