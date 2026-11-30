@@ -107,6 +107,8 @@ public static class DependencyInjection
         services.AddScoped<IAdminTripService, AdminTripService>();
         services.AddScoped<IAdminTripLoadService, AdminTripLoadService>();
         services.AddScoped<IAdminNoticeService, AdminNoticeService>();
+        services.AddScoped<global::Metro.Application.Abstractions.Metro.IMetroMapService, global::Metro.Infrastructure.MapIntegration.MetroMapService>();
+        services.AddScoped<global::Metro.Application.Abstractions.Metro.IMetroMapAdminService, global::Metro.Infrastructure.MapIntegration.MetroMapAdminService>();
 
         var storageOptions = new NeonStorageOptions
         {
