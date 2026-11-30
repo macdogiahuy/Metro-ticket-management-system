@@ -4,6 +4,7 @@ using Metro.Application.Abstractions.Auth;
 using Metro.Application.Abstractions.Booking;
 using Metro.Application.Abstractions.Catalog;
 using Metro.Application.Abstractions.Fare;
+using Metro.Application.Abstractions.Metro;
 using Metro.Application.Abstractions.Network;
 using Metro.Application.Abstractions.Payment;
 using Metro.Application.Abstractions.Reports;
@@ -58,6 +59,13 @@ public sealed class GlobalExceptionHandler(
                 StatusCodes.Status422UnprocessableEntity => "Route unavailable",
                 _ => "Invalid catalog request",
             }, catalog.Message, catalog.Code),
+            MetroMapException map => (map.Status, map.Status switch
+            {
+                StatusCodes.Status400BadRequest => "Invalid map request",
+                StatusCodes.Status404NotFound => "Map resource not found",
+                StatusCodes.Status500InternalServerError => "Map data unavailable",
+                _ => "Map request failed",
+            }, map.Code, map.Code),
             FareException fare => (fare.Status, fare.Status switch
             {
                 StatusCodes.Status404NotFound => "Fare resource not found",

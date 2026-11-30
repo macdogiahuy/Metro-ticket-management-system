@@ -84,6 +84,16 @@ public sealed class SwaggerContractTests(MetroWebApplicationFactory factory)
         Assert.Contains("/api/v1/admin/notices/{id}/approve", swagger.Paths.Keys);
         Assert.Contains("/api/v1/admin/notices/{id}/publish", swagger.Paths.Keys);
         Assert.Contains("/api/v1/admin/notices/{id}/cancel", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/map", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/stations/search", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/stations/{stationId}", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/lines/{lineId}", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/lines/{lineId}/stations", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/metro/lines/{lineId}/geometry", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/metro/lines/{lineId}/color", swagger.Paths.Keys);
+        var geometryOp = swagger.Paths["/api/v1/admin/metro/lines/{lineId}/geometry"].Operations[OperationType.Put];
+        Assert.Contains(geometryOp.Parameters, p => p.Name == "Idempotency-Key");
+        Assert.NotEmpty(geometryOp.Security);
         var createNoticeOp = swagger.Paths["/api/v1/admin/notices"].Operations[OperationType.Post];
         Assert.Contains(createNoticeOp.Parameters, p => p.Name == "Idempotency-Key");
         Assert.NotEmpty(createNoticeOp.Security);
