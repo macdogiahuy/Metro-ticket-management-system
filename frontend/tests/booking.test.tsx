@@ -1,0 +1,227 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import { generateIdempotencyKey } from '../src/features/booking/api';
+import { BookingSelectionStep } from '../src/features/booking/BookingSelectionStep';
+import { OrderConfirmStep } from '../src/features/booking/OrderConfirmStep';
+import { BookingResultStep } from '../src/features/booking/BookingResultStep';
+import type { CatalogLine, TicketProduct, BookingResponse, PaymentResponse } from '../src/features/booking/types';
+
+describe('FE-04 Booking & Payment Flow Tests', () => {
+  describe('Idempotency Key Utility', () => {
+    it('generates an idempotency key within 8-120 ASCII chars without spaces', () => {
+      const key = generateIdempotencyKey('booking');
+      expect(key.length).toBeGreaterThanOrEqual(8);
+      expect(key.length).toBeLessThanOrEqual(120);
+      expect(key).not.toMatch(/\s/);
+      // Only printable ASCII
+      expect(key).toMatch(/^[\x20-\x7E]+$/);
+    });
+
+    it('generates unique keys across consecutive calls', () => {
+      const key1 = generateIdempotencyKey('order');
+      const key2 = generateIdempotencyKey('order');
+      expect(key1).not.toBe(key2);
+    });
+  });
+
+  describe('BookingSelectionStep', () => {
+    const mockLines: CatalogLine[] = [
+      {
+        id: 'line-1',
+        name: 'Tuyến 1',
+        code: 'L1',
+        stations: [
+          { id: 'st-1', name: 'Ga Bến Thành', code: 'BT', sequenceOrder: 1 },
+          { id: 'st-2', name: 'Ga Suối Tiên', code: 'ST', sequenceOrder: 2 },
+        ],
+      },
+    ];
+
+    const mockProducts: TicketProduct[] = [
+      {
+        id: 'prod-1',
+        productCode: 'SINGLE_TRIP',
+        name: 'Vé lượt (Single Trip)',
+        type: 'SINGLE_TRIP',
+        basePriceMinor: 15000,
+      },
+      {
+        id: 'prod-2',
+        productCode: 'PASS_1D',
+        name: 'Vé 1 ngày',
+        type: 'PASS_1D',
+        basePriceMinor: 40000,
+      },
+    ];
+
+    it('renders products and default price correctly', () => {
+      render(
+        <BookingSelectionStep
+          lines={mockLines}
+          products={mockProducts}
+          loading={false}
+          onProceed={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Vé lượt (Single Trip)')).toBeInTheDocument();
+      expect(screen.getByText('Vé 1 ngày')).toBeInTheDocument();
+      expect(screen.getAllByText(/15\.000 VND/).length).toBeGreaterThan(0);
+    });
+
+    it('renders loading skeleton when loading is true', () => {
+      const { container } = render(
+        <BookingSelectionStep
+          lines={mockLines}
+          products={mockProducts}
+          loading={true}
+          onProceed={vi.fn()}
+        />
+      );
+
+      expect(container.querySelector('.ant-skeleton')).toBeInTheDocument();
+    });
+  });
+
+  describe('OrderConfirmStep', () => {
+    const mockOrder: BookingResponse = {
+      id: 'order-123',
+      orderCode: 'ORD-999888',
+      orderVersion: 1,
+      status: 'DRAFT',
+      ticketProductId: 'prod-1',
+      totalMinor: 15000,
+      discountMinor: 0,
+      currency: 'VND',
+      farePolicyVersionId: 'fare-v1',
+      paymentStartDeadline: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      requestedEligibilityGroup: 'ORDINARY',
+      appliedEligibilityGroup: 'ORDINARY',
+      purchaseForOther: false,
+      isBuyer: true,
+    };
+
+    it('renders order details, code and total amount', () => {
+      render(
+        <OrderConfirmStep
+          order={mockOrder}
+          loading={false}
+          onConfirm={vi.fn()}
+          onCancelOrder={vi.fn()}
+          onBack={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('ORD-999888')).toBeInTheDocument();
+      expect(screen.getAllByText(/15\.000 VND/).length).toBeGreaterThanOrEqual(1);
+      expect(screen.getByText('Xác nhận & Mở thanh toán')).toBeInTheDocument();
+    });
+
+    it('calls onConfirm when confirm button is clicked', () => {
+      const onConfirm = vi.fn();
+      render(
+        <OrderConfirmStep
+          order={mockOrder}
+          loading={false}
+          onConfirm={onConfirm}
+          onCancelOrder={vi.fn()}
+          onBack={vi.fn()}
+        />
+      );
+
+      fireEvent.click(screen.getByText('Xác nhận & Mở thanh toán'));
+      expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('BookingResultStep (UC11 & UC12 Retry)', () => {
+    const mockOrder: BookingResponse = {
+      id: 'order-123',
+      orderCode: 'ORD-999888',
+      orderVersion: 1,
+      status: 'PAID',
+      ticketProductId: 'prod-1',
+      totalMinor: 15000,
+      discountMinor: 0,
+      currency: 'VND',
+      farePolicyVersionId: 'fare-v1',
+      paymentStartDeadline: new Date().toISOString(),
+      requestedEligibilityGroup: 'ORDINARY',
+      appliedEligibilityGroup: 'ORDINARY',
+      purchaseForOther: false,
+      isBuyer: true,
+    };
+
+    const mockPayment: PaymentResponse = {
+      id: 'pay-001',
+      orderId: 'order-123',
+      paymentCode: 'MOMO-PAY-01',
+      provider: 'MOMO',
+      status: 'FAILED',
+      amountMinor: 15000,
+      currency: 'VND',
+      idempotencyKey: 'idem-1',
+      initiatedAt: new Date().toISOString(),
+      attemptNumber: 1,
+    };
+
+    it('renders success result screen with QR payload', () => {
+      render(
+        <BookingResultStep
+          success={true}
+          order={mockOrder}
+          payment={{ ...mockPayment, status: 'SUCCEEDED' }}
+          retryLoading={false}
+          onRetry={vi.fn()}
+          onCancelOrder={vi.fn()}
+          onReset={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Đặt vé & Thanh toán thành công!')).toBeInTheDocument();
+      expect(screen.getByText('Quét mã này tại cổng soát vé tự động (AFC)')).toBeInTheDocument();
+      expect(screen.getByText('Mua thêm vé khác')).toBeInTheDocument();
+    });
+
+    it('renders failure result with Retry button when attempt < 3', () => {
+      const onRetry = vi.fn();
+      render(
+        <BookingResultStep
+          success={false}
+          order={mockOrder}
+          payment={mockPayment}
+          retryLoading={false}
+          onRetry={onRetry}
+          onCancelOrder={vi.fn()}
+          onReset={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Thanh toán chưa hoàn tất')).toBeInTheDocument();
+      expect(screen.getByText('1 / 3 lần tối đa')).toBeInTheDocument();
+      const retryBtn = screen.getByText('Thử lại thanh toán (Lần #2)');
+      expect(retryBtn).toBeInTheDocument();
+
+      fireEvent.click(retryBtn);
+      expect(onRetry).toHaveBeenCalledTimes(1);
+    });
+
+    it('hides retry button when maximum 3 attempts are reached', () => {
+      render(
+        <BookingResultStep
+          success={false}
+          order={mockOrder}
+          payment={{ ...mockPayment, attemptNumber: 3 }}
+          retryLoading={false}
+          onRetry={vi.fn()}
+          onCancelOrder={vi.fn()}
+          onReset={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('3 / 3 lần tối đa')).toBeInTheDocument();
+      expect(screen.queryByText(/Thử lại thanh toán/)).not.toBeInTheDocument();
+      expect(screen.getByText('Hủy đơn hàng')).toBeInTheDocument();
+    });
+  });
+});
