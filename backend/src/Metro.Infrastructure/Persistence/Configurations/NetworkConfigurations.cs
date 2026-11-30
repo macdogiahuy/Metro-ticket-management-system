@@ -14,6 +14,7 @@ public class LineConfiguration : IEntityTypeConfiguration<Line>
         builder.Property(e => e.OperatorId).HasColumnName("operator_id").IsRequired();
         builder.Property(e => e.Code).HasColumnName("code").HasMaxLength(40).IsRequired();
         builder.Property(e => e.Name).HasColumnName("name").IsRequired();
+        builder.Property(e => e.Color).HasColumnName("color").HasMaxLength(16);
         builder.Property(e => e.Status).HasColumnName("status").HasDefaultValue("ACTIVE").IsRequired();
         builder.Property(e => e.OpenedOn).HasColumnName("opened_on");
         builder.Property(e => e.CreatedByUserId).HasColumnName("created_by_user_id");

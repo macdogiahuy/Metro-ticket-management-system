@@ -164,6 +164,7 @@ app.MapAdminScheduleEndpoints();
 app.MapAdminTripEndpoints();
 app.MapAdminTripLoadEndpoints();
 app.MapAdminNoticeEndpoints();
+app.MapMetroMapEndpoints();
 app.MapPaymentEndpoints();
 app.MapTicketEndpoints();
 app.MapGateEndpoints();
