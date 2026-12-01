@@ -35,6 +35,10 @@ public static class ApiDocumentation
         options.OperationFilter<EndpointAuthorizationOperationFilter>();
         options.OperationFilter<TicketOpenApiFilter>();
         options.OperationFilter<BookingOpenApiFilter>();
+        options.OperationFilter<GateOpenApiFilter>();
+        options.OperationFilter<OperationsOpenApiFilter>();
+        options.OperationFilter<ReportOpenApiFilter>();
+        options.OperationFilter<NetworkAdminOpenApiFilter>();
 
         var xmlFile = $"{typeof(ApiDocumentation).Assembly.GetName().Name}.xml";
         var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);

@@ -10,6 +10,8 @@ using Metro.Infrastructure;
 using Metro.Infrastructure.Payments;
 using Metro.Infrastructure.Identity;
 using Metro.Application.Abstractions.Payment;
+using Metro.Application.Abstractions.Ticketing;
+using Metro.Infrastructure.Ticketing;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
@@ -81,13 +83,24 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("Passenger", policy => policy.RequireRole("Passenger"));
     options.AddPolicy("StationStaff", policy => policy.RequireRole("StationStaff"));
     options.AddPolicy("Admin", policy => policy.RequireRole("Admin"));
+    options.AddPolicy("StaffOrAdmin", policy => policy.RequireRole("Admin", "StationStaff"));
 });
 builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, AdministrationAuthorizationHandler>();
 
 builder.Services.AddScoped<IPaymentService, PaymentService>();
+builder.Services.AddScoped<IRefundService, RefundService>();
+builder.Services.AddScoped<ITicketChangeService, TicketChangeService>();
 builder.Services.AddHttpClient<IPaymentGateway, MoMoPaymentGateway>(client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);
+});
+
+// BE-17 hardening: options + fixed-window limiter + audit guard.
+builder.Services.Configure<HardeningOptions>(builder.Configuration.GetSection("Hardening"));
+builder.Services.AddSingleton(sp =>
+{
+    var cfg = sp.GetRequiredService<IOptions<HardeningOptions>>().Value.RateLimiting;
+    return new FixedWindowRateLimiter(cfg.PermitLimit, TimeSpan.FromSeconds(Math.Max(1, cfg.WindowSeconds)));
 });
 
 builder.Services.AddEndpointsApiExplorer();
@@ -119,7 +132,10 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
+app.UseMiddleware<ClientRateLimitMiddleware>();
+app.UseMiddleware<AuditGuardMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
@@ -143,9 +159,20 @@ app.MapFareEndpoints();
 app.MapAdminProductEndpoints();
 app.MapAdminFareEndpoints();
 app.MapAdminEligibilityPolicyEndpoints();
+app.MapAdminNetworkEndpoints();
+app.MapAdminScheduleEndpoints();
+app.MapAdminTripEndpoints();
+app.MapAdminTripLoadEndpoints();
+app.MapAdminNoticeEndpoints();
+app.MapMetroMapEndpoints();
 app.MapPaymentEndpoints();
 app.MapTicketEndpoints();
+app.MapGateEndpoints();
 app.MapBookingEndpoints();
+app.MapOperationsEndpoints();
+app.MapRefundEndpoints();
+app.MapTicketChangeEndpoints();
+app.MapReportEndpoints();
 app.MapHealthEndpoints();
 
 if (app.Environment.IsDevelopment())

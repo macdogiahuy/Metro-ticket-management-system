@@ -50,8 +50,8 @@ public sealed class AuthService(
             Purpose = "VERIFY_EMAIL",
             CodeHash = Hash(code),
             CreatedAt = now,
-            // SQL constraint: expires_at = created_at + interval '10 minutes'.
-            ExpiresAt = now.AddMinutes(10),
+            // SRS section 8.2; shared database policy also covers TicketQrSupport.
+            ExpiresAt = now.AddMinutes(5),
         });
         await db.SaveChangesAsync(cancellationToken);
 
@@ -67,7 +67,7 @@ public sealed class AuthService(
         var now = DateTime.UtcNow;
         var challenge = await db.EmailVerificationChallenges
             .Where(x => x.UserId == user.Id && x.Purpose == "VERIFY_EMAIL"
-                     && x.ConsumedAt == null && x.SupersededAt == null && x.ExpiresAt > now)
+                     && x.ConsumedAt == null && x.SupersededAt == null && x.FailedAttempts < 5 && x.ExpiresAt > now)
             .OrderByDescending(x => x.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
         if (challenge is null)
@@ -76,6 +76,7 @@ public sealed class AuthService(
         if (!FixedTimeEquals(challenge.CodeHash, Hash(request.Code.Trim())))
         {
             challenge.FailedAttempts++;
+            if(challenge.FailedAttempts>=5)challenge.SupersededAt=now;
             await db.SaveChangesAsync(cancellationToken);
             throw new AuthException("INVALID_VERIFICATION_CODE", StatusCodes.Status400BadRequest, "Verification code is invalid.");
         }
@@ -100,13 +101,18 @@ public sealed class AuthService(
         var id = await db.Users.AsNoTracking().Where(x => x.NormalizedEmail == email).Select(x => x.Id).SingleOrDefaultAsync(cancellationToken);
         if (id is null)
             throw new AuthException("INVALID_CREDENTIALS", StatusCodes.Status401Unauthorized, "Invalid email or password.");
+
+        // Password verification is CPU-bound PBKDF2 and touches no shared state, so it
+        // must run before the per-user advisory lock; holding that lock across the hash
+        // serializes every concurrent login of the same account (~16 req/s).
+        var user = await users.FindByIdAsync(id);
+        if (user is null || !await users.CheckPasswordAsync(user, request.Password))
+            throw new AuthException("INVALID_CREDENTIALS", StatusCodes.Status401Unauthorized, "Invalid email or password.");
+        if (!user.EmailConfirmed)
+            throw new AuthException("EMAIL_NOT_VERIFIED", StatusCodes.Status403Forbidden, "Email must be verified before login.");
+
         return await WithAccountLockAsync(id, async () =>
         {
-            var user = await users.FindByIdAsync(id);
-            if (user is null || !await users.CheckPasswordAsync(user, request.Password))
-                throw new AuthException("INVALID_CREDENTIALS", StatusCodes.Status401Unauthorized, "Invalid email or password.");
-            if (!user.EmailConfirmed)
-                throw new AuthException("EMAIL_NOT_VERIFIED", StatusCodes.Status403Forbidden, "Email must be verified before login.");
             await RequireActiveAsync(user.Id, cancellationToken);
             return await IssueTokensAsync(user, cancellationToken);
         }, cancellationToken);
