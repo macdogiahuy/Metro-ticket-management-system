@@ -9,6 +9,7 @@ public class Line : IOperatorScoped
     public Guid OperatorId { get; set; }
     public string Code { get; set; } = string.Empty;
     public string Name { get; set; } = string.Empty;
+    public string? Color { get; set; }
     public string Status { get; set; } = "ACTIVE"; // PLANNED, ACTIVE, SUSPENDED, CLOSED
     public DateOnly? OpenedOn { get; set; }
     public string? CreatedByUserId { get; set; }

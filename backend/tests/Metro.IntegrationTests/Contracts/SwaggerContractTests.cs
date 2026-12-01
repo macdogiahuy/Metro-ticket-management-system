@@ -1,5 +1,6 @@
 using Metro.IntegrationTests.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.Swagger;
 
@@ -68,6 +69,48 @@ public sealed class SwaggerContractTests(MetroWebApplicationFactory factory)
         Assert.Contains("/api/v1/admin/schedules", swagger.Paths.Keys);
         Assert.Contains("/api/v1/admin/schedules/{id}/approve", swagger.Paths.Keys);
         Assert.Contains("/api/v1/admin/schedules/{id}/publish", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trips", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trips/{id}", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trips/{id}/allocations", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load/trainsets", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load/profiles", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load/profiles/{id}/approve", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load/profiles/{id}/publish", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load/observations", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/trip-load/eta", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/notices", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/notices/{id}", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/notices/{id}/approve", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/notices/{id}/publish", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/notices/{id}/cancel", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/map", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/stations/search", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/stations/{stationId}", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/lines/{lineId}", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/metro/lines/{lineId}/stations", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/metro/lines/{lineId}/geometry", swagger.Paths.Keys);
+        Assert.Contains("/api/v1/admin/metro/lines/{lineId}/color", swagger.Paths.Keys);
+        var geometryOp = swagger.Paths["/api/v1/admin/metro/lines/{lineId}/geometry"].Operations[OperationType.Put];
+        Assert.Contains(geometryOp.Parameters, p => p.Name == "Idempotency-Key");
+        Assert.NotEmpty(geometryOp.Security);
+        var createNoticeOp = swagger.Paths["/api/v1/admin/notices"].Operations[OperationType.Post];
+        Assert.Contains(createNoticeOp.Parameters, p => p.Name == "Idempotency-Key");
+        Assert.NotEmpty(createNoticeOp.Security);
+        var createLoadProfileOp = swagger.Paths["/api/v1/admin/trip-load/profiles"].Operations[OperationType.Post];
+        Assert.Contains(createLoadProfileOp.Parameters, p => p.Name == "Idempotency-Key");
+        Assert.NotEmpty(createLoadProfileOp.Security);
+        var loadProfileExample = Assert.IsType<OpenApiObject>(createLoadProfileOp.RequestBody.Content["application/json"].Example);
+        Assert.True(
+            (loadProfileExample.TryGetValue("lineId", out var lineScope) && lineScope is OpenApiString lineStr && Guid.TryParse(lineStr.Value, out _)) ||
+            (loadProfileExample.TryGetValue("trainsetId", out var tsScope) && tsScope is OpenApiString tsStr && Guid.TryParse(tsStr.Value, out _)),
+            "CreateAdminLoadProfile OpenAPI example must include a valid lineId or trainsetId scope.");
+        var obsExample = Assert.IsType<OpenApiObject>(swagger.Paths["/api/v1/admin/trip-load/observations"].Operations[OperationType.Post].RequestBody.Content["application/json"].Example);
+        Assert.Contains("plannedTripId", obsExample.Keys);
+        Assert.Contains("observedLoadKg", obsExample.Keys);
+        var etaExample = Assert.IsType<OpenApiObject>(swagger.Paths["/api/v1/admin/trip-load/eta"].Operations[OperationType.Post].RequestBody.Content["application/json"].Example);
+        Assert.Contains("plannedTripId", etaExample.Keys);
+        Assert.Contains("stationId", etaExample.Keys);
         Assert.Contains("/api/v1/service-status", swagger.Paths.Keys);
         Assert.Contains("/api/v1/payments", swagger.Paths.Keys);
         Assert.Contains("/api/v1/payments/{id}/retry", swagger.Paths.Keys);

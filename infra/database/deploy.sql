@@ -4473,4 +4473,69 @@ ALTER TABLE metro.gate_resolutions ADD CONSTRAINT gate_resolutions_check CHECK(a
   VALUES (17, '017_gate_support_review.sql', '764f59a9a6e253c0e419c59a67dd5f0a1db089a809e1272128aeb76f6ae9a920');
 END $migration_017$;
 
+-- 018_metro_map_geometry.sql
+DO $migration_018$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 18) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 18
+                   AND name = '018_metro_map_geometry.sql' AND checksum = 'b7219c31bdb423eb5fcd6691ff5b4d0e9b196e5131f4044471631847be59e5bb') THEN
+      RAISE EXCEPTION 'Migration 018 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 018 already applied';
+    RETURN;
+  END IF;
+
+-- Metro map support: line display colour and verified railway geometry.
+-- No PostGIS dependency: geometry is stored as validated GeoJSON LineString so the
+-- backend can return it directly to VietMap GL JS addSource/addLayer.
+-- Station coordinates already live in metro.stations (migration 002).
+
+ALTER TABLE metro.lines ADD COLUMN IF NOT EXISTS color varchar(16);
+
+DO $map_color$
+BEGIN
+  ALTER TABLE metro.lines DROP CONSTRAINT IF EXISTS lines_color_check;
+  ALTER TABLE metro.lines ADD CONSTRAINT lines_color_check
+    CHECK (color IS NULL OR color ~ '^#[0-9A-Fa-f]{6}$');
+END $map_color$;
+
+CREATE TABLE IF NOT EXISTS metro.line_geometries (
+    operator_id uuid NOT NULL,
+    line_id uuid NOT NULL,
+    direction smallint NOT NULL CHECK (direction IN (0, 1)),
+    geometry jsonb NOT NULL CHECK (jsonb_typeof(geometry) = 'object'),
+    source text NOT NULL DEFAULT 'VERIFIED_IMPORT'
+        CHECK (source IN ('VERIFIED_IMPORT', 'MANUAL_VALIDATED')),
+    notes text,
+    updated_by_user_id text REFERENCES public."AspNetUsers" ("Id"),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (operator_id, line_id, direction),
+    FOREIGN KEY (operator_id, line_id) REFERENCES metro.lines (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS ix_line_geometries_line
+    ON metro.line_geometries (operator_id, line_id);
+
+-- Reuse the existing catalog revision namespace: geometry changes invalidate
+-- cached /api/v1/metro/* overviews together with the rest of the catalog.
+CREATE OR REPLACE FUNCTION metro.bump_operation_revision_for_geometry()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $map_revision$
+BEGIN
+    INSERT INTO metro.operation_revisions (operator_id, revision)
+    VALUES (COALESCE(NEW.operator_id, OLD.operator_id), 1)
+    ON CONFLICT (operator_id) DO UPDATE SET revision = metro.operation_revisions.revision + 1;
+    RETURN NULL;
+END $map_revision$;
+
+DROP TRIGGER IF EXISTS trg_line_geometries_revision ON metro.line_geometries;
+CREATE TRIGGER trg_line_geometries_revision
+    AFTER INSERT OR UPDATE OR DELETE ON metro.line_geometries
+    FOR EACH ROW EXECUTE FUNCTION metro.bump_operation_revision_for_geometry();
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (18, '018_metro_map_geometry.sql', 'b7219c31bdb423eb5fcd6691ff5b4d0e9b196e5131f4044471631847be59e5bb');
+END $migration_018$;
+
 COMMIT;
