@@ -68,8 +68,21 @@ export function OrderConfirmStep({
   };
 
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto' }}>
+    <div style={{ maxWidth: 740, margin: '0 auto' }}>
       <div style={{ marginBottom: token.marginLG }}>
+        <Text
+          strong
+          style={{
+            fontSize: 11,
+            letterSpacing: '0.16em',
+            color: token.colorPrimary,
+            textTransform: 'uppercase',
+            display: 'block',
+            marginBottom: 4,
+          }}
+        >
+          BƯỚC 3/4
+        </Text>
         <Title level={3} style={{ margin: 0 }}>
           Xác nhận đơn hàng
         </Title>
@@ -78,7 +91,7 @@ export function OrderConfirmStep({
 
       {error && (
         <Alert
-          message="Lỗi xác nhận đơn hàng"
+          title="Lỗi xác nhận đơn hàng"
           description={error}
           type="error"
           showIcon
@@ -86,9 +99,19 @@ export function OrderConfirmStep({
         />
       )}
 
+      {order.fallbackToOrdinary && (
+        <Alert
+          title="Đã chuyển về mức giá tiêu chuẩn (ORDINARY)"
+          description={`Nhóm yêu cầu (${order.requestedEligibilityGroup}) chưa đủ điều kiện hoặc hết hạn xác minh nên đơn hàng áp dụng mức giá thông thường.`}
+          type="warning"
+          showIcon
+          style={{ marginBottom: token.marginLG }}
+        />
+      )}
+
       {isExpired && (
         <Alert
-          message="Đơn hàng đã hết thời gian giữ chỗ"
+          title="Đơn hàng đã hết thời gian giữ chỗ"
           description="Thời gian giữ thanh toán cho đơn hàng này đã kết thúc. Vui lòng quay lại tạo đơn mới."
           type="warning"
           showIcon
@@ -96,12 +119,26 @@ export function OrderConfirmStep({
         />
       )}
 
-      <Card style={{ borderRadius: token.borderRadiusLG, marginBottom: token.marginLG }}>
-        {/* Header với OrderCode và TTL */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: token.marginMD, flexWrap: 'wrap', gap: 8 }}>
+      <Card
+        style={{
+          borderRadius: token.borderRadiusLG,
+          marginBottom: token.marginLG,
+          borderColor: token.colorBorderSecondary,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: token.marginMD,
+            flexWrap: 'wrap',
+            gap: 8,
+          }}
+        >
           <div>
             <Text type="secondary" style={{ fontSize: 13 }}>
-              Mã đơn hàng:
+              Mã đơn hàng (v{order.orderVersion}):
             </Text>
             <Text strong style={{ fontSize: 18, display: 'block', color: token.colorPrimary }}>
               {order.orderCode}
@@ -119,8 +156,7 @@ export function OrderConfirmStep({
 
         <Divider style={{ margin: '12px 0' }} />
 
-        {/* Thông tin vé */}
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           <Row justify="space-between">
             <Col><Text type="secondary">Loại vé:</Text></Col>
             <Col><Text strong>{product?.name ?? order.ticketProductId}</Text></Col>
@@ -131,7 +167,7 @@ export function OrderConfirmStep({
               <Col><Text type="secondary">Lộ trình:</Text></Col>
               <Col>
                 <Text strong>
-                  {originStation.name} $\rightarrow$ {destinationStation.name}
+                  {originStation.name} → {destinationStation.name}
                 </Text>
               </Col>
             </Row>
@@ -153,7 +189,6 @@ export function OrderConfirmStep({
 
           <Divider style={{ margin: '8px 0' }} />
 
-          {/* Chi tiết giá */}
           <Row justify="space-between">
             <Col><Text type="secondary">Giá gốc:</Text></Col>
             <Col>
@@ -185,35 +220,25 @@ export function OrderConfirmStep({
         </Space>
       </Card>
 
-      {/* Hành động */}
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-        <Button
-          icon={<ArrowLeftOutlined />}
-          onClick={onBack}
-          size="large"
-          disabled={loading}
-        >
+        <Button icon={<ArrowLeftOutlined />} onClick={onBack} size="large" shape="round" disabled={loading}>
           Chọn lại
         </Button>
 
         <Space>
-          <Button
-            danger
-            icon={<CloseOutlined />}
-            onClick={confirmCancel}
-            size="large"
-            disabled={loading}
-          >
+          <Button danger icon={<CloseOutlined />} onClick={confirmCancel} size="large" shape="round" disabled={loading}>
             Hủy đơn
           </Button>
 
           <Button
             type="primary"
+            className="metro-cta-gradient"
             icon={<CheckOutlined />}
             onClick={onConfirm}
             loading={loading}
             disabled={isExpired}
             size="large"
+            shape="round"
             style={{
               paddingLeft: 28,
               paddingRight: 28,

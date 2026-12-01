@@ -25,14 +25,10 @@ export function PaymentProcessingStep({
   const { token } = theme.useToken();
   const [currentPayment, setCurrentPayment] = useState<PaymentResponse>(payment);
   const [timeLeft, setTimeLeft] = useState<string>('05:00');
-  const [polling, setPolling] = useState<boolean>(true);
+  const [polling, setPolling] = useState<boolean>(payment.status === 'PENDING');
   const [simulating, setSimulating] = useState<boolean>(false);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Sync internal state if prop payment updates
-  useEffect(() => {
-    setCurrentPayment(payment);
-  }, [payment]);
+  const endedRef = useRef<boolean>(false);
 
   // Countdown timer for waitExpiresAt (TTL 5 mins)
   useEffect(() => {
@@ -45,7 +41,11 @@ export function PaymentProcessingStep({
       const diffSec = expiresAt.diff(now, 'second');
       if (diffSec <= 0) {
         setTimeLeft('00:00');
-        onPaymentFailed({ ...currentPayment, status: 'EXPIRED' }, 'Hết thời gian chờ thanh toán (TTL 5 phút).');
+        if (!endedRef.current) {
+          endedRef.current = true;
+          setPolling(false);
+          onPaymentFailed({ ...currentPayment, status: 'EXPIRED' }, 'Hết thời gian chờ thanh toán (TTL 5 phút).');
+        }
       } else {
         const mins = Math.floor(diffSec / 60);
         const secs = diffSec % 60;
@@ -56,7 +56,7 @@ export function PaymentProcessingStep({
     updateCountdown();
     const timer = setInterval(updateCountdown, 1000);
     return () => clearInterval(timer);
-  }, [currentPayment.waitExpiresAt, currentPayment, onPaymentFailed]);
+  }, [currentPayment, onPaymentFailed]);
 
   // Polling payment status every 2.5s
   useEffect(() => {
@@ -67,10 +67,15 @@ export function PaymentProcessingStep({
         const updated = await getPayment(currentPayment.id);
         setCurrentPayment(updated);
 
-        if (updated.status === 'SUCCEEDED') {
+        if (updated.status === 'SUCCEEDED' && !endedRef.current) {
+          endedRef.current = true;
           setPolling(false);
           onPaymentSuccess(updated);
-        } else if (updated.status === 'FAILED' || updated.status === 'EXPIRED' || updated.status === 'CANCELLED') {
+        } else if (
+          (updated.status === 'FAILED' || updated.status === 'EXPIRED' || updated.status === 'CANCELLED') &&
+          !endedRef.current
+        ) {
+          endedRef.current = true;
           setPolling(false);
           onPaymentFailed(updated, `Thanh toán chuyển sang trạng thái ${updated.status}.`);
         }
@@ -86,13 +91,14 @@ export function PaymentProcessingStep({
   }, [currentPayment.id, polling, onPaymentSuccess, onPaymentFailed]);
 
   const handleSimulate = async (success: boolean) => {
-    if (!onSimulateWebhook) return;
+    if (!onSimulateWebhook || endedRef.current) return;
     setSimulating(true);
     try {
       await onSimulateWebhook(success);
-      // Immediately check payment status
       const updated = await getPayment(currentPayment.id);
       setCurrentPayment(updated);
+      endedRef.current = true;
+      setPolling(false);
       if (success) {
         onPaymentSuccess(updated);
       } else {
@@ -106,18 +112,36 @@ export function PaymentProcessingStep({
   const qrValue = currentPayment.checkoutUrl ?? `https://payment.momo.vn/pay/${currentPayment.paymentCode}`;
 
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto' }}>
+    <div style={{ maxWidth: 740, margin: '0 auto' }}>
       <div style={{ marginBottom: token.marginLG }}>
+        <Text
+          strong
+          style={{
+            fontSize: 11,
+            letterSpacing: '0.16em',
+            color: token.colorPrimary,
+            textTransform: 'uppercase',
+            display: 'block',
+            marginBottom: 4,
+          }}
+        >
+          BƯỚC 4/4
+        </Text>
         <Title level={3} style={{ margin: 0 }}>
           Thanh toán MoMo Sandbox
         </Title>
         <Text type="secondary">
-          Quét mã QR bằng ứng dụng MoMo để hoàn tất thanh toán vé Metro
+          Quét mã QR hoặc mở cổng thanh toán MoMo để hoàn tất giao dịch vé Metro
         </Text>
       </div>
 
-      <Card style={{ borderRadius: token.borderRadiusLG, marginBottom: token.marginLG }}>
-        {/* Header với PaymentCode, Attempt và TTL */}
+      <Card
+        style={{
+          borderRadius: token.borderRadiusLG,
+          marginBottom: token.marginLG,
+          borderColor: token.colorBorderSecondary,
+        }}
+      >
         <Row justify="space-between" align="middle" style={{ marginBottom: token.marginMD }}>
           <div>
             <Text type="secondary" style={{ fontSize: 13 }}>
@@ -140,7 +164,6 @@ export function PaymentProcessingStep({
 
         <Divider style={{ margin: '8px 0 16px' }} />
 
-        {/* Khung QR Code MoMo */}
         <div
           style={{
             display: 'flex',
@@ -155,21 +178,20 @@ export function PaymentProcessingStep({
           <div
             style={{
               padding: 12,
-              backgroundColor: '#ffffff',
+              backgroundColor: token.colorBgContainer,
               borderRadius: token.borderRadiusLG,
-              boxShadow: '0 4px 12px rgba(0,0,0,0.08)',
+              border: `1px solid ${token.colorBorderSecondary}`,
               marginBottom: 16,
             }}
           >
             <QRCode
               value={qrValue}
               size={200}
-              bordered={false}
-              icon="https://developers.momo.vn/v3/assets/images/square-8c08034a742888cf3650058b73de7a5a.png"
+              style={{ border: 'none' }}
             />
           </div>
 
-          <Title level={4} style={{ margin: '0 0 4px', color: '#a50064' }}>
+          <Title level={4} style={{ margin: '0 0 4px', color: token.colorPrimary }}>
             {currentPayment.amountMinor.toLocaleString('vi-VN')} {currentPayment.currency}
           </Title>
           <Text type="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
@@ -178,18 +200,19 @@ export function PaymentProcessingStep({
 
           {currentPayment.checkoutUrl && (
             <Button
-              type="link"
+              type="primary"
+              className="metro-cta-gradient"
+              shape="round"
               href={currentPayment.checkoutUrl}
               target="_blank"
+              rel="noreferrer"
               icon={<LinkOutlined />}
-              style={{ padding: 0 }}
             >
-              Mở liên kết cổng thanh toán MoMo Sandbox
+              Mở cổng thanh toán MoMo Sandbox
             </Button>
           )}
         </div>
 
-        {/* Trạng thái chờ */}
         <div style={{ textAlign: 'center', padding: '8px 0' }}>
           <Space>
             <Spin indicator={<SyncOutlined spin />} />
@@ -199,7 +222,6 @@ export function PaymentProcessingStep({
           </Space>
         </div>
 
-        {/* Trợ năng Sandbox Testing */}
         {onSimulateWebhook && (
           <div
             style={{
@@ -211,9 +233,9 @@ export function PaymentProcessingStep({
             }}
           >
             <Text strong style={{ fontSize: 13, display: 'block', marginBottom: 8 }}>
-              🛠️ Chế độ Sandbox / Thao tác mô phỏng (Dành cho kiểm thử):
+              Chế độ Sandbox / Thao tác mô phỏng (Kiểm thử):
             </Text>
-            <Space orientation="horizontal" size="middle">
+            <Space orientation="horizontal" size="middle" wrap>
               <Button
                 type="primary"
                 icon={<CheckCircleOutlined />}
@@ -230,7 +252,7 @@ export function PaymentProcessingStep({
                 loading={simulating}
                 onClick={() => handleSimulate(false)}
               >
-                Mô phỏng Thanh toán Thất bại (Để thử Retry)
+                Mô phỏng Thanh toán Thất bại (Thử Retry)
               </Button>
             </Space>
           </div>

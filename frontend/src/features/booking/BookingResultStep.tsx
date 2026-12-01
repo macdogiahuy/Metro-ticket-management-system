@@ -1,7 +1,14 @@
-import { Result, Button, Typography, Card, Space, QRCode, Row, Col, Tag, Divider, theme } from 'antd';
-import { RedoOutlined, HomeOutlined } from '@ant-design/icons';
+import { Result, Button, Typography, Card, Space, QRCode, Row, Col, Tag, Divider, Alert, theme } from 'antd';
+import { RedoOutlined, HomeOutlined, CompassOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { BookingResponse, PaymentResponse, TicketProduct, CatalogStation } from './types';
+import type {
+  BookingResponse,
+  PaymentResponse,
+  TicketProduct,
+  CatalogStation,
+  IssuedTicketSummary,
+  TripSuggestionResponse,
+} from './types';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -12,6 +19,9 @@ interface Props {
   product?: TicketProduct;
   originStation?: CatalogStation;
   destinationStation?: CatalogStation;
+  issuedTicket?: IssuedTicketSummary | null;
+  qrImageUrl?: string | null;
+  suggestion?: TripSuggestionResponse | null;
   errorMessage?: string;
   retryLoading: boolean;
   onRetry: () => void;
@@ -26,6 +36,9 @@ export function BookingResultStep({
   product,
   originStation,
   destinationStation,
+  issuedTicket,
+  qrImageUrl,
+  suggestion,
   errorMessage,
   retryLoading,
   onRetry,
@@ -37,22 +50,38 @@ export function BookingResultStep({
   const canRetry = !success && attemptCount < 3;
 
   if (success) {
-    const qrPayload = `METRO-TICKET:${order.orderCode}:${order.id}`;
+    const qrPayload = issuedTicket?.code
+      ? `METRO-TICKET:${issuedTicket.code}:${order.orderCode}`
+      : `METRO-TICKET:${order.orderCode}:${order.id}`;
 
     return (
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
+      <div style={{ maxWidth: 740, margin: '0 auto' }}>
         <Result
           status="success"
           title="Đặt vé & Thanh toán thành công!"
           subTitle={`Mã đơn hàng: ${order.orderCode} • Vé điện tử đã sẵn sàng để sử dụng`}
           extra={[
-            <Button type="primary" key="new" size="large" onClick={onReset} icon={<HomeOutlined />}>
+            <Button
+              type="primary"
+              className="metro-cta-gradient"
+              shape="round"
+              key="new"
+              size="large"
+              onClick={onReset}
+              icon={<HomeOutlined />}
+            >
               Mua thêm vé khác
             </Button>,
           ]}
         />
 
-        <Card style={{ borderRadius: token.borderRadiusLG, marginBottom: token.marginLG }}>
+        <Card
+          style={{
+            borderRadius: token.borderRadiusLG,
+            marginBottom: token.marginLG,
+            borderColor: token.colorBorderSecondary,
+          }}
+        >
           <Title level={4} style={{ marginTop: 0 }}>
             Thông tin vé điện tử
           </Title>
@@ -63,20 +92,33 @@ export function BookingResultStep({
                 style={{
                   display: 'inline-block',
                   padding: 12,
-                  backgroundColor: '#ffffff',
+                  backgroundColor: token.colorBgContainer,
                   borderRadius: token.borderRadiusLG,
                   border: `1px solid ${token.colorBorderSecondary}`,
                 }}
               >
-                <QRCode value={qrPayload} size={180} bordered={false} />
+                {qrImageUrl ? (
+                  <img
+                    src={qrImageUrl}
+                    alt={`Mã QR vé ${issuedTicket?.code ?? order.orderCode}`}
+                    style={{ width: 180, height: 180, objectFit: 'contain', display: 'block' }}
+                  />
+                ) : (
+                  <QRCode value={qrPayload} size={180} style={{ border: 'none' }} />
+                )}
               </div>
               <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 8 }}>
                 Quét mã này tại cổng soát vé tự động (AFC)
               </Text>
+              {issuedTicket && (
+                <Tag color="green" style={{ marginTop: 6 }}>
+                  {issuedTicket.code} ({issuedTicket.status})
+                </Tag>
+              )}
             </Col>
 
             <Col xs={24} sm={14}>
-              <Space direction="vertical" size="small" style={{ width: '100%' }}>
+              <Space orientation="vertical" size="small" style={{ width: '100%' }}>
                 <div>
                   <Text type="secondary" style={{ fontSize: 12 }}>
                     Loại vé:
@@ -92,7 +134,7 @@ export function BookingResultStep({
                       Lộ trình:
                     </Text>
                     <Text strong style={{ display: 'block' }}>
-                      {originStation.name} $\rightarrow$ {destinationStation.name}
+                      {originStation.name} → {destinationStation.name}
                     </Text>
                   </div>
                 )}
@@ -128,6 +170,23 @@ export function BookingResultStep({
               </Space>
             </Col>
           </Row>
+
+          {suggestion && (
+            <>
+              <Divider style={{ margin: '16px 0' }} />
+              <Alert
+                type="info"
+                showIcon
+                icon={<CompassOutlined />}
+                title={suggestion.notice || 'Gợi ý chuyến — không giữ chỗ'}
+                description={
+                  suggestion.departureAt
+                    ? `Chuyến gợi ý khởi hành lúc ${dayjs(suggestion.departureAt).format('HH:mm DD/MM/YYYY')} (${suggestion.status})`
+                    : `Trạng thái gợi ý: ${suggestion.status}${suggestion.reason ? ` — ${suggestion.reason}` : ''}`
+                }
+              />
+            </>
+          )}
         </Card>
       </div>
     );
@@ -135,7 +194,7 @@ export function BookingResultStep({
 
   // Failure / Expired state
   return (
-    <div style={{ maxWidth: 720, margin: '0 auto' }}>
+    <div style={{ maxWidth: 740, margin: '0 auto' }}>
       <Result
         status="error"
         title="Thanh toán chưa hoàn tất"
@@ -145,12 +204,18 @@ export function BookingResultStep({
         }
       />
 
-      <Card style={{ borderRadius: token.borderRadiusLG, marginBottom: token.marginLG }}>
+      <Card
+        style={{
+          borderRadius: token.borderRadiusLG,
+          marginBottom: token.marginLG,
+          borderColor: token.colorBorderSecondary,
+        }}
+      >
         <Title level={4} style={{ marginTop: 0 }}>
           Chi tiết đơn hàng đang chờ
         </Title>
 
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           <Row justify="space-between">
             <Col><Text type="secondary">Mã đơn hàng:</Text></Col>
             <Col><Text strong>{order.orderCode}</Text></Col>
@@ -188,6 +253,8 @@ export function BookingResultStep({
             {canRetry && (
               <Button
                 type="primary"
+                className="metro-cta-gradient"
+                shape="round"
                 size="large"
                 icon={<RedoOutlined />}
                 loading={retryLoading}
@@ -202,11 +269,11 @@ export function BookingResultStep({
               </Button>
             )}
 
-            <Button danger size="large" onClick={onCancelOrder}>
+            <Button danger shape="round" size="large" onClick={onCancelOrder}>
               Hủy đơn hàng
             </Button>
 
-            <Button size="large" onClick={onReset}>
+            <Button shape="round" size="large" onClick={onReset}>
               Đặt vé mới
             </Button>
           </Space>

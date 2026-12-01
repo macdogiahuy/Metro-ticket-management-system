@@ -1,8 +1,38 @@
-import { useState, useMemo } from 'react';
-import { Card, Form, Select, DatePicker, Radio, Button, Typography, Space, Row, Col, Alert, Skeleton, Empty, theme } from 'antd';
-import { SwapOutlined, CheckCircleOutlined, CalendarOutlined } from '@ant-design/icons';
+import { useState, useMemo, useEffect } from 'react';
+import {
+  Card,
+  Form,
+  Select,
+  DatePicker,
+  Radio,
+  Button,
+  Typography,
+  Space,
+  Row,
+  Col,
+  Alert,
+  Skeleton,
+  Empty,
+  Tag,
+  theme,
+} from 'antd';
+import {
+  SwapOutlined,
+  CheckCircleOutlined,
+  CalendarOutlined,
+  CheckOutlined,
+  ArrowRightOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
-import type { CatalogLine, TicketProduct, BookingSelection, EligibilityGroup } from './types';
+import type {
+  CatalogLine,
+  TicketProduct,
+  BookingSelection,
+  EligibilityGroup,
+  FareQuoteResponse,
+} from './types';
+import { fetchFareQuote } from './api';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -10,10 +40,21 @@ interface Props {
   lines: CatalogLine[];
   products: TicketProduct[];
   loading: boolean;
+  catalogError?: string | null;
+  operatorCode?: string;
+  onRetryCatalog?: () => void;
   onProceed: (selection: BookingSelection, estimatedPriceMinor: number) => void;
 }
 
-export function BookingSelectionStep({ lines, products, loading, onProceed }: Props) {
+export function BookingSelectionStep({
+  lines,
+  products,
+  loading,
+  catalogError,
+  operatorCode,
+  onRetryCatalog,
+  onProceed,
+}: Props) {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
 
@@ -23,6 +64,8 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
   const [destinationStationId, setDestinationStationId] = useState<string | undefined>();
   const [serviceDate, setServiceDate] = useState<dayjs.Dayjs>(dayjs());
   const [eligibilityGroup, setEligibilityGroup] = useState<EligibilityGroup>('ORDINARY');
+  const [quote, setQuote] = useState<FareQuoteResponse | null>(null);
+  const [quoteLoading, setQuoteLoading] = useState<boolean>(false);
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.id === selectedProductId) ?? products[0],
@@ -35,18 +78,56 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
   );
 
   const stations = selectedLine?.stations ?? [];
-
   const isSingleTrip = selectedProduct?.type === 'SINGLE_TRIP';
+  const canQuote = Boolean(
+    selectedProduct &&
+      (!isSingleTrip || (originStationId && destinationStationId && originStationId !== destinationStationId))
+  );
 
-  // Calculate estimated price based on eligibility
+  // Fetch live fare quote from GET /api/v1/fares/quote when route/product/eligibility are ready
+  useEffect(() => {
+    if (!selectedProduct || !canQuote) return;
+
+    let cancelled = false;
+    Promise.resolve().then(() => {
+      if (!cancelled) setQuoteLoading(true);
+    });
+    fetchFareQuote({
+      ticketProductId: selectedProduct.id,
+      productCode: selectedProduct.productCode,
+      originStationId: isSingleTrip ? originStationId : undefined,
+      destinationStationId: isSingleTrip ? destinationStationId : undefined,
+      travelDate: isSingleTrip ? serviceDate.format('YYYY-MM-DD') : undefined,
+      eligibilityGroup,
+      operatorCode,
+    })
+      .then((res) => {
+        if (!cancelled) setQuote(res);
+      })
+      .catch(() => {
+        if (!cancelled) setQuote(null);
+      })
+      .finally(() => {
+        if (!cancelled) setQuoteLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedProduct, canQuote, isSingleTrip, originStationId, destinationStationId, serviceDate, eligibilityGroup, operatorCode]);
+
+  const activeQuote = canQuote ? quote : null;
+
+  // Calculate estimated price (prefer live quote from backend, fallback to product estimate)
   const estimatedPriceMinor = useMemo(() => {
+    if (activeQuote) return activeQuote.totalAmountMinor;
     if (!selectedProduct) return 0;
     const base = selectedProduct.basePriceMinor;
     if (eligibilityGroup === 'CHILD_UNDER_6') return 0;
     if (eligibilityGroup === 'STUDENT') return Math.round(base * 0.9);
     if (eligibilityGroup === 'ELDERLY') return Math.round(base * 0.8);
     return base;
-  }, [selectedProduct, eligibilityGroup]);
+  }, [activeQuote, selectedProduct, eligibilityGroup]);
 
   const handleSwapStations = () => {
     const temp = originStationId;
@@ -59,6 +140,7 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
   };
 
   const handleSubmit = () => {
+    if (!selectedProduct) return;
     if (isSingleTrip && (!originStationId || !destinationStationId)) {
       form.validateFields();
       return;
@@ -70,7 +152,7 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
     const selection: BookingSelection = {
       ticketProductId: selectedProduct.id,
       eligibilityGroup,
-      serviceDate: serviceDate ? serviceDate.format('YYYY-MM-DD') : undefined,
+      serviceDate: isSingleTrip && serviceDate ? serviceDate.format('YYYY-MM-DD') : undefined,
       originStationId: isSingleTrip ? originStationId : undefined,
       destinationStationId: isSingleTrip ? destinationStationId : undefined,
     };
@@ -80,45 +162,93 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
 
   if (loading) {
     return (
-      <Card variant="borderless" style={{ background: token.colorBgContainer }}>
+      <Card variant="borderless" style={{ background: token.colorBgContainer, borderRadius: token.borderRadiusLG }}>
         <Skeleton active paragraph={{ rows: 8 }} />
+      </Card>
+    );
+  }
+
+  if (catalogError) {
+    return (
+      <Card variant="borderless" style={{ background: token.colorBgContainer, borderRadius: token.borderRadiusLG }}>
+        <Alert
+          type="error"
+          showIcon
+          title="Không thể tải dữ liệu tuyến & ga Metro"
+          description={catalogError}
+          action={
+            onRetryCatalog && (
+              <Button size="small" icon={<ReloadOutlined />} onClick={onRetryCatalog}>
+                Thử lại
+              </Button>
+            )
+          }
+        />
       </Card>
     );
   }
 
   if (products.length === 0) {
     return (
-      <Card variant="borderless" style={{ background: token.colorBgContainer, textAlign: 'center', padding: token.paddingLG }}>
+      <Card
+        variant="borderless"
+        style={{ background: token.colorBgContainer, textAlign: 'center', padding: token.paddingLG, borderRadius: token.borderRadiusLG }}
+      >
         <Empty description="Không tìm thấy sản phẩm vé nào trong hệ thống." />
       </Card>
     );
   }
 
-  const isSameStation = isSingleTrip && originStationId && destinationStationId && originStationId === destinationStationId;
+  const isSameStation = Boolean(isSingleTrip && originStationId && destinationStationId && originStationId === destinationStationId);
 
   return (
-    <div style={{ maxWidth: 840, margin: '0 auto' }}>
+    <div style={{ maxWidth: 920, margin: '0 auto' }}>
       <div style={{ marginBottom: token.marginLG }}>
+        <Text
+          strong
+          style={{
+            fontSize: 11,
+            letterSpacing: '0.16em',
+            color: token.colorPrimary,
+            textTransform: 'uppercase',
+            display: 'block',
+            marginBottom: 4,
+          }}
+        >
+          CÁC LOẠI VÉ
+        </Text>
         <Title level={3} style={{ margin: 0 }}>
-          Chọn loại vé & Lịch trình
+          Lựa chọn dành cho bạn
         </Title>
-        <Text type="secondary">Hệ thống bán vé tự động tuyến Metro — Tiện lợi, an toàn và nhanh chóng</Text>
+        <Text type="secondary">
+          Chọn loại vé để hệ thống tra cứu giá và điều kiện áp dụng hiện hành.
+        </Text>
       </div>
 
       <Form form={form} layout="vertical" onFinish={handleSubmit}>
-        {/* 1. Chọn loại vé */}
+        {/* 1. Chọn loại vé (Figma Make card grid) */}
         <Card
           title={<Text strong>1. Chọn loại vé</Text>}
-          style={{ marginBottom: token.marginLG, borderRadius: token.borderRadiusLG }}
+          style={{
+            marginBottom: token.marginLG,
+            borderRadius: token.borderRadiusLG,
+            borderColor: token.colorBorderSecondary,
+          }}
         >
           <Row gutter={[16, 16]}>
             {products.map((product) => {
               const isSelected = product.id === (selectedProduct?.id ?? '');
               return (
-                <Col xs={24} sm={12} key={product.id}>
+                <Col xs={24} md={8} key={product.id}>
                   <div
-                    onClick={() => {
-                      setSelectedProductId(product.id);
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => setSelectedProductId(product.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedProductId(product.id);
+                      }
                     }}
                     style={{
                       border: `2px solid ${isSelected ? token.colorPrimary : token.colorBorderSecondary}`,
@@ -128,28 +258,59 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
                       cursor: 'pointer',
                       transition: 'all 0.2s',
                       position: 'relative',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'space-between',
                     }}
                   >
-                    {isSelected && (
-                      <CheckCircleOutlined
-                        style={{
-                          position: 'absolute',
-                          top: 12,
-                          right: 12,
-                          color: token.colorPrimary,
-                          fontSize: 18,
-                        }}
-                      />
-                    )}
-                    <Text strong style={{ fontSize: 16, display: 'block', marginBottom: 4 }}>
-                      {product.name}
-                    </Text>
-                    <Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 8 }}>
-                      {product.description ?? 'Vé tiêu chuẩn Metro'}
-                    </Paragraph>
-                    <Text strong style={{ fontSize: 16, color: token.colorPrimary }}>
-                      {product.basePriceMinor.toLocaleString('vi-VN')} VND
-                    </Text>
+                    <div>
+                      {isSelected && (
+                        <CheckCircleOutlined
+                          style={{
+                            position: 'absolute',
+                            top: 12,
+                            right: 12,
+                            color: token.colorPrimary,
+                            fontSize: 18,
+                          }}
+                        />
+                      )}
+                      <Text strong style={{ fontSize: 16, display: 'block', marginBottom: 2 }}>
+                        {product.name}
+                      </Text>
+                      {product.subtitle && (
+                        <Text type="secondary" style={{ fontSize: 12, display: 'block', marginBottom: 10 }}>
+                          {product.subtitle}
+                        </Text>
+                      )}
+                      <Text strong style={{ fontSize: 17, color: token.colorPrimary, display: 'block', marginBottom: 10 }}>
+                        {product.basePriceMinor.toLocaleString('vi-VN')} VND
+                      </Text>
+                      {product.features && product.features.length > 0 ? (
+                        <Space orientation="vertical" size={4} style={{ width: '100%', marginBottom: 12 }}>
+                          {product.features.map((feat) => (
+                            <Text key={feat} type="secondary" style={{ fontSize: 12 }}>
+                              <CheckOutlined style={{ color: token.colorPrimary, marginRight: 6 }} />
+                              {feat}
+                            </Text>
+                          ))}
+                        </Space>
+                      ) : (
+                        <Paragraph type="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
+                          {product.description ?? 'Vé tiêu chuẩn Metro'}
+                        </Paragraph>
+                      )}
+                    </div>
+
+                    <Button
+                      type={isSelected ? 'primary' : 'default'}
+                      className={isSelected ? 'metro-cta-gradient' : undefined}
+                      block
+                      shape="round"
+                    >
+                      {isSelected ? 'Đã chọn loại vé' : 'Chọn loại vé'}
+                    </Button>
                   </div>
                 </Col>
               );
@@ -157,185 +318,221 @@ export function BookingSelectionStep({ lines, products, loading, onProceed }: Pr
           </Row>
         </Card>
 
-        {/* 2. Chọn Ga & Ngày đi (nếu vé lượt) */}
+        {/* 2. Chọn phạm vi sử dụng (Tuyến, Ga & Ngày đi nếu vé lượt) */}
         {isSingleTrip && (
           <Card
-            title={<Text strong>2. Tuyến & Ga (Vé lượt)</Text>}
-            style={{ marginBottom: token.marginLG, borderRadius: token.borderRadiusLG }}
+            title={<Text strong>2. Chọn phạm vi sử dụng (Vé lượt)</Text>}
+            style={{
+              marginBottom: token.marginLG,
+              borderRadius: token.borderRadiusLG,
+              borderColor: token.colorBorderSecondary,
+            }}
           >
-            {lines.length > 1 && (
-              <Form.Item label="Tuyến Metro" style={{ marginBottom: token.marginMD }}>
-                <Select
-                  size="large"
-                  value={selectedLineId}
-                  onChange={(val) => {
-                    setSelectedLineId(val);
-                    setOriginStationId(undefined);
-                    setDestinationStationId(undefined);
-                  }}
-                  options={lines.map((l) => ({ label: l.name, value: l.id }))}
-                />
-              </Form.Item>
-            )}
+            <Paragraph type="secondary" style={{ marginBottom: token.marginMD }}>
+              Vé lượt yêu cầu ngày đi trong 7 ngày tới và hai ga khác nhau.
+            </Paragraph>
 
-            {isSameStation && (
-              <Alert
-                message="Ga đi và Ga đến không được trùng nhau"
-                type="error"
-                showIcon
-                style={{ marginBottom: token.marginMD }}
-              />
-            )}
+            {lines.length === 0 ? (
+              <Empty description="Chưa có tuyến Metro nào đang hoạt động." />
+            ) : (
+              <>
+                {lines.length > 1 && (
+                  <Form.Item label="Tuyến Metro" style={{ marginBottom: token.marginMD }}>
+                    <Select
+                      size="large"
+                      value={selectedLineId}
+                      onChange={(val) => {
+                        setSelectedLineId(val);
+                        setOriginStationId(undefined);
+                        setDestinationStationId(undefined);
+                        form.setFieldsValue({ originStationId: undefined, destinationStationId: undefined });
+                      }}
+                      options={lines.map((l) => ({ label: l.name, value: l.id }))}
+                    />
+                  </Form.Item>
+                )}
 
-            <Row gutter={16} align="middle">
-              <Col xs={24} md={10}>
-                <Form.Item
-                  label="Ga đi (Khởi hành)"
-                  name="originStationId"
-                  rules={[{ required: true, message: 'Vui lòng chọn ga đi' }]}
-                >
-                  <Select
-                    placeholder="Chọn ga khởi hành"
+                {isSameStation && (
+                  <Alert
+                    title="Vui lòng chọn hai ga khác nhau."
+                    type="error"
+                    showIcon
+                    style={{ marginBottom: token.marginMD }}
+                  />
+                )}
+
+                <Row gutter={16} align="middle">
+                  <Col xs={24} md={10}>
+                    <Form.Item
+                      label="Ga đi (Khởi hành)"
+                      name="originStationId"
+                      rules={[{ required: true, message: 'Vui lòng chọn ga đi' }]}
+                    >
+                      <Select
+                        placeholder="Chọn ga khởi hành"
+                        size="large"
+                        value={originStationId}
+                        onChange={(val) => setOriginStationId(val)}
+                        options={stations.map((s) => ({
+                          label: `${s.sequenceOrder}. ${s.name}`,
+                          value: s.id,
+                          disabled: s.id === destinationStationId,
+                        }))}
+                      />
+                    </Form.Item>
+                  </Col>
+
+                  <Col xs={24} md={4} style={{ textAlign: 'center', marginBottom: 24 }}>
+                    <Button
+                      icon={<SwapOutlined />}
+                      onClick={handleSwapStations}
+                      shape="circle"
+                      size="middle"
+                      title="Đổi chiều ga"
+                    />
+                  </Col>
+
+                  <Col xs={24} md={10}>
+                    <Form.Item
+                      label="Ga đến (Điểm đến)"
+                      name="destinationStationId"
+                      rules={[{ required: true, message: 'Vui lòng chọn ga đến' }]}
+                    >
+                      <Select
+                        placeholder="Chọn ga đến"
+                        size="large"
+                        value={destinationStationId}
+                        onChange={(val) => setDestinationStationId(val)}
+                        options={stations.map((s) => ({
+                          label: `${s.sequenceOrder}. ${s.name}`,
+                          value: s.id,
+                          disabled: s.id === originStationId,
+                        }))}
+                      />
+                    </Form.Item>
+                  </Col>
+                </Row>
+
+                <Form.Item label="Ngày sử dụng (Hôm nay đến 7 ngày tới)">
+                  <DatePicker
                     size="large"
-                    value={originStationId}
-                    onChange={(val) => setOriginStationId(val)}
-                    options={stations.map((s) => ({
-                      label: `${s.sequenceOrder}. ${s.name}`,
-                      value: s.id,
-                      disabled: s.id === destinationStationId,
-                    }))}
+                    style={{ width: '100%' }}
+                    value={serviceDate}
+                    onChange={(date) => date && setServiceDate(date)}
+                    disabledDate={(current) => {
+                      const today = dayjs().startOf('day');
+                      const maxDay = today.add(7, 'day');
+                      return current && (current.isBefore(today) || current.isAfter(maxDay));
+                    }}
+                    prefix={<CalendarOutlined />}
+                    format="DD/MM/YYYY"
                   />
                 </Form.Item>
-              </Col>
-
-              <Col xs={24} md={4} style={{ textAlign: 'center', marginBottom: 24 }}>
-                <Button
-                  icon={<SwapOutlined />}
-                  onClick={handleSwapStations}
-                  shape="circle"
-                  size="middle"
-                  title="Đổi chiều ga"
-                />
-              </Col>
-
-              <Col xs={24} md={10}>
-                <Form.Item
-                  label="Ga đến (Điểm đến)"
-                  name="destinationStationId"
-                  rules={[{ required: true, message: 'Vui lòng chọn ga đến' }]}
-                >
-                  <Select
-                    placeholder="Chọn ga đến"
-                    size="large"
-                    value={destinationStationId}
-                    onChange={(val) => setDestinationStationId(val)}
-                    options={stations.map((s) => ({
-                      label: `${s.sequenceOrder}. ${s.name}`,
-                      value: s.id,
-                      disabled: s.id === originStationId,
-                    }))}
-                  />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Form.Item label="Ngày đi (Hôm nay đến 7 ngày tới)">
-              <DatePicker
-                size="large"
-                style={{ width: '100%' }}
-                value={serviceDate}
-                onChange={(date) => date && setServiceDate(date)}
-                disabledDate={(current) => {
-                  const today = dayjs().startOf('day');
-                  const maxDay = today.add(7, 'day');
-                  return current && (current.isBefore(today) || current.isAfter(maxDay));
-                }}
-                prefix={<CalendarOutlined />}
-                format="DD/MM/YYYY"
-              />
-            </Form.Item>
+              </>
+            )}
           </Card>
         )}
 
         {/* 3. Đối tượng hành khách */}
         <Card
           title={<Text strong>3. Đối tượng hành khách & Ưu đãi</Text>}
-          style={{ marginBottom: token.marginLG, borderRadius: token.borderRadiusLG }}
+          style={{
+            marginBottom: token.marginLG,
+            borderRadius: token.borderRadiusLG,
+            borderColor: token.colorBorderSecondary,
+          }}
         >
           <Radio.Group
             value={eligibilityGroup}
             onChange={(e) => setEligibilityGroup(e.target.value)}
             style={{ width: '100%' }}
           >
-            <Space direction="vertical" style={{ width: '100%' }}>
+            <Space orientation="vertical" style={{ width: '100%' }}>
               <Radio value="ORDINARY">
-                <Space direction="vertical" size={2}>
+                <Space orientation="vertical" size={2}>
                   <Text strong>Người lớn / Tiêu chuẩn (100% giá vé)</Text>
-                  <Text type="secondary">
-                    Áp dụng cho tất cả hành khách thông thường
-                  </Text>
+                  <Text type="secondary">Áp dụng cho tất cả hành khách thông thường</Text>
                 </Space>
               </Radio>
               <Radio value="STUDENT">
-                <Space direction="vertical" size={2}>
+                <Space orientation="vertical" size={2}>
                   <Text strong>Học sinh, Sinh viên (Giảm 10%)</Text>
-                  <Text type="secondary">
-                    Xuất trình thẻ HSSV hợp lệ khi kiểm soát vé
-                  </Text>
+                  <Text type="secondary">Cần hồ sơ ưu đãi đã duyệt trên hệ thống</Text>
                 </Space>
               </Radio>
               <Radio value="ELDERLY">
-                <Space direction="vertical" size={2}>
-                  <Text strong>Người cao tuổi $\ge$ 60 tuổi (Giảm 20%)</Text>
-                  <Text type="secondary">
-                    Căn cứ ngày sinh trên CCCD
-                  </Text>
+                <Space orientation="vertical" size={2}>
+                  <Text strong>Người cao tuổi ≥ 60 tuổi (Giảm 20%)</Text>
+                  <Text type="secondary">Căn cứ ngày sinh trên hồ sơ đã xác minh</Text>
                 </Space>
               </Radio>
               <Radio value="CHILD_UNDER_6">
-                <Space direction="vertical" size={2}>
+                <Space orientation="vertical" size={2}>
                   <Text strong>Trẻ em dưới 6 tuổi (Miễn phí 100%)</Text>
-                  <Text type="secondary">
-                    Đi kèm người lớn có vé hợp lệ
-                  </Text>
+                  <Text type="secondary">Đi kèm người giám hộ có vé hợp lệ</Text>
                 </Space>
               </Radio>
             </Space>
           </Radio.Group>
+
+          {activeQuote?.fallbackToOrdinary && (
+            <Alert
+              type="warning"
+              showIcon
+              style={{ marginTop: token.marginMD }}
+              title="Áp dụng giá tiêu chuẩn (Fallback)"
+              description={
+                activeQuote.eligibilityNote ??
+                'Hồ sơ ưu đãi chưa được duyệt hoặc chưa đăng nhập nên hệ thống tạm tính theo giá ORDINARY.'
+              }
+            />
+          )}
         </Card>
 
-        {/* 4. Tổng tiền tạm tính & Nút Đặt vé */}
-        <Card style={{ borderRadius: token.borderRadiusLG, background: token.colorFillAlter }}>
+        {/* 4. Tổng tiền tạm tính & Nút Tiếp tục */}
+        <Card
+          style={{
+            borderRadius: token.borderRadiusLG,
+            background: token.colorFillAlter,
+            borderColor: token.colorBorderSecondary,
+          }}
+        >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
             <div>
-              <Text type="secondary" style={{ display: 'block', fontSize: 13 }}>
-                Tổng tiền tạm tính:
-              </Text>
+              <Space size="small" align="center">
+                <Text type="secondary" style={{ fontSize: 13 }}>
+                  {activeQuote ? 'Giá tra cứu từ chính sách:' : 'Tổng tiền tạm tính:'}
+                </Text>
+                {activeQuote && <Tag color="green">Fare Quote</Tag>}
+              </Space>
               <Title level={2} style={{ margin: 0, color: token.colorPrimary }}>
-                {estimatedPriceMinor.toLocaleString('vi-VN')} VND
+                {quoteLoading ? 'Đang tính giá...' : `${estimatedPriceMinor.toLocaleString('vi-VN')} VND`}
               </Title>
-              {eligibilityGroup !== 'ORDINARY' && (
+              {eligibilityGroup !== 'ORDINARY' && !activeQuote?.fallbackToOrdinary && (
                 <Text type="success" style={{ fontSize: 13, display: 'block' }}>
-                  Đã áp dụng mức ưu đãi đối tượng {eligibilityGroup}
+                  Đang chọn nhóm ưu đãi {eligibilityGroup}
                 </Text>
               )}
             </div>
 
             <Button
               type="primary"
+              className="metro-cta-gradient"
               size="large"
+              shape="round"
               htmlType="submit"
-              disabled={Boolean(isSameStation)}
+              icon={<ArrowRightOutlined />}
+              iconPlacement="end"
+              disabled={isSameStation}
               style={{
                 height: 48,
-                paddingLeft: 32,
-                paddingRight: 32,
-                fontSize: 16,
+                paddingLeft: 28,
+                paddingRight: 28,
+                fontSize: 15,
                 fontWeight: 600,
-                borderRadius: token.borderRadiusLG,
               }}
             >
-              Tiến hành đặt vé
+              Tiếp tục
             </Button>
           </div>
         </Card>

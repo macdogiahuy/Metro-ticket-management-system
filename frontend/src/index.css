@@ -1,10 +1,125 @@
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Manrope:wght@500;600;700&display=swap');
 @import "tailwindcss";
 
+/* Vietnamese Sunset — Heritage in Motion (Figma Make design tokens) */
 :root {
-  color-scheme: light dark;
+  --metro-red: #a83232;
+  --metro-red-dark: #671f25;
+  --metro-ivory: #fff4e8;
+  --metro-ivory-soft: #fffaf2;
+  --metro-gold: #d5aa69;
+  --metro-green: #246b62;
+  --metro-navy: #282b32;
+  --metro-sand: #ebd8c1;
+  --metro-gray: #f3e7d8;
+  --metro-muted: #766862;
+  --metro-sunset: #e87942;
+  --metro-burnt: #c94f2e;
+  --metro-brown: #392522;
+  --metro-line: rgba(103, 31, 37, 0.16);
 }
 
-body {
-  margin: 0;
-  font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+@layer base {
+  body {
+    margin: 0;
+    color: var(--metro-navy);
+    background:
+      radial-gradient(circle at 12% 18%, rgba(213, 170, 105, 0.16), transparent 28rem),
+      radial-gradient(circle at 88% 12%, rgba(232, 121, 66, 0.1), transparent 24rem),
+      var(--metro-ivory);
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.metro-header {
+  height: 72px;
+  background: rgba(255, 244, 232, 0.94);
+  border-bottom: 1px solid var(--metro-line);
+  backdrop-filter: blur(14px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.metro-logo-mark {
+  width: 38px;
+  height: 38px;
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+}
+
+.metro-logo-mark::after {
+  content: "";
+  position: absolute;
+  width: 30px;
+  height: 2px;
+  bottom: 6px;
+  left: 4px;
+  background: var(--metro-gold);
+}
+
+.metro-lotus {
+  position: absolute;
+  bottom: 9px;
+  left: 12px;
+  width: 12px;
+  height: 21px;
+  background: var(--metro-red);
+  border-radius: 100% 0 100% 0;
+  transform: rotate(-45deg);
+  transform-origin: bottom center;
+}
+
+.metro-lotus.l2 {
+  transform: rotate(-83deg);
+  background: var(--metro-gold);
+  left: 9px;
+  bottom: 7px;
+}
+
+.metro-lotus.l3 {
+  transform: rotate(-7deg);
+  background: var(--metro-burnt);
+  left: 15px;
+  bottom: 7px;
+}
+
+.metro-hero-banner {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 82% 35%, rgba(232, 121, 66, 0.35), transparent 26rem),
+    radial-gradient(circle at 18% 85%, rgba(213, 170, 105, 0.18), transparent 22rem),
+    linear-gradient(115deg, var(--metro-brown) 0%, var(--metro-red-dark) 48%, var(--metro-red) 100%);
+  color: var(--metro-ivory-soft);
+  padding: 44px 24px;
+}
+
+.metro-hero-banner::after {
+  content: "";
+  position: absolute;
+  right: -80px;
+  top: -120px;
+  width: 440px;
+  height: 440px;
+  border-radius: 50%;
+  border: 1px solid rgba(213, 170, 105, 0.22);
+  background: repeating-radial-gradient(
+    circle,
+    transparent 0 18px,
+    rgba(213, 170, 105, 0.08) 19px 20px
+  );
+  pointer-events: none;
+}
+
+.metro-cta-gradient {
+  background: linear-gradient(135deg, var(--metro-red) 0%, var(--metro-burnt) 100%) !important;
+  border-color: var(--metro-red) !important;
+}
+
+.metro-cta-gradient:hover:not(:disabled) {
+  background: linear-gradient(135deg, var(--metro-red-dark) 0%, var(--metro-red) 100%) !important;
+  border-color: var(--metro-red-dark) !important;
 }

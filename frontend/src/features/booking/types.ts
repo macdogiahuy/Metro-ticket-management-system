@@ -5,6 +5,8 @@ export interface CatalogStation {
   name: string;
   code: string;
   sequenceOrder: number;
+  stationType?: string;
+  status?: string;
 }
 
 export interface CatalogLine {
@@ -12,6 +14,7 @@ export interface CatalogLine {
   name: string;
   code: string;
   color?: string;
+  status?: string;
   stations: CatalogStation[];
 }
 
@@ -22,6 +25,42 @@ export interface TicketProduct {
   type: 'SINGLE_TRIP' | 'PASS_1D' | 'PASS_3D' | 'PASS_30D';
   basePriceMinor: number;
   description?: string;
+  subtitle?: string;
+  features?: string[];
+}
+
+export interface FareQuoteResponse {
+  operatorCode: string;
+  quotedAtUtc: string;
+  isReferenceQuote: boolean;
+  product?: {
+    id: string;
+    code: string;
+    name: string;
+    productType: string;
+  };
+  journey?: {
+    originStationId: string;
+    originStationCode: string;
+    originStationName: string;
+    destinationStationId: string;
+    destinationStationCode: string;
+    destinationStationName: string;
+    segmentCount: number;
+    transferCount: number;
+    estimatedDurationMinutes: number;
+  };
+  baseAmountMinor: number;
+  discountAmountMinor: number;
+  totalAmountMinor: number;
+  currency: string;
+  requestedEligibilityGroup: string;
+  appliedEligibilityGroup: string;
+  pricingSource: string;
+  isFreeTicket: boolean;
+  fallbackToOrdinary: boolean;
+  verificationRequired: boolean;
+  eligibilityNote?: string;
 }
 
 export interface BookingSelection {
@@ -39,7 +78,7 @@ export interface BookingResponse {
   id: string;
   orderCode: string;
   orderVersion: number;
-  status: 'DRAFT' | 'PENDING_PAYMENT' | 'PAID' | 'PENDING_ISSUE' | 'CANCELLED' | 'EXPIRED';
+  status: 'DRAFT' | 'PENDING_PAYMENT' | 'PAID' | 'PENDING_ISSUE' | 'ISSUED' | 'CANCELLED' | 'EXPIRED';
   ticketProductId: string;
   serviceDate?: string;
   originStationId?: string;
@@ -86,8 +125,35 @@ export interface RetryPaymentResult {
 
 export interface IssuedTicketSummary {
   id: string;
-  ticketCode: string;
-  ticketType: string;
+  code: string;
+  productType: string;
   status: string;
-  qrPayload?: string;
+  issuanceStatus: string;
+  effectiveFrom?: string;
+  endExclusive?: string;
+  serviceDate?: string;
+  qrAvailable: boolean;
+  eligibilityGroup?: string;
+}
+
+export interface TripSuggestionResponse {
+  orderVersion: number;
+  status: string;
+  plannedTripId?: string;
+  lineId?: string;
+  direction?: number;
+  departureAt?: string;
+  reason?: string;
+  source?: string;
+  computedAt?: string;
+  holdsCapacity: boolean;
+  notice: string;
+}
+
+export interface AuthUser {
+  userId: string;
+  email: string;
+  fullName: string;
+  roles: string[];
+  profileStatus: string;
 }

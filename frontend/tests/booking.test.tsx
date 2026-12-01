@@ -81,6 +81,37 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
 
       expect(container.querySelector('.ant-skeleton')).toBeInTheDocument();
     });
+
+    it('renders empty state when no products exist', () => {
+      render(
+        <BookingSelectionStep
+          lines={mockLines}
+          products={[]}
+          loading={false}
+          onProceed={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Không tìm thấy sản phẩm vé nào trong hệ thống.')).toBeInTheDocument();
+    });
+
+    it('renders error alert when catalogError is set', () => {
+      const onRetryCatalog = vi.fn();
+      render(
+        <BookingSelectionStep
+          lines={[]}
+          products={[]}
+          loading={false}
+          catalogError="Không thể kết nối máy chủ Metro"
+          onRetryCatalog={onRetryCatalog}
+          onProceed={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Không thể tải dữ liệu tuyến & ga Metro')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('Thử lại'));
+      expect(onRetryCatalog).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('OrderConfirmStep', () => {
