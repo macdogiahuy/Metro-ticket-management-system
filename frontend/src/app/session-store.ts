@@ -16,6 +16,7 @@ type SessionState = {
   refreshToken: string | null;
   user: SessionUser | null;
   profileLoading: boolean;
+  setUser: (user: SessionUser) => void;
   setProfileLoading: (loading: boolean) => void;
   establishSession: (tokens: { accessToken: string; refreshToken: string }, user: SessionUser) => void;
   clearSession: () => void;
@@ -28,6 +29,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   refreshToken: null,
   user: null,
   profileLoading: false,
+  setUser: (user) => set({ user, profileLoading: false }),
   setProfileLoading: (profileLoading) => set({ profileLoading }),
   establishSession: ({ accessToken, refreshToken }, user) => {
     const previousUserId = useSessionStore.getState().user?.userId;

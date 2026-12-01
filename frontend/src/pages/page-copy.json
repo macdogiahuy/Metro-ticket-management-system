@@ -1,18 +1,17 @@
 {
-  "routes": {
-    "/network": ["Khám phá mạng lưới Metro", "Tìm tuyến và nhà ga."],
-    "/fare": ["Tra cứu giá vé", "Xem thông tin vé và chính sách giá."],
-    "/service-status": ["Thông tin vận hành", "Theo dõi tình trạng phục vụ."],
-    "/auth/login": ["Đăng nhập", "Truy cập vé và hành trình của bạn."],
-    "/auth/register": ["Tạo tài khoản", "Đăng ký để quản lý các chuyến đi."],
-    "/auth/verify-email": ["Xác minh email", "Hoàn tất xác minh tài khoản."]
-  },
+  "publicRoutes": [
+    { "path": "network", "title": "Khám phá mạng lưới Metro", "description": "Tra cứu tuyến, nhà ga và các điểm kết nối trong mạng lưới.", "emptyTitle": "Chưa có dữ liệu mạng lưới", "emptyDescription": "Thông tin tuyến và nhà ga hiện chưa có sẵn." },
+    { "path": "journeys", "title": "Lập kế hoạch hành trình", "description": "Chọn ga đi, ga đến và thời gian để tìm tuyến phù hợp.", "emptyTitle": "Chưa có thông tin hành trình", "emptyDescription": "Thông tin hành trình hiện chưa có sẵn." },
+    { "path": "fare", "title": "Tra cứu giá vé", "description": "Xem giá theo loại vé, hành trình và chính sách ưu tiên.", "emptyTitle": "Chưa có thông tin giá vé", "emptyDescription": "Danh mục loại vé công khai hiện chưa có sẵn để tra cứu." },
+    { "path": "service-status", "title": "Thông tin vận hành", "description": "Theo dõi tình trạng tuyến, ga và thông báo vận hành.", "emptyTitle": "Chưa có thông tin vận hành", "emptyDescription": "Dữ liệu tình trạng dịch vụ hiện chưa được cung cấp." }
+  ],
   "workspace": {
     "bookings": "Đơn hàng & đặt vé", "tickets": "Vé của tôi", "consents": "Đồng ý mua vé",
     "payments": "Lịch sử thanh toán", "orders": "Lịch sử đơn hàng", "refunds": "Yêu cầu hoàn tiền",
     "ticket-changes": "Yêu cầu đổi vé", "profile": "Hồ sơ cá nhân", "eligibility": "Hồ sơ ưu tiên",
-    "gate": "Soát vé tại cổng", "lookup": "Tra cứu vé", "qr-support": "Hỗ trợ QR", "admin": "Tổng quan vận hành",
-    "accounts": "Quản lý tài khoản", "fares": "Sản phẩm & giá vé", "network": "Tuyến & nhà ga",
-    "schedules": "Lịch & chuyến", "operations": "Vận hành", "reports": "Báo cáo"
+    "gate": "Soát vé tại cổng", "lookup": "Tra cứu vé", "qr-support": "Hỗ trợ QR", "gate-escalations": "Xử lý tại cổng",
+    "accounts": "Quản trị tài khoản", "passengers": "Thông tin hành khách", "eligibility-reviews": "Duyệt hồ sơ ưu tiên",
+    "products": "Sản phẩm vé", "fares": "Phiên bản chính sách giá", "network": "Mạng lưới & nhà ga",
+    "schedules": "Lịch trình & lịch vận hành", "operations": "Vận hành", "reports": "Báo cáo"
   }
 }
