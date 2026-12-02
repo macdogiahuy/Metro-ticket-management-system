@@ -133,6 +133,7 @@
 | `GET` | `/api/v1/orders/consents?page=1` | Người được mua hộ xem các lời mời chờ xác nhận | `?page=1` | `200`: Danh sách lời mời |
 | `POST` | `/api/v1/orders/{id}/consent` | Phản hồi lời mời mua hộ | `{ orderVersion, consentId, decision: "ACCEPT" \| "DECLINE" \| "WITHDRAW" }` | `200`: `BookingResponse` |
 | `DELETE` | `/api/v1/orders/{id}?orderVersion=...` | Hủy đơn chưa thu (chặn nếu payment đang xử lý/chưa rõ) | Query `orderVersion`, Header `Idempotency-Key` | `200`: `BookingResponse` (`CANCELLED`) |
+| `POST` | `/api/v1/orders/{id}/cancel` | Hủy đơn chưa thu qua POST (UC42 / BE-16) | Body `{ orderVersion?, reason? }`, Header `Idempotency-Key` | `200`: `BookingResponse` (`CANCELLED`) |
 | `GET` | `/api/v1/orders/{id}/suggestion` | Lấy gợi ý chuyến đi (không giữ chỗ) | — | `200`: `{ orderVersion, status, plannedTripId, lineId, direction, departureAt, reason, source, computedAt, holdsCapacity: false, notice: "Gợi ý chuyến — không giữ chỗ" }` |
 
 **Cấu trúc `BookingResponse`:**
@@ -258,7 +259,7 @@ Các điểm dưới đây đã được đối chiếu trực tiếp giữa cod
    - Backend thật là `GET /api/v1/lines` và `GET /api/v1/stations` (không phải `/api/v1/catalog/lines`).
    - Dữ liệu trả về được bọc trong `{ operatorCode, dataAsOf, lines }` và `{ operatorCode, dataAsOf, stations }` (không phải mảng trực tiếp).
 2. **Route hủy đơn chưa thu:**
-   - Backend thật dùng **`DELETE /api/v1/orders/{id}?orderVersion={n}`** kèm header `Idempotency-Key` (không phải `POST /api/v1/orders/{id}/cancel`).
+   - Backend hỗ trợ cả `DELETE /api/v1/orders/{id}?orderVersion=...` (kèm header `Idempotency-Key`) và `POST /api/v1/orders/{id}/cancel` (body `{ orderVersion, reason }`, kèm header `Idempotency-Key`), đều hủy đơn chưa thu. FE hiện dùng route `POST`.
 3. **Danh sách sản phẩm vé cho hành khách:**
    - Backend hiện chưa có public `GET /api/v1/products`; `ticketProductId` ở màn chọn vé cần đồng bộ từ seed/DB hoặc qua `GET /api/v1/fares/quote?productCode=...` (hoặc team BE bổ sung endpoint public catalog products nếu muốn load động).
 4. **Lấy vé & QR sau khi thanh toán thành công:**
