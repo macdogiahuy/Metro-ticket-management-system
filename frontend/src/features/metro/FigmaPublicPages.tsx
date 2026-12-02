@@ -728,7 +728,15 @@ export function FigmaTicketsPage() {
   useEffect(() => {
     const pStatus = payment?.status?.toUpperCase();
     if (!payment || pStatus !== 'PENDING') return;
+    // Backend exposes waitExpiresAt; stop polling once the payment window closes
+    // instead of looping every 3s until the user leaves the page.
+    const stopBy = payment.waitExpiresAt ? new Date(payment.waitExpiresAt).getTime() : null;
     const timer = window.setInterval(async () => {
+      if (stopBy !== null && Date.now() > stopBy) {
+        window.clearInterval(timer);
+        setError('Hết thời gian chờ thanh toán. Vui lòng thử lại hoặc kiểm tra lịch sử đơn hàng.');
+        return;
+      }
       try {
         const next = await paymentApi.getPayment(payment.id);
         setPayment(next);
@@ -743,7 +751,7 @@ export function FigmaTicketsPage() {
       }
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [payment?.id, payment?.status]);
+  }, [payment?.id, payment?.status, payment?.waitExpiresAt]);
 
   const quoteTicket = async (index = selected) => {
     const isSingle = ticketTypes[index].productCode === 'SINGLE_TRIP';
