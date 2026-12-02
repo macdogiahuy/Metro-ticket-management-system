@@ -56,3 +56,97 @@ export type MeResult = { userId: string; email: string; fullName: string; roles:
 export type TicketItem = { id: string; ticketCode?: string; status?: string; productName?: string;
   validFrom?: string; validUntil?: string; originStationId?: string; destinationStationId?: string };
 export type TicketPage = { items: TicketItem[]; page: number; pageSize: number; total: number };
+
+// Extended DTOs for Booking, Payment, Refund, Ticket Change, Profile, Eligibility, Gate & Admin
+export type BookingResponse = {
+  id: string; orderCode?: string; orderVersion?: number; status: string;
+  ticketProductId?: string; productType?: string; serviceDate?: string | null;
+  originStationId?: string | null; destinationStationId?: string | null;
+  purchaseForOther?: boolean; isBuyer?: boolean;
+  subtotalMinor?: number; discountMinor?: number; totalMinor: number; currency?: string;
+  paymentStartDeadline?: string | null; consentId?: string | null; consentStatus?: string | null;
+  consentExpiresAt?: string | null; requestedEligibilityGroup?: string; appliedEligibilityGroup?: string;
+  fallbackToOrdinary?: boolean; isFreeChild?: boolean; buyerName?: string; beneficiaryName?: string;
+};
+export type TripSuggestionResponse = {
+  plannedTripId?: string; status?: string; departureAt?: string;
+  notice?: string; holdsCapacity?: boolean;
+};
+export type OrderHistoryItem = {
+  id: string; code?: string; orderCode?: string; version?: number; status: string;
+  totalMinor: number; currency?: string; createdAt: string; paidAt?: string | null;
+  issuedAt?: string | null; beneficiaryName?: string | null; productType?: string | null;
+};
+export type PaymentResponse = {
+  id: string; orderId: string; paymentCode?: string; provider?: string; status: string;
+  amountMinor: number; currency?: string; checkoutUrl?: string | null;
+  attemptNumber?: number; waitExpiresAt?: string | null; reconciliationStatus?: string;
+  initiatedAt?: string; succeededAt?: string | null;
+};
+export type RefundResponse = {
+  id: string; requestCode?: string; paymentId: string; ticketId: string;
+  reasonType: string; requestedAmountMinor: number; approvedAmountMinor?: number | null;
+  status: string; transactionStatus?: string | null; reason?: string | null; createdAt?: string;
+};
+export type TicketChangeResponse = {
+  id: string; requestCode?: string; ticketId: string; status: string; reasonType: string;
+  originalServiceDate?: string; requestedServiceDate: string;
+  originalOriginStationId?: string | null; newOriginStationId?: string | null;
+  changeSequence?: number; appliedAt?: string | null;
+};
+export type ProfileResponse = {
+  userId?: string; email: string; fullName: string; birthDate?: string | null;
+  locale?: string; phoneNumber?: string | null; emailNotifications?: boolean;
+  citizenIdLast4?: string | null; bankCode?: string | null; bankAccountLast4?: string | null;
+  bankHolderName?: string | null; status: string; identityFieldsLocked?: boolean;
+};
+export type EligibilityEvidenceItem = {
+  id: string; category: string; status: string; validFrom?: string | null; validTo?: string | null;
+  decisionReason?: string | null; evidenceHold?: boolean;
+  attachments?: Array<{ id: string; fileName: string; contentType: string; sizeBytes: number }>;
+  decisions?: Array<{ decision: string; reason?: string; decidedAt: string }>;
+};
+export type GateScanResult = {
+  requestId: string; decision: 'Allow' | 'Deny' | 'Pending' | string;
+  reasonCode?: string | null; processedAt?: string;
+  passages?: Array<{ ticketId?: string; ticketCode?: string; status?: string }>;
+};
+export type GateTicketLookup = {
+  ticketId: string; ticketCode: string; status: string; productType?: string;
+  effectiveFrom?: string | null; expiresAt?: string | null;
+  openJourneyId?: string | null; pairedJourneyId?: string | null; passengerName?: string | null;
+};
+export type GateEscalationItem = {
+  requestId: string; sourceRequestId: string; actorUserId?: string;
+  createdAt: string; reason?: string; evidenceReference?: string; status?: string;
+};
+export type AdminAccountItem = {
+  userId: string; email: string; fullName: string; status: string; roles: string[];
+};
+export type AdminProductItem = {
+  id: string; code: string; name: string; productType: string; status: string;
+  durationValue?: number | null; durationUnit?: string | null;
+};
+export type RevenueReportResponse = {
+  timezone?: string; dataAsOf?: string;
+  totals: {
+    actualCollectedMinor: number; validPaidOrderValueMinor: number;
+    incorrectOrExcessCollectedMinor: number; successfulRefundMinor: number;
+    pendingRefundMinor: number; netCashflowMinor: number; paymentCount: number;
+  };
+  rows: Array<{
+    date: string; actualCollectedMinor: number; validPaidOrderValueMinor: number;
+    successfulRefundMinor: number; netCashflowMinor: number; paymentCount: number;
+  }>;
+};
+export type TicketReportResponse = {
+  totals: {
+    readyTicketCount: number; pendingIssuanceTicketCount: number;
+    freeOrderCount: number; paidOrderCount: number;
+  };
+  rows: Array<{
+    ticketCode: string; issuedAt?: string; ticketProductId?: string;
+    lineId?: string; ticketStatus: string; issuanceStatus: string; isFreeOrder?: boolean;
+  }>;
+};
+export type PagedResult<T> = { items: T[]; page?: number; pageSize?: number; total?: number; totalCount?: number };

@@ -65,3 +65,151 @@ export const authApi = {
 export const idempotent = {
   key: (prefix: string) => `${prefix}-${createIdempotencyKey()}`.slice(0, 128),
 };
+
+import type {
+  AdminAccountItem, AdminProductItem, BookingResponse, EligibilityEvidenceItem,
+  GateEscalationItem, GateScanResult, GateTicketLookup, OrderHistoryItem, PagedResult,
+  PaymentResponse, ProfileResponse, RefundResponse, RevenueReportResponse,
+  TicketChangeResponse, TicketReportResponse, TripSuggestionResponse,
+} from './types';
+
+function idemHeaders(prefix: string, explicitKey?: string) {
+  return { headers: { 'Idempotency-Key': explicitKey || idempotent.key(prefix) } };
+}
+
+export const bookingApi = {
+  createOrder: (body: Record<string, unknown>, explicitOperatorCode?: string) =>
+    unwrap<BookingResponse>(apiClient.post('/api/v1/orders', body, {
+      params: { operatorCode: explicitOperatorCode || operatorCode || 'HANOI' },
+      ...idemHeaders('order-create'),
+    })),
+  getOrder: (id: string) => unwrap<BookingResponse>(apiClient.get(`/api/v1/orders/${id}`, withOperator())),
+  confirmOrder: (id: string, orderVersion: number, expectedTotalMinor: number) =>
+    unwrap<BookingResponse>(apiClient.post(`/api/v1/orders/${id}/confirm`, { orderVersion, expectedTotalMinor }, { ...withOperator(), ...idemHeaders('order-confirm') })),
+  cancelOrder: (id: string, orderVersion?: number) =>
+    unwrap<BookingResponse>(apiClient.post(`/api/v1/orders/${id}/cancel`, { orderVersion }, { ...withOperator(), ...idemHeaders('order-cancel') })),
+  issueFreeChild: (id: string, orderVersion: number) =>
+    unwrap<{ orderId: string; orderVersion: number; status: string; ticketIds: string[] }>(
+      apiClient.post(`/api/v1/orders/${id}/issue-free`, { orderVersion }, { ...withOperator(), ...idemHeaders('order-free') }),
+    ),
+  getSuggestion: (id: string) =>
+    unwrap<TripSuggestionResponse>(apiClient.get(`/api/v1/orders/${id}/suggestion`, withOperator())),
+  listConsents: async (page = 1) => {
+    const raw = await unwrap<string[] | PagedResult<string | BookingResponse>>(apiClient.get('/api/v1/orders/consents', withOperator({ page, pageSize: 20 })));
+    const entries = Array.isArray(raw) ? raw : raw.items ?? [];
+    const hydrated = await Promise.all(
+      entries.map((entry) => (typeof entry === 'string' ? bookingApi.getOrder(entry) : Promise.resolve(entry))),
+    );
+    return { items: hydrated };
+  },
+  respondConsent: (orderId: string, orderVersion: number, consentId: string, decision: 'ACCEPT' | 'DECLINE' | 'WITHDRAW') =>
+    unwrap<BookingResponse>(apiClient.post(`/api/v1/orders/${orderId}/consent`, { orderVersion, consentId, decision }, { ...withOperator(), ...idemHeaders('consent') })),
+  listOrders: (page = 1) =>
+    unwrap<PagedResult<OrderHistoryItem>>(apiClient.get('/api/v1/orders', withOperator({ page, pageSize: 20 }))),
+};
+
+export const paymentApi = {
+  createPayment: (orderId: string, orderVersion?: number) => {
+    const key = idempotent.key('pay-create');
+    return unwrap<PaymentResponse>(apiClient.post('/api/v1/payments', { orderId, idempotencyKey: key, orderVersion }, { ...withOperator(), ...idemHeaders('pay-create', key) }));
+  },
+  getPayment: (id: string) => unwrap<PaymentResponse>(apiClient.get(`/api/v1/payments/${id}`, withOperator())),
+  retryPayment: async (id: string) => {
+    const res = await unwrap<{ payment: PaymentResponse; retried: boolean }>(
+      apiClient.post(`/api/v1/payments/${id}/retry`, {}, { ...withOperator(), ...idemHeaders('pay-retry') }),
+    );
+    return res.payment;
+  },
+  listPayments: (page = 1) =>
+    unwrap<PagedResult<PaymentResponse>>(apiClient.get('/api/v1/payments', withOperator({ page, pageSize: 20 }))),
+  createRefund: (body: { paymentId: string; ticketId: string; reasonType: string; requestedAmountMinor: number; reason?: string }) =>
+    unwrap<RefundResponse>(apiClient.post('/api/v1/refunds', body, { ...withOperator(), ...idemHeaders('refund') })),
+  getRefund: (id: string) => unwrap<RefundResponse>(apiClient.get(`/api/v1/refunds/${id}`, withOperator())),
+  approveRefund: (id: string, approvedAmountMinor: number, decisionReason: string) =>
+    unwrap<RefundResponse>(apiClient.post(`/api/v1/refunds/${id}/approve`, { approvedAmountMinor, decisionReason }, { ...withOperator(), ...idemHeaders('refund-approve') })),
+};
+
+export const ticketChangeApi = {
+  create: (ticketId: string, body: { requestedServiceDate: string; reasonType: string; newOriginStationId?: string; newDestinationStationId?: string; decisionReason?: string }) =>
+    unwrap<TicketChangeResponse>(apiClient.post(`/api/v1/tickets/${ticketId}/change-requests`, body, { ...withOperator(), ...idemHeaders('change-create') })),
+  get: (id: string) => unwrap<TicketChangeResponse>(apiClient.get(`/api/v1/ticket-change-requests/${id}`, withOperator())),
+  approve: (id: string, decisionReason: string) =>
+    unwrap<TicketChangeResponse>(apiClient.post(`/api/v1/ticket-change-requests/${id}/approve`, { decisionReason }, { ...withOperator(), ...idemHeaders('change-approve') })),
+};
+
+export const profileApi = {
+  getMe: () => unwrap<ProfileResponse>(apiClient.get('/api/v1/me')),
+  updateMe: (body: { fullName: string; birthDate?: string; locale?: string; phoneNumber?: string; emailNotifications?: boolean }) =>
+    unwrap<ProfileResponse>(apiClient.put('/api/v1/me', body)),
+  listMyEligibility: () => unwrap<EligibilityEvidenceItem[] | PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/me/eligibility')),
+  createEligibility: (body: { category: 'STUDENT' | 'ELDERLY'; validFrom?: string; validTo?: string }) =>
+    unwrap<EligibilityEvidenceItem>(apiClient.post('/api/v1/me/eligibility', body)),
+  uploadEvidence: (id: string, file: File) => {
+    const form = new FormData();
+    form.append('file', file);
+    return unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form, { headers: { 'Content-Type': 'multipart/form-data' } }));
+  },
+};
+
+export const gateApi = {
+  scan: (requestId: string, body: Record<string, unknown>) =>
+    unwrap<GateScanResult>(apiClient.post('/api/v1/gate/scans', { requestId, ...body }, { ...withOperator(), ...idemHeaders('gate-scan', requestId) })),
+  getScan: (requestId: string) => unwrap<GateScanResult>(apiClient.get(`/api/v1/gate/scans/${requestId}`, withOperator())),
+  resolve: (requestId: string, body: Record<string, unknown>) =>
+    unwrap<GateScanResult>(apiClient.post('/api/v1/gate/resolutions', { requestId, ...body }, { ...withOperator(), ...idemHeaders('gate-res', requestId) })),
+  lookup: (body: { ticketCode?: string; phone?: string; reason: string }) =>
+    unwrap<GateTicketLookup>(apiClient.post('/api/v1/gate/lookup', body, withOperator())),
+  escalations: (page = 1) =>
+    unwrap<PagedResult<GateEscalationItem>>(apiClient.get('/api/v1/gate/escalations', withOperator({ page, pageSize: 20 }))),
+  createQrChallenge: (ticketId: string) =>
+    unwrap<{ challengeId: string; expiresAt?: string }>(apiClient.post(`/api/v1/gate/tickets/${ticketId}/qr-challenges`, {}, { ...withOperator(), ...idemHeaders('qr-chal') })),
+  requestQrSupport: (ticketId: string, body: Record<string, unknown>) =>
+    unwrap<{ requestId: string; status: string }>(apiClient.post(`/api/v1/gate/tickets/${ticketId}/qr-support`, body, { ...withOperator(), ...idemHeaders('qr-sup') })),
+  getQrImage: async (requestId: string) => {
+    const res = await apiClient.get(`/api/v1/gate/qr-requests/${requestId}/image`, { ...withOperator(), responseType: 'blob' });
+    return URL.createObjectURL(res.data as Blob);
+  },
+};
+
+export const adminApi = {
+  accounts: (params: { keyword?: string; role?: string; status?: string; page?: number } = {}) =>
+    unwrap<PagedResult<AdminAccountItem>>(apiClient.get('/api/v1/admin/accounts', { params: { pageSize: 20, ...params } })),
+  updateRoles: (userId: string, roles: string[], reason: string) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/accounts/${userId}/roles`, { roles, reason })),
+  updateStatus: (userId: string, status: 'ACTIVE' | 'LOCKED', reason: string) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/accounts/${userId}/status`, { status, reason })),
+  getPassenger: (userId: string, purpose: 'SUPPORT_CASE' | 'ELIGIBILITY_REVIEW' | 'ACCOUNT_MAINTENANCE') =>
+    unwrap<ProfileResponse>(apiClient.get(`/api/v1/admin/passengers/${userId}`, { params: { purpose } })),
+  eligibilityQueue: (status?: string, page = 1) =>
+    unwrap<PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/eligibility', { params: { status: status || undefined, page, pageSize: 20 } })),
+  decideEligibility: (id: string, body: { decision: string; reason: string; validFrom?: string; validTo?: string; documentBirthDate?: string }) =>
+    unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/eligibility/${id}/decision`, body)),
+  holdEligibility: (id: string, evidenceHold: boolean, reason: string) =>
+    unwrap<EligibilityEvidenceItem>(apiClient.put(`/api/v1/eligibility/${id}/hold`, { evidenceHold, reason })),
+  products: () => unwrap<AdminProductItem[]>(apiClient.get('/api/v1/admin/products', withOperator())),
+  fares: () => unwrap<Array<{ id: string; versionCode?: string; status: string; effectiveFrom?: string }>>(apiClient.get('/api/v1/admin/fares', withOperator())),
+  approveFare: (id: string) => unwrap<void>(apiClient.post(`/api/v1/admin/fares/${id}/approve`, {}, withOperator())),
+  publishFare: (id: string) => unwrap<void>(apiClient.post(`/api/v1/admin/fares/${id}/publish`, {}, withOperator())),
+  eligibilityPolicies: () => unwrap<Array<{ id: string; category: string; discountPercent?: number; status: string }>>(apiClient.get('/api/v1/admin/eligibility-policies', withOperator())),
+  schedules: () => unwrap<Array<{ id: string; code?: string; status: string }>>(apiClient.get('/api/v1/admin/schedules', withOperator())),
+  trips: () => unwrap<Array<{ id: string; tripCode?: string; status: string; serviceDate?: string }>>(apiClient.get('/api/v1/admin/trips', withOperator())),
+  tripLoad: () => unwrap<Array<{ plannedTripId: string; tripCode?: string; loadStatus: string; observedLoadKg?: number; maxLoadKg?: number }>>(apiClient.get('/api/v1/admin/trip-load', withOperator())),
+  recordEta: (tripId: string, body: { stationId: string; expectedArrivalAt: string; reason: string }) =>
+    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/eta`, body, withOperator())),
+  recordLoad: (tripId: string, body: { observedLoadKg: number; observedAt: string; reason: string }) =>
+    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/load`, body, withOperator())),
+  disruptions: () => unwrap<Array<{ id: string; code?: string; title?: string; status: string; severity?: string }>>(apiClient.get('/api/v1/admin/disruptions', withOperator())),
+  notices: () => unwrap<Array<{ id: string; title: string; status: string; emergencyTemplate?: boolean }>>(apiClient.get('/api/v1/admin/notices', withOperator())),
+  updateLineColor: (lineId: string, color: string) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color }, withOperator())),
+  updateLineGeometry: (lineId: string, body: { direction: number; coordinates: number[][]; source: string }) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, withOperator())),
+  revenueReport: (from: string, to: string) =>
+    unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to }))),
+  ticketsReport: (from: string, to: string) =>
+    unwrap<TicketReportResponse>(apiClient.get('/api/v1/reports/tickets', withOperator({ from, to }))),
+  exportRevenueCsv: async (from: string, to: string, purpose: string) => {
+    const res = await apiClient.get('/api/v1/reports/revenue/export', { ...withOperator({ from, to, purpose }), responseType: 'blob' });
+    return URL.createObjectURL(res.data as Blob);
+  },
+};

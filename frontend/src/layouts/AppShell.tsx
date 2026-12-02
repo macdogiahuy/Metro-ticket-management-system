@@ -3,13 +3,14 @@ import { Button, Drawer } from 'antd';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AlertOutlined, ApartmentOutlined, AuditOutlined, CalendarOutlined, CreditCardOutlined, FileSearchOutlined, IdcardOutlined, SafetyCertificateOutlined, ShopOutlined, TeamOutlined, WalletOutlined } from '@ant-design/icons';
 import { useSessionStore } from '../app/session-store';
+import { Logo } from '../components/common/MetroBrand';
 import navigation from './navigation.json';
 
 type ShellKind = 'passenger' | 'staff' | 'admin';
 const shellTitle: Record<ShellKind, string> = { passenger: 'Hành khách', staff: 'Nhân viên nhà ga', admin: 'Quản trị hệ thống' };
 const navigationIcons: Record<string, typeof TeamOutlined> = { '/app/bookings': CreditCardOutlined, '/app/tickets': WalletOutlined, '/app/consents': SafetyCertificateOutlined, '/app/payments': CreditCardOutlined, '/app/orders': FileSearchOutlined, '/app/refunds': AuditOutlined, '/app/ticket-changes': AuditOutlined, '/app/profile': IdcardOutlined, '/app/eligibility': SafetyCertificateOutlined, '/staff/gate': SafetyCertificateOutlined, '/staff/lookup': FileSearchOutlined, '/staff/gate/qr-support': AlertOutlined, '/admin/accounts': TeamOutlined, '/admin/passengers': IdcardOutlined, '/admin/eligibility-reviews': AuditOutlined, '/admin/products': ShopOutlined, '/admin/fares': WalletOutlined, '/admin/eligibility': SafetyCertificateOutlined, '/admin/network': ApartmentOutlined, '/admin/schedules': CalendarOutlined, '/admin/operations': AlertOutlined, '/admin/gate-escalations': AlertOutlined, '/admin/reports': FileSearchOutlined, '/journeys': ApartmentOutlined };
 function Brand() {
-  return <Link className="brand" to="/" aria-label="Vietnam Metro - trang chủ"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link>;
+  return <Link className="brand" to="/" aria-label="Vietnam Metro - trang chủ"><Logo /></Link>;
 }
 
 function Navigation({ kind, close }: { kind: ShellKind; close?: () => void }) {
