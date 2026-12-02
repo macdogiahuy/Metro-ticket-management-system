@@ -39,8 +39,24 @@ export function NeonStatus() {
   }, []);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    let active = true;
+
+    apiClient.get<HealthResponse>('/health', { timeout: 15000 })
+      .then(({ data }) => {
+        if (active) setHealth(data);
+      })
+      .catch(() => {
+        if (active) {
+          setHealth(null);
+          setError('Không gọi được API. Chạy backend tại http://localhost:8080.');
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => { active = false; };
+  }, []);
 
   const healthy = health?.status === 'healthy';
 
