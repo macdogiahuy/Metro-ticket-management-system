@@ -13,6 +13,7 @@ interface Props {
   destinationStation?: CatalogStation;
   loading: boolean;
   error?: string | null;
+  paymentOutcomeUnknown?: boolean;
   onConfirm: () => void;
   onCancelOrder: () => void;
   onBack: () => void;
@@ -25,6 +26,7 @@ export function OrderConfirmStep({
   destinationStation,
   loading,
   error,
+  paymentOutcomeUnknown = false,
   onConfirm,
   onCancelOrder,
   onBack,
@@ -103,6 +105,16 @@ export function OrderConfirmStep({
         <Alert
           title="Đã chuyển về mức giá tiêu chuẩn (ORDINARY)"
           description={`Nhóm yêu cầu (${order.requestedEligibilityGroup}) chưa đủ điều kiện hoặc hết hạn xác minh nên đơn hàng áp dụng mức giá thông thường.`}
+          type="warning"
+          showIcon
+          style={{ marginBottom: token.marginLG }}
+        />
+      )}
+
+      {paymentOutcomeUnknown && (
+        <Alert
+          title="Cần đối soát trạng thái thanh toán"
+          description="Phiên khởi tạo thanh toán trước đó chưa rõ kết quả (PAYMENT_OUTCOME_UNKNOWN). Hệ thống đang giữ giao dịch để đối soát, vui lòng không xác nhận lại đơn."
           type="warning"
           showIcon
           style={{ marginBottom: token.marginLG }}
@@ -221,12 +233,25 @@ export function OrderConfirmStep({
       </Card>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-        <Button icon={<ArrowLeftOutlined />} onClick={onBack} size="large" shape="round" disabled={loading}>
+        <Button
+          icon={<ArrowLeftOutlined />}
+          onClick={onBack}
+          size="large"
+          shape="round"
+          disabled={loading || order.status === 'PENDING_PAYMENT'}
+        >
           Chọn lại
         </Button>
 
         <Space>
-          <Button danger icon={<CloseOutlined />} onClick={confirmCancel} size="large" shape="round" disabled={loading}>
+          <Button
+            danger
+            icon={<CloseOutlined />}
+            onClick={confirmCancel}
+            size="large"
+            shape="round"
+            disabled={loading || paymentOutcomeUnknown}
+          >
             Hủy đơn
           </Button>
 
@@ -236,7 +261,7 @@ export function OrderConfirmStep({
             icon={<CheckOutlined />}
             onClick={onConfirm}
             loading={loading}
-            disabled={isExpired}
+            disabled={isExpired || paymentOutcomeUnknown}
             size="large"
             shape="round"
             style={{
@@ -245,7 +270,11 @@ export function OrderConfirmStep({
               fontWeight: 600,
             }}
           >
-            {order.totalMinor === 0 ? 'Xác nhận cấp vé miễn phí' : 'Xác nhận & Mở thanh toán'}
+            {order.totalMinor === 0
+              ? 'Xác nhận cấp vé miễn phí'
+              : order.status === 'PENDING_PAYMENT'
+                ? 'Mở lại cổng thanh toán'
+                : 'Xác nhận & Mở thanh toán'}
           </Button>
         </Space>
       </div>

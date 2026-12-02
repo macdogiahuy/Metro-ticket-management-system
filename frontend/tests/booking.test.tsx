@@ -4,6 +4,7 @@ import { generateIdempotencyKey } from '../src/features/booking/api';
 import { BookingSelectionStep } from '../src/features/booking/BookingSelectionStep';
 import { OrderConfirmStep } from '../src/features/booking/OrderConfirmStep';
 import { BookingResultStep } from '../src/features/booking/BookingResultStep';
+import { PaymentProcessingStep } from '../src/features/booking/PaymentProcessingStep';
 import type { CatalogLine, TicketProduct, BookingResponse, PaymentResponse } from '../src/features/booking/types';
 
 describe('FE-04 Booking & Payment Flow Tests', () => {
@@ -196,12 +197,41 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
       attemptNumber: 1,
     };
 
-    it('renders success result screen with QR payload', () => {
+    it('renders pending QR state instead of a fake QR when ticket QR is not yet issued', () => {
       render(
         <BookingResultStep
           success={true}
           order={mockOrder}
           payment={{ ...mockPayment, status: 'SUCCEEDED' }}
+          issuancePending={true}
+          retryLoading={false}
+          onRetry={vi.fn()}
+          onCancelOrder={vi.fn()}
+          onReset={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Đã xác nhận đơn — Đang phát hành vé điện tử')).toBeInTheDocument();
+      expect(screen.getByText('Đang chờ cấp mã QR từ hệ thống')).toBeInTheDocument();
+      expect(screen.queryByRole('img', { name: /Mã QR vé/ })).not.toBeInTheDocument();
+    });
+
+    it('renders success result screen with signed backend QR image when issued', () => {
+      render(
+        <BookingResultStep
+          success={true}
+          order={mockOrder}
+          payment={{ ...mockPayment, status: 'SUCCEEDED' }}
+          issuedTicket={{
+            id: 'ticket-1',
+            code: 'TKT-001',
+            productType: 'SINGLE_TRIP',
+            status: 'ACTIVE',
+            issuanceStatus: 'READY',
+            qrAvailable: true,
+          }}
+          qrImageUrl="blob:http://localhost:5173/qr-123"
+          issuancePending={false}
           retryLoading={false}
           onRetry={vi.fn()}
           onCancelOrder={vi.fn()}
@@ -211,6 +241,7 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
 
       expect(screen.getByText('Đặt vé & Thanh toán thành công!')).toBeInTheDocument();
       expect(screen.getByText('Quét mã này tại cổng soát vé tự động (AFC)')).toBeInTheDocument();
+      expect(screen.getByRole('img', { name: 'Mã QR vé TKT-001' })).toBeInTheDocument();
       expect(screen.getByText('Mua thêm vé khác')).toBeInTheDocument();
     });
 
@@ -253,6 +284,49 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
       expect(screen.getByText('3 / 3 lần tối đa')).toBeInTheDocument();
       expect(screen.queryByText(/Thử lại thanh toán/)).not.toBeInTheDocument();
       expect(screen.getByText('Hủy đơn hàng')).toBeInTheDocument();
+    });
+  });
+
+  describe('PaymentProcessingStep', () => {
+    it('shows unavailable-checkout alert instead of inventing a MoMo URL when checkoutUrl is absent', () => {
+      render(
+        <PaymentProcessingStep
+          order={{
+            id: 'order-123',
+            orderCode: 'ORD-999888',
+            orderVersion: 1,
+            status: 'PENDING_PAYMENT',
+            ticketProductId: 'prod-1',
+            totalMinor: 15000,
+            discountMinor: 0,
+            currency: 'VND',
+            farePolicyVersionId: 'fare-v1',
+            paymentStartDeadline: new Date(Date.now() + 600000).toISOString(),
+            requestedEligibilityGroup: 'ORDINARY',
+            appliedEligibilityGroup: 'ORDINARY',
+            purchaseForOther: false,
+            isBuyer: true,
+          }}
+          payment={{
+            id: 'pay-001',
+            orderId: 'order-123',
+            paymentCode: 'PAY-001',
+            provider: 'MOMO_TEST',
+            status: 'PENDING',
+            amountMinor: 15000,
+            currency: 'VND',
+            idempotencyKey: 'idem-1',
+            initiatedAt: new Date().toISOString(),
+            attemptNumber: 1,
+            waitExpiresAt: new Date(Date.now() + 300000).toISOString(),
+          }}
+          onPaymentSuccess={vi.fn()}
+          onPaymentFailed={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Chưa có liên kết thanh toán từ MoMo')).toBeInTheDocument();
+      expect(screen.queryByText('Mở cổng thanh toán MoMo Sandbox')).not.toBeInTheDocument();
     });
   });
 });

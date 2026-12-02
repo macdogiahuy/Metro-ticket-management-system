@@ -64,8 +64,12 @@ export function BookingSelectionStep({
   const [destinationStationId, setDestinationStationId] = useState<string | undefined>();
   const [serviceDate, setServiceDate] = useState<dayjs.Dayjs>(dayjs());
   const [eligibilityGroup, setEligibilityGroup] = useState<EligibilityGroup>('ORDINARY');
-  const [quote, setQuote] = useState<FareQuoteResponse | null>(null);
-  const [quoteLoading, setQuoteLoading] = useState<boolean>(false);
+  const [quoteState, setQuoteState] = useState<{
+    key: string;
+    status: 'ready' | 'error';
+    data?: FareQuoteResponse;
+    error?: string;
+  } | null>(null);
 
   const selectedProduct = useMemo(
     () => products.find((p) => p.id === selectedProductId) ?? products[0],
@@ -84,50 +88,68 @@ export function BookingSelectionStep({
       (!isSingleTrip || (originStationId && destinationStationId && originStationId !== destinationStationId))
   );
 
+  const travelDateStr = isSingleTrip ? serviceDate.format('YYYY-MM-DD') : '';
+  const currentQuoteKey = selectedProduct
+    ? `${selectedProduct.id}|${originStationId ?? ''}|${destinationStationId ?? ''}|${travelDateStr}|${eligibilityGroup}|${operatorCode ?? ''}`
+    : '';
+
   // Fetch live fare quote from GET /api/v1/fares/quote when route/product/eligibility are ready
   useEffect(() => {
     if (!selectedProduct || !canQuote) return;
 
-    let cancelled = false;
-    Promise.resolve().then(() => {
-      if (!cancelled) setQuoteLoading(true);
-    });
+    const tracker = { cancelled: false };
+    const requestKey = currentQuoteKey;
     fetchFareQuote({
       ticketProductId: selectedProduct.id,
       productCode: selectedProduct.productCode,
       originStationId: isSingleTrip ? originStationId : undefined,
       destinationStationId: isSingleTrip ? destinationStationId : undefined,
-      travelDate: isSingleTrip ? serviceDate.format('YYYY-MM-DD') : undefined,
+      travelDate: isSingleTrip ? travelDateStr : undefined,
       eligibilityGroup,
       operatorCode,
     })
       .then((res) => {
-        if (!cancelled) setQuote(res);
+        if (!tracker.cancelled) {
+          setQuoteState({ key: requestKey, status: 'ready', data: res });
+        }
       })
-      .catch(() => {
-        if (!cancelled) setQuote(null);
-      })
-      .finally(() => {
-        if (!cancelled) setQuoteLoading(false);
+      .catch((err: unknown) => {
+        if (!tracker.cancelled) {
+          const axiosErr = err as { response?: { data?: { detail?: string; title?: string } } };
+          const msg =
+            axiosErr?.response?.data?.detail ??
+            axiosErr?.response?.data?.title ??
+            'Không thể tra cứu giá vé từ hệ thống. Vui lòng thử lại.';
+          setQuoteState({ key: requestKey, status: 'error', error: msg });
+        }
       });
 
     return () => {
-      cancelled = true;
+      tracker.cancelled = true;
     };
-  }, [selectedProduct, canQuote, isSingleTrip, originStationId, destinationStationId, serviceDate, eligibilityGroup, operatorCode]);
+  }, [
+    selectedProduct,
+    canQuote,
+    currentQuoteKey,
+    isSingleTrip,
+    originStationId,
+    destinationStationId,
+    travelDateStr,
+    eligibilityGroup,
+    operatorCode,
+  ]);
 
-  const activeQuote = canQuote ? quote : null;
+  const isQuoteForCurrent = Boolean(canQuote && quoteState?.key === currentQuoteKey);
+  const isRepricing = Boolean(canQuote && !isQuoteForCurrent);
+  const activeQuote = isQuoteForCurrent && quoteState?.status === 'ready' ? quoteState.data ?? null : null;
+  const quoteError = isQuoteForCurrent && quoteState?.status === 'error' ? quoteState.error ?? null : null;
 
-  // Calculate estimated price (prefer live quote from backend, fallback to product estimate)
+  // Never invent client-side discounts: use backend fare quote when ready, or base reference price before route selection.
   const estimatedPriceMinor = useMemo(() => {
     if (activeQuote) return activeQuote.totalAmountMinor;
     if (!selectedProduct) return 0;
-    const base = selectedProduct.basePriceMinor;
-    if (eligibilityGroup === 'CHILD_UNDER_6') return 0;
-    if (eligibilityGroup === 'STUDENT') return Math.round(base * 0.9);
-    if (eligibilityGroup === 'ELDERLY') return Math.round(base * 0.8);
-    return base;
-  }, [activeQuote, selectedProduct, eligibilityGroup]);
+    return selectedProduct.basePriceMinor;
+  }, [activeQuote, selectedProduct]);
 
   const handleSwapStations = () => {
     const temp = originStationId;
@@ -140,7 +162,8 @@ export function BookingSelectionStep({
   };
 
   const handleSubmit = () => {
-    if (!selectedProduct) return;
+    if (!selectedProduct || isRepricing || Boolean(quoteError)) return;
+    if (canQuote && !activeQuote) return;
     if (isSingleTrip && (!originStationId || !destinationStationId)) {
       form.validateFields();
       return;
@@ -490,6 +513,16 @@ export function BookingSelectionStep({
         </Card>
 
         {/* 4. Tổng tiền tạm tính & Nút Tiếp tục */}
+        {quoteError && (
+          <Alert
+            type="error"
+            showIcon
+            style={{ marginBottom: token.marginLG }}
+            title="Không thể tra cứu giá vé"
+            description={quoteError}
+          />
+        )}
+
         <Card
           style={{
             borderRadius: token.borderRadiusLG,
@@ -501,16 +534,20 @@ export function BookingSelectionStep({
             <div>
               <Space size="small" align="center">
                 <Text type="secondary" style={{ fontSize: 13 }}>
-                  {activeQuote ? 'Giá tra cứu từ chính sách:' : 'Tổng tiền tạm tính:'}
+                  {activeQuote ? 'Giá tra cứu từ chính sách:' : 'Giá tham khảo cơ bản:'}
                 </Text>
                 {activeQuote && <Tag color="green">Fare Quote</Tag>}
               </Space>
               <Title level={2} style={{ margin: 0, color: token.colorPrimary }}>
-                {quoteLoading ? 'Đang tính giá...' : `${estimatedPriceMinor.toLocaleString('vi-VN')} VND`}
+                {isRepricing
+                  ? 'Đang tính giá...'
+                  : quoteError
+                    ? 'Chưa thể báo giá'
+                    : `${estimatedPriceMinor.toLocaleString('vi-VN')} VND`}
               </Title>
-              {eligibilityGroup !== 'ORDINARY' && !activeQuote?.fallbackToOrdinary && (
+              {activeQuote && activeQuote.appliedEligibilityGroup !== 'ORDINARY' && !activeQuote.fallbackToOrdinary && (
                 <Text type="success" style={{ fontSize: 13, display: 'block' }}>
-                  Đang chọn nhóm ưu đãi {eligibilityGroup}
+                  Áp dụng ưu đãi {activeQuote.appliedEligibilityGroup}
                 </Text>
               )}
             </div>
@@ -523,7 +560,7 @@ export function BookingSelectionStep({
               htmlType="submit"
               icon={<ArrowRightOutlined />}
               iconPlacement="end"
-              disabled={isSameStation}
+              disabled={isSameStation || isRepricing || Boolean(quoteError) || (canQuote && !activeQuote)}
               style={{
                 height: 48,
                 paddingLeft: 28,

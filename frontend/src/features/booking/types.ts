@@ -150,6 +150,13 @@ export interface TripSuggestionResponse {
   notice: string;
 }
 
+export interface FreeIssueResult {
+  orderId: string;
+  orderVersion: number;
+  status: string;
+  ticketIds: string[];
+}
+
 export interface AuthUser {
   userId: string;
   email: string;

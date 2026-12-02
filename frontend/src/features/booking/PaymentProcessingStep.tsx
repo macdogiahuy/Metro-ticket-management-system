@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Card, Typography, Button, Space, Tag, QRCode, Spin, Divider, Row, theme } from 'antd';
+import { Card, Typography, Button, Space, Tag, QRCode, Spin, Divider, Row, Alert, theme } from 'antd';
 import { ClockCircleOutlined, SyncOutlined, CheckCircleOutlined, CloseCircleOutlined, LinkOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { PaymentResponse, BookingResponse } from './types';
@@ -109,7 +109,7 @@ export function PaymentProcessingStep({
     }
   };
 
-  const qrValue = currentPayment.checkoutUrl ?? `https://payment.momo.vn/pay/${currentPayment.paymentCode}`;
+  const checkoutUrl = currentPayment.checkoutUrl?.trim() || null;
 
   return (
     <div style={{ maxWidth: 740, margin: '0 auto' }}>
@@ -175,41 +175,54 @@ export function PaymentProcessingStep({
             marginBottom: token.marginLG,
           }}
         >
-          <div
-            style={{
-              padding: 12,
-              backgroundColor: token.colorBgContainer,
-              borderRadius: token.borderRadiusLG,
-              border: `1px solid ${token.colorBorderSecondary}`,
-              marginBottom: 16,
-            }}
-          >
-            <QRCode
-              value={qrValue}
-              size={200}
-              style={{ border: 'none' }}
-            />
-          </div>
+          {checkoutUrl ? (
+            <>
+              <div
+                style={{
+                  padding: 12,
+                  backgroundColor: token.colorBgContainer,
+                  borderRadius: token.borderRadiusLG,
+                  border: `1px solid ${token.colorBorderSecondary}`,
+                  marginBottom: 16,
+                }}
+              >
+                <QRCode value={checkoutUrl} size={200} style={{ border: 'none' }} />
+              </div>
 
-          <Title level={4} style={{ margin: '0 0 4px', color: token.colorPrimary }}>
-            {currentPayment.amountMinor.toLocaleString('vi-VN')} {currentPayment.currency}
-          </Title>
-          <Text type="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
-            Đơn hàng: {order.orderCode} (Phiên bản #{order.orderVersion})
-          </Text>
+              <Title level={4} style={{ margin: '0 0 4px', color: token.colorPrimary }}>
+                {currentPayment.amountMinor.toLocaleString('vi-VN')} {currentPayment.currency}
+              </Title>
+              <Text type="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
+                Đơn hàng: {order.orderCode} (Phiên bản #{order.orderVersion})
+              </Text>
 
-          {currentPayment.checkoutUrl && (
-            <Button
-              type="primary"
-              className="metro-cta-gradient"
-              shape="round"
-              href={currentPayment.checkoutUrl}
-              target="_blank"
-              rel="noreferrer"
-              icon={<LinkOutlined />}
-            >
-              Mở cổng thanh toán MoMo Sandbox
-            </Button>
+              <Button
+                type="primary"
+                className="metro-cta-gradient"
+                shape="round"
+                href={checkoutUrl}
+                target="_blank"
+                rel="noreferrer"
+                icon={<LinkOutlined />}
+              >
+                Mở cổng thanh toán MoMo Sandbox
+              </Button>
+            </>
+          ) : (
+            <>
+              <Title level={4} style={{ margin: '0 0 4px', color: token.colorPrimary }}>
+                {currentPayment.amountMinor.toLocaleString('vi-VN')} {currentPayment.currency}
+              </Title>
+              <Text type="secondary" style={{ fontSize: 13, marginBottom: 12 }}>
+                Đơn hàng: {order.orderCode} (Phiên bản #{order.orderVersion})
+              </Text>
+              <Alert
+                type="warning"
+                showIcon
+                title="Chưa có liên kết thanh toán từ MoMo"
+                description="Cổng thanh toán chưa trả về Checkout URL hợp lệ cho giao dịch này. Hệ thống vẫn đang kiểm tra trạng thái giao dịch."
+              />
+            </>
           )}
         </div>
 

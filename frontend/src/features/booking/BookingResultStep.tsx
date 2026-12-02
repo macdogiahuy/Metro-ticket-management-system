@@ -1,5 +1,5 @@
-import { Result, Button, Typography, Card, Space, QRCode, Row, Col, Tag, Divider, Alert, theme } from 'antd';
-import { RedoOutlined, HomeOutlined, CompassOutlined } from '@ant-design/icons';
+import { Result, Button, Typography, Card, Space, Row, Col, Tag, Divider, Alert, Spin, theme } from 'antd';
+import { RedoOutlined, HomeOutlined, CompassOutlined, QrcodeOutlined, ReloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type {
   BookingResponse,
@@ -21,10 +21,13 @@ interface Props {
   destinationStation?: CatalogStation;
   issuedTicket?: IssuedTicketSummary | null;
   qrImageUrl?: string | null;
+  issuancePending?: boolean;
+  refreshTicketLoading?: boolean;
   suggestion?: TripSuggestionResponse | null;
   errorMessage?: string;
   retryLoading: boolean;
   onRetry: () => void;
+  onRefreshTicket?: () => void;
   onCancelOrder: () => void;
   onReset: () => void;
 }
@@ -38,10 +41,13 @@ export function BookingResultStep({
   destinationStation,
   issuedTicket,
   qrImageUrl,
+  issuancePending = false,
+  refreshTicketLoading = false,
   suggestion,
   errorMessage,
   retryLoading,
   onRetry,
+  onRefreshTicket,
   onCancelOrder,
   onReset,
 }: Props) {
@@ -50,17 +56,37 @@ export function BookingResultStep({
   const canRetry = !success && attemptCount < 3;
 
   if (success) {
-    const qrPayload = issuedTicket?.code
-      ? `METRO-TICKET:${issuedTicket.code}:${order.orderCode}`
-      : `METRO-TICKET:${order.orderCode}:${order.id}`;
+    const isQrReady = Boolean(qrImageUrl && issuedTicket?.qrAvailable);
 
     return (
       <div style={{ maxWidth: 740, margin: '0 auto' }}>
         <Result
-          status="success"
-          title="Đặt vé & Thanh toán thành công!"
-          subTitle={`Mã đơn hàng: ${order.orderCode} • Vé điện tử đã sẵn sàng để sử dụng`}
+          status={issuancePending || !isQrReady ? 'info' : 'success'}
+          title={
+            issuancePending || !isQrReady
+              ? 'Đã xác nhận đơn — Đang phát hành vé điện tử'
+              : 'Đặt vé & Thanh toán thành công!'
+          }
+          subTitle={
+            issuancePending || !isQrReady
+              ? `Mã đơn hàng: ${order.orderCode} • Hệ thống đang tạo vé và mã QR hợp lệ cho cổng AFC.`
+              : `Mã đơn hàng: ${order.orderCode} • Vé điện tử đã sẵn sàng để sử dụng`
+          }
           extra={[
+            ...(onRefreshTicket && !isQrReady
+              ? [
+                  <Button
+                    key="refresh"
+                    size="large"
+                    shape="round"
+                    icon={<ReloadOutlined />}
+                    loading={refreshTicketLoading}
+                    onClick={onRefreshTicket}
+                  >
+                    Tải lại vé & QR
+                  </Button>,
+                ]
+              : []),
             <Button
               type="primary"
               className="metro-cta-gradient"
@@ -90,28 +116,42 @@ export function BookingResultStep({
             <Col xs={24} sm={10} style={{ textAlign: 'center' }}>
               <div
                 style={{
-                  display: 'inline-block',
+                  display: 'inline-flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 204,
+                  height: 204,
                   padding: 12,
                   backgroundColor: token.colorBgContainer,
                   borderRadius: token.borderRadiusLG,
                   border: `1px solid ${token.colorBorderSecondary}`,
                 }}
               >
-                {qrImageUrl ? (
+                {isQrReady && qrImageUrl ? (
                   <img
                     src={qrImageUrl}
                     alt={`Mã QR vé ${issuedTicket?.code ?? order.orderCode}`}
                     style={{ width: 180, height: 180, objectFit: 'contain', display: 'block' }}
                   />
                 ) : (
-                  <QRCode value={qrPayload} size={180} style={{ border: 'none' }} />
+                  <Space orientation="vertical" size="small" align="center">
+                    {refreshTicketLoading ? <Spin /> : <QrcodeOutlined style={{ fontSize: 40, color: token.colorTextSecondary }} />}
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      {issuedTicket?.serviceDate
+                        ? `QR chưa sẵn sàng (chờ cấp hoặc đến ngày ${dayjs(issuedTicket.serviceDate).format('DD/MM/YYYY')})`
+                        : 'Đang chờ cấp mã QR từ hệ thống'}
+                    </Text>
+                  </Space>
                 )}
               </div>
               <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 8 }}>
-                Quét mã này tại cổng soát vé tự động (AFC)
+                {isQrReady
+                  ? 'Quét mã này tại cổng soát vé tự động (AFC)'
+                  : 'Không hiển thị mã QR tạm thời — vui lòng tải lại khi vé được kích hoạt'}
               </Text>
               {issuedTicket && (
-                <Tag color="green" style={{ marginTop: 6 }}>
+                <Tag color={isQrReady ? 'green' : 'gold'} style={{ marginTop: 6 }}>
                   {issuedTicket.code} ({issuedTicket.status})
                 </Tag>
               )}

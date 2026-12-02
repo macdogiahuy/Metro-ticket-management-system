@@ -6,6 +6,7 @@ import type {
   CatalogLine,
   CatalogStation,
   FareQuoteResponse,
+  FreeIssueResult,
   IssuedTicketSummary,
   PaymentResponse,
   RetryPaymentResult,
@@ -164,7 +165,7 @@ export async function fetchCatalogStations(
 }
 
 export async function fetchTicketProducts(): Promise<TicketProduct[]> {
-  return [
+  const products: TicketProduct[] = [
     {
       id: import.meta.env.VITE_PRODUCT_ID_SINGLE ?? '70000000-0000-0000-0000-000000000018',
       productCode: import.meta.env.VITE_PRODUCT_CODE_SINGLE ?? 'DEMO-SINGLE',
@@ -175,27 +176,35 @@ export async function fetchTicketProducts(): Promise<TicketProduct[]> {
       description: 'Sử dụng cho một lượt đi giữa 2 ga lựa chọn trong ngày',
       features: ['Tra cứu giá theo hành trình', 'QR điện tử tiện lợi', 'Hiệu lực trong ngày'],
     },
-    {
-      id: import.meta.env.VITE_PRODUCT_ID_DAY ?? '70000000-0000-0000-0000-000000000019',
-      productCode: import.meta.env.VITE_PRODUCT_CODE_DAY ?? 'PASS_1D',
+  ];
+
+  if (import.meta.env.VITE_PRODUCT_ID_DAY && import.meta.env.VITE_PRODUCT_CODE_DAY) {
+    products.push({
+      id: import.meta.env.VITE_PRODUCT_ID_DAY,
+      productCode: import.meta.env.VITE_PRODUCT_CODE_DAY,
       name: 'Vé ngày (Day Pass)',
       subtitle: 'Tối ưu cho khách du lịch',
       type: 'PASS_1D',
       basePriceMinor: 40000,
       description: 'Đi lại không giới hạn số lượt trong 24 giờ',
       features: ['Theo chính sách sản phẩm', 'Hiệu lực theo ngày', 'QR điện tử tiện lợi'],
-    },
-    {
-      id: import.meta.env.VITE_PRODUCT_ID_MONTHLY ?? '70000000-0000-0000-0000-000000000020',
-      productCode: import.meta.env.VITE_PRODUCT_CODE_MONTHLY ?? 'PASS_30D',
+    });
+  }
+
+  if (import.meta.env.VITE_PRODUCT_ID_MONTHLY && import.meta.env.VITE_PRODUCT_CODE_MONTHLY) {
+    products.push({
+      id: import.meta.env.VITE_PRODUCT_ID_MONTHLY,
+      productCode: import.meta.env.VITE_PRODUCT_CODE_MONTHLY,
       name: 'Vé tháng (30-Day Pass)',
       subtitle: 'Tiết kiệm cho hành khách thường xuyên',
       type: 'PASS_30D',
       basePriceMinor: 300000,
       description: 'Đi lại không giới hạn toàn tuyến trong 30 ngày',
       features: ['Theo chính sách sản phẩm', 'Quản lý trên ứng dụng', 'Lịch sử giao dịch'],
-    },
-  ];
+    });
+  }
+
+  return products;
 }
 
 export async function fetchFareQuote(params: {
@@ -332,9 +341,40 @@ export async function fetchMyTickets(
   operatorCode: string | undefined = DEFAULT_OPERATOR_CODE
 ): Promise<IssuedTicketSummary[]> {
   const { data } = await apiClient.get<{ items: IssuedTicketSummary[] }>('/api/v1/tickets', {
-    params: operatorCode ? { operatorCode, page: 1, pageSize: 10 } : { page: 1, pageSize: 10 },
+    params: operatorCode ? { operatorCode, page: 1, pageSize: 20 } : { page: 1, pageSize: 20 },
   });
   return data.items ?? [];
+}
+
+export async function fetchTicketById(
+  ticketId: string,
+  operatorCode: string | undefined = DEFAULT_OPERATOR_CODE
+): Promise<IssuedTicketSummary> {
+  const { data } = await apiClient.get<{ ticket: IssuedTicketSummary }>(
+    `/api/v1/tickets/${ticketId}`,
+    { params: operatorCode ? { operatorCode } : undefined }
+  );
+  return data.ticket;
+}
+
+export async function issueFreeOrder(
+  orderId: string,
+  orderVersion: number,
+  operatorCode: string | undefined = DEFAULT_OPERATOR_CODE,
+  idempotencyKey?: string
+): Promise<FreeIssueResult> {
+  const key = idempotencyKey ?? generateIdempotencyKey('issue-free');
+  const { data } = await apiClient.post<FreeIssueResult>(
+    `/api/v1/orders/${orderId}/issue-free`,
+    { orderVersion },
+    {
+      params: operatorCode ? { operatorCode } : undefined,
+      headers: {
+        'Idempotency-Key': key,
+      },
+    }
+  );
+  return data;
 }
 
 export async function fetchTicketQrBlobUrl(

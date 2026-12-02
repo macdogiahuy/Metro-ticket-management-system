@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Steps, Card, Alert, Button, message, theme } from 'antd';
 import {
   CompassOutlined,
@@ -15,9 +15,13 @@ import {
   createPayment,
   retryPayment,
   cancelOrder,
+  getOrder,
+  issueFreeOrder,
   fetchMyTickets,
+  fetchTicketById,
   fetchTicketQrBlobUrl,
   fetchOrderSuggestion,
+  generateIdempotencyKey,
 } from './api';
 import type {
   CatalogLine,
@@ -37,19 +41,37 @@ interface Props {
   onRequireAuth?: () => void;
 }
 
-function extractApiError(err: unknown, fallback: string): { status?: number; message: string } {
+function extractApiError(err: unknown, fallback: string): { status?: number; code?: string; message: string } {
   const axiosErr = err as {
     response?: { status?: number; data?: { detail?: string; title?: string; code?: string } };
   };
   const status = axiosErr?.response?.status;
+  const code = axiosErr?.response?.data?.code;
   const detail = axiosErr?.response?.data?.detail ?? axiosErr?.response?.data?.title;
   if (status === 401) {
     return {
       status,
+      code,
       message: 'Phiên đăng nhập chưa có hoặc đã hết hạn. Vui lòng đăng nhập để tiếp tục đặt vé.',
     };
   }
-  return { status, message: detail ?? fallback };
+  return { status, code, message: detail ?? fallback };
+}
+
+function matchTicketToOrder(
+  tickets: IssuedTicketSummary[],
+  order: BookingResponse,
+  product?: TicketProduct
+): IssuedTicketSummary | null {
+  const matched = tickets.find((t) => {
+    if (product && t.productType !== product.type) return false;
+    if (order.serviceDate && t.serviceDate && t.serviceDate !== order.serviceDate) return false;
+    if (order.appliedEligibilityGroup && t.eligibilityGroup && t.eligibilityGroup !== order.appliedEligibilityGroup) {
+      return false;
+    }
+    return true;
+  });
+  return matched ?? null;
 }
 
 export function BookingWizard({ onRequireAuth }: Props) {
@@ -68,12 +90,18 @@ export function BookingWizard({ onRequireAuth }: Props) {
 
   const [issuedTicket, setIssuedTicket] = useState<IssuedTicketSummary | null>(null);
   const [qrImageUrl, setQrImageUrl] = useState<string | null>(null);
+  const [issuancePending, setIssuancePending] = useState<boolean>(false);
+  const [refreshTicketLoading, setRefreshTicketLoading] = useState<boolean>(false);
   const [suggestion, setSuggestion] = useState<TripSuggestionResponse | null>(null);
 
   const [actionLoading, setActionLoading] = useState<boolean>(false);
   const [retryLoading, setRetryLoading] = useState<boolean>(false);
+  const [paymentOutcomeUnknown, setPaymentOutcomeUnknown] = useState<boolean>(false);
   const [stepError, setStepError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
+
+  const pendingPaymentKeyRef = useRef<{ orderId: string; orderVersion: number; key: string } | null>(null);
+  const knownTicketIdRef = useRef<string | null>(null);
 
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
@@ -157,39 +185,62 @@ export function BookingWizard({ onRequireAuth }: Props) {
   );
 
   const loadIssuedTicketAndSuggestion = useCallback(
-    async (orderId: string) => {
+    async (order: BookingResponse, explicitTicketId?: string) => {
+      setRefreshTicketLoading(true);
       try {
-        const [tickets, sug] = await Promise.all([
-          fetchMyTickets(operatorCode).catch(() => []),
-          fetchOrderSuggestion(orderId).catch(() => null),
+        const [latestOrder, sug] = await Promise.all([
+          getOrder(order.id).catch(() => order),
+          fetchOrderSuggestion(order.id).catch(() => null),
         ]);
+        setCurrentOrder(latestOrder);
         if (sug) setSuggestion(sug);
-        if (tickets.length > 0) {
-          const ticket = tickets[0];
-          setIssuedTicket(ticket);
-          if (ticket.qrAvailable) {
-            try {
-              const url = await fetchTicketQrBlobUrl(ticket.id, operatorCode);
-              setQrImageUrl((prev) => {
-                if (prev) URL.revokeObjectURL(prev);
-                return url;
-              });
-            } catch {
-              // Fallback to client QRCode in result step if PNG not ready yet
-            }
-          }
+
+        const targetTicketId = explicitTicketId ?? knownTicketIdRef.current ?? undefined;
+        let ticket: IssuedTicketSummary | null = null;
+
+        if (targetTicketId) {
+          knownTicketIdRef.current = targetTicketId;
+          ticket = await fetchTicketById(targetTicketId, operatorCode).catch(() => null);
+        } else if (latestOrder.status === 'ISSUED') {
+          const tickets = await fetchMyTickets(operatorCode).catch(() => []);
+          ticket = matchTicketToOrder(tickets, latestOrder, selectedProduct);
+          if (ticket) knownTicketIdRef.current = ticket.id;
         }
-      } catch {
-        // Non-blocking enrichment
+
+        if (!ticket) {
+          setIssuancePending(true);
+          return;
+        }
+
+        setIssuedTicket(ticket);
+        if (ticket.qrAvailable) {
+          try {
+            const url = await fetchTicketQrBlobUrl(ticket.id, operatorCode);
+            setQrImageUrl((prev) => {
+              if (prev) URL.revokeObjectURL(prev);
+              return url;
+            });
+            setIssuancePending(false);
+          } catch {
+            setIssuancePending(true);
+          }
+        } else {
+          setIssuancePending(true);
+        }
+      } finally {
+        setRefreshTicketLoading(false);
       }
     },
-    [operatorCode]
+    [operatorCode, selectedProduct]
   );
 
   // 1. Step 0 -> Step 1: Create Draft Order
   const handleProceedSelection = async (selection: BookingSelection) => {
     setActionLoading(true);
     setStepError(null);
+    setPaymentOutcomeUnknown(false);
+    pendingPaymentKeyRef.current = null;
+    knownTicketIdRef.current = null;
     setCurrentSelection(selection);
 
     try {
@@ -211,31 +262,65 @@ export function BookingWizard({ onRequireAuth }: Props) {
     }
   };
 
-  // 2. Step 1 -> Step 2: Confirm Order & Open Payment
+  // 2. Step 1 -> Step 2: Confirm Order (if DRAFT) & Open/Recover Payment
   const handleConfirmOrder = async () => {
-    if (!currentOrder) return;
+    if (!currentOrder || paymentOutcomeUnknown) return;
     setActionLoading(true);
     setStepError(null);
 
     try {
-      const confirmedOrder = await confirmOrder(
-        currentOrder.id,
-        currentOrder.orderVersion,
-        currentOrder.totalMinor
-      );
-      setCurrentOrder(confirmedOrder);
+      let confirmedOrder = currentOrder;
+      if (currentOrder.status === 'DRAFT') {
+        confirmedOrder = await confirmOrder(
+          currentOrder.id,
+          currentOrder.orderVersion,
+          currentOrder.totalMinor
+        );
+        setCurrentOrder(confirmedOrder);
+      }
 
-      // Free child: skip payment and directly issue
+      // Free child: wait for issuance result instead of assuming immediate success
       if (confirmedOrder.isFreeChild || confirmedOrder.totalMinor === 0) {
+        let explicitTicketId: string | undefined;
+        let isIssued = confirmedOrder.status === 'ISSUED';
+        if (!isIssued) {
+          try {
+            const freeResult = await issueFreeOrder(
+              confirmedOrder.id,
+              confirmedOrder.orderVersion,
+              operatorCode
+            );
+            explicitTicketId = freeResult.ticketIds[0];
+            isIssued = freeResult.status === 'ISSUED';
+          } catch {
+            // Fall through to pending issuance check
+          }
+        }
+        setIssuancePending(!isIssued);
         setIsSuccess(true);
         setCurrentStep(3);
-        message.success('Xác nhận vé miễn phí thành công!');
-        void loadIssuedTicketAndSuggestion(confirmedOrder.id);
+        void loadIssuedTicketAndSuggestion(confirmedOrder, explicitTicketId);
         return;
       }
 
-      // Create payment attempt (Attempt #1)
-      const payment = await createPayment(confirmedOrder.id, confirmedOrder.orderVersion);
+      // Reuse the same idempotency key when recovering payment initiation for the same confirmed order version
+      if (
+        !pendingPaymentKeyRef.current ||
+        pendingPaymentKeyRef.current.orderId !== confirmedOrder.id ||
+        pendingPaymentKeyRef.current.orderVersion !== confirmedOrder.orderVersion
+      ) {
+        pendingPaymentKeyRef.current = {
+          orderId: confirmedOrder.id,
+          orderVersion: confirmedOrder.orderVersion,
+          key: generateIdempotencyKey('payment'),
+        };
+      }
+
+      const payment = await createPayment(
+        confirmedOrder.id,
+        confirmedOrder.orderVersion,
+        pendingPaymentKeyRef.current.key
+      );
       setCurrentPayment(payment);
       setCurrentStep(2);
     } catch (err: unknown) {
@@ -243,6 +328,9 @@ export function BookingWizard({ onRequireAuth }: Props) {
         err,
         'Xác nhận đơn hàng hoặc mở cổng thanh toán thất bại. Vui lòng thử lại.'
       );
+      if (parsed.code === 'PAYMENT_OUTCOME_UNKNOWN') {
+        setPaymentOutcomeUnknown(true);
+      }
       setStepError(parsed.message);
       message.error(parsed.message);
       if (parsed.status === 401 && onRequireAuth) {
@@ -277,11 +365,12 @@ export function BookingWizard({ onRequireAuth }: Props) {
   const handlePaymentSuccess = useCallback(
     (payment: PaymentResponse) => {
       setCurrentPayment(payment);
+      setIssuancePending(true);
       setIsSuccess(true);
       setCurrentStep(3);
       message.success('Thanh toán đơn hàng thành công!');
       if (currentOrder) {
-        void loadIssuedTicketAndSuggestion(currentOrder.id);
+        void loadIssuedTicketAndSuggestion(currentOrder);
       }
     },
     [currentOrder, loadIssuedTicketAndSuggestion]
@@ -323,6 +412,10 @@ export function BookingWizard({ onRequireAuth }: Props) {
     setCurrentOrder(null);
     setCurrentPayment(null);
     setIssuedTicket(null);
+    setIssuancePending(false);
+    setPaymentOutcomeUnknown(false);
+    pendingPaymentKeyRef.current = null;
+    knownTicketIdRef.current = null;
     setSuggestion(null);
     setQrImageUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);
@@ -396,6 +489,7 @@ export function BookingWizard({ onRequireAuth }: Props) {
             destinationStation={destinationStation}
             loading={actionLoading}
             error={stepError}
+            paymentOutcomeUnknown={paymentOutcomeUnknown}
             onConfirm={handleConfirmOrder}
             onCancelOrder={handleCancelOrder}
             onBack={() => setCurrentStep(0)}
@@ -422,10 +516,15 @@ export function BookingWizard({ onRequireAuth }: Props) {
             destinationStation={destinationStation}
             issuedTicket={issuedTicket}
             qrImageUrl={qrImageUrl}
+            issuancePending={issuancePending}
+            refreshTicketLoading={refreshTicketLoading}
             suggestion={suggestion}
             errorMessage={stepError ?? undefined}
             retryLoading={retryLoading}
             onRetry={handleRetryPayment}
+            onRefreshTicket={() => {
+              if (currentOrder) void loadIssuedTicketAndSuggestion(currentOrder);
+            }}
             onCancelOrder={handleCancelOrder}
             onReset={handleReset}
           />
