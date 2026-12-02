@@ -3,13 +3,16 @@ import { ConfigProvider } from 'antd';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AccessGate, UnauthorizedPage } from './AccessGate';
 import type { MetroRole } from './session-store';
-import pageCopy from '../pages/page-copy.json';
 
 const AppShell = lazy(() => import('../layouts/AppShell').then(({ AppShell }) => ({ default: AppShell })));
 const NotFoundPage = lazy(() => import('../pages/Pages').then(({ NotFoundPage }) => ({ default: NotFoundPage })));
 const PublicHome = lazy(() => import('../pages/Pages').then(({ PublicHome }) => ({ default: PublicHome })));
-const PublicInfoPage = lazy(() => import('../pages/Pages').then(({ PublicInfoPage }) => ({ default: PublicInfoPage })));
 const PublicLayout = lazy(() => import('../pages/Pages').then(({ PublicLayout }) => ({ default: PublicLayout })));
+const NetworkMapPage = lazy(() => import('../features/metro/PublicScreens').then(({ NetworkMapPage }) => ({ default: NetworkMapPage })));
+const JourneyPlannerPage = lazy(() => import('../features/metro/PublicScreens').then(({ JourneyPlannerPage }) => ({ default: JourneyPlannerPage })));
+const ServiceStatusPage = lazy(() => import('../features/metro/PublicScreens').then(({ ServiceStatusPage }) => ({ default: ServiceStatusPage })));
+const AuthPage = lazy(() => import('../features/metro/PublicScreens').then(({ AuthPage }) => ({ default: AuthPage })));
+const MyTicketsPage = lazy(() => import('../features/metro/PublicScreens').then(({ MyTicketsPage }) => ({ default: MyTicketsPage })));
 const WorkspaceRoute = lazy(() => import('../pages/Pages').then(({ WorkspaceRoute }) => ({ default: WorkspaceRoute })));
 
 const shellRoutes: { path: string; kind: 'passenger' | 'staff' | 'admin'; roles: MetroRole[]; home?: string }[] = [
@@ -42,10 +45,16 @@ export default function App() {
 
   return <ConfigProvider theme={theme}><Suspense fallback={<div className="route-loading" role="status">Đang tải Vietnam Metro…</div>}><Routes>
     <Route element={<PublicLayout />}><Route index element={<PublicHome />} />
-      {pageCopy.publicRoutes.map((route) => <Route key={route.path} path={route.path} element={<PublicInfoPage {...route} />} />)}
+      <Route path="network" element={<NetworkMapPage />} />
+      <Route path="journeys" element={<JourneyPlannerPage />} />
+      <Route path="fare" element={<JourneyPlannerPage />} />
+      <Route path="service-status" element={<ServiceStatusPage />} />
+      <Route path="login" element={<AuthPage />} />
     </Route>
     {shellRoutes.map(({ path, kind, roles, home }) => <Route key={path} path={path} element={<GuardedShell roles={roles} kind={kind} />}>
-      {home && <Route index element={<Navigate to={home} replace />} />}<Route path="*" element={<WorkspaceRoute />} />
+      {home && <Route index element={<Navigate to={home} replace />} />}
+      {kind === 'passenger' && <Route path="tickets" element={<MyTicketsPage />} />}
+      <Route path="*" element={<WorkspaceRoute />} />
     </Route>)}
     <Route path="unauthorized" element={<UnauthorizedPage />} /><Route path="*" element={<NotFoundPage />} />
   </Routes></Suspense></ConfigProvider>;

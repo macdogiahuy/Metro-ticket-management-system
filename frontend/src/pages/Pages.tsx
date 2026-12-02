@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ResourceState } from '../shared/ui/ResourceState';
+import { LiveSummary } from '../features/metro/PublicScreens';
 import pageCopy from './page-copy.json';
 
 export function PublicLayout() {
@@ -10,6 +11,7 @@ export function PublicLayout() {
     <header className="public-header"><Link className="brand" to="/" aria-label="Vietnam Metro - trang chủ"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link>
       <button className="public-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-navigation" onClick={() => setMenuOpen(!menuOpen)}><span aria-hidden="true">☰</span><span>Menu</span></button>
       <nav className="public-nav" id="public-navigation" data-open={menuOpen} aria-label="Điều hướng chính">{links.map(([to, label]) => <NavLink key={to} to={to} aria-label={label} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}</nav>
+      <div className="public-actions"><NavLink to="/login">Đăng nhập</NavLink></div>
     </header><main id="public-main" className="public-main" tabIndex={-1}><Outlet /></main>
     <footer className="public-footer"><Link className="brand brand-on-dark" to="/" aria-label="Vietnam Metro - trang chủ"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link><span>Kết nối Việt Nam — Kết nối mọi hành trình</span><NavLink to="/service-status">Cập nhật vận hành</NavLink></footer>
   </div>;
@@ -23,7 +25,7 @@ export function PublicHome() {
     <figure className="home-visual"><img src="/metro-home-hero.png" alt="Tàu metro chạy trên cao giữa cảnh quan Hà Nội lúc hoàng hôn" fetchPriority="high" decoding="async" /><figcaption><span>HÀ NỘI · VIỆT NAM</span><span aria-hidden="true">01 / KẾT NỐI</span></figcaption></figure>
   </section><section className="page-wrap public-shortcuts" aria-labelledby="shortcut-heading"><div className="shortcut-heading"><div><div className="eyebrow">BẮT ĐẦU HÀNH TRÌNH</div><h2 id="shortcut-heading">Thông tin bạn cần</h2></div><p>Mọi thông tin Metro, gọn trong một điểm đến.</p></div>
     <div className="shortcut-grid"><Link to="/network"><span className="shortcut-index">01</span><span><strong>Bản đồ Metro</strong><small>Khám phá tuyến và nhà ga</small></span><span aria-hidden="true">↗</span></Link><Link to="/fare"><span className="shortcut-index">02</span><span><strong>Giá vé</strong><small>Tìm hiểu thông tin vé</small></span><span aria-hidden="true">↗</span></Link><Link to="/service-status"><span className="shortcut-index">03</span><span><strong>Tình trạng vận hành</strong><small>Cập nhật phục vụ hành khách</small></span><span aria-hidden="true">↗</span></Link></div>
-  </section></>;
+  </section><section className="page-wrap metro-home-live"><div className="eyebrow">DỮ LIỆU TRỰC TUYẾN</div><h2>Mạng lưới Metro hôm nay</h2><LiveSummary /></section></>;
 }
 
 export function PublicInfoPage({ path, title, description, emptyTitle, emptyDescription }: { path: string; title: string; description: string; emptyTitle: string; emptyDescription: string }) {

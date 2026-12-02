@@ -30,5 +30,5 @@ export function ResourceState({ status, title, description, className }: Resourc
     return <div className={classNames}><Empty description={<><strong>{heading}</strong><br />{detail}</>} /></div>;
   }
 
-  return <Alert className={classNames} type={status === 'error' ? 'error' : 'success'} showIcon message={heading} description={detail} />;
+  return <Alert className={classNames} type={status === 'error' ? 'error' : 'success'} showIcon title={heading} description={detail} />;
 }

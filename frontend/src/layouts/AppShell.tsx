@@ -26,7 +26,7 @@ export function AppShell({ kind }: { kind: ShellKind }) {
   return <div className={`workspace workspace-${kind}`}>
     <a className="skip-link" href="#workspace-main">Bỏ qua điều hướng</a>
     <aside className="workspace-sidebar" data-kind={kind}><Brand /><span className="sidebar-caption">{kind === 'admin' ? 'CỔNG QUẢN TRỊ' : kind === 'staff' ? 'KHU VỰC NHÂN VIÊN' : 'KHU VỰC HÀNH KHÁCH'}</span><Navigation kind={kind} /><div className="sidebar-footer"><strong>Vận hành có trách nhiệm</strong><span>Mọi thay đổi đều được ghi nhật ký.</span></div></aside>
-    <Drawer className="mobile-nav-drawer" placement="left" open={open} onClose={() => setOpen(false)} title={<Brand />} width={286}><Navigation kind={kind} close={() => setOpen(false)} /></Drawer>
+    <Drawer className="mobile-nav-drawer" placement="left" open={open} onClose={() => setOpen(false)} title={<Brand />} size={286}><Navigation kind={kind} close={() => setOpen(false)} /></Drawer>
     <div className="workspace-main"><header className="workspace-topbar">
       <Button className="mobile-menu-button" onClick={() => setOpen(true)} aria-label="Mở điều hướng" aria-expanded={open}>☰</Button>
       <div className="workspace-breadcrumb"><span>{shellTitle[kind]}</span><span aria-hidden="true">/</span><strong>{pageTitle}</strong></div><div className="workspace-account"><span className="workspace-role-chip">{shellTitle[kind]}</span><span className="workspace-avatar" aria-hidden="true">{user?.fullName?.slice(0, 1) ?? 'M'}</span><span className="user-name">{user?.email ?? 'Tài khoản Metro'}</span></div>
