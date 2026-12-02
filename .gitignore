@@ -36,3 +36,10 @@ redis_data/
 npm-debug.log*
 .neon
 node_modules/
+
+# Local tooling & scratch output
+.playwright-mcp/
+.zcode/
+output/
+backend/artifacts/
+*.bak.xlsx
