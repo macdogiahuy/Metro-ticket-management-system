@@ -1,4 +1,4 @@
-@baseUrl = http://localhost:8080
+@baseUrl = http://localhost:5192
 @email = be18b-local@example.invalid
 @password = replace-with-local-test-password
 @verificationCode = replace-with-devVerificationCode
