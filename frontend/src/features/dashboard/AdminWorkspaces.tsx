@@ -27,6 +27,7 @@ export function AdminReportsWorkspace() {
       a.href = url;
       a.download = `vietnam-metro-revenue-${from}-${to}.csv`;
       a.click();
+      URL.revokeObjectURL(url);
       setExportOpen(false);
       message.success('Đã xuất báo cáo CSV.');
     },
@@ -238,12 +239,12 @@ export function AdminCatalogWorkspace({ tab }: { tab: 'products' | 'fares' | 'el
   const polQ = useQuery({ queryKey: ['admin', 'policies'], queryFn: () => adminApi.eligibilityPolicies(), enabled: tab === 'eligibility' });
 
   const approveFare = useMutation({
-    mutationFn: (id: string) => adminApi.approveFare(id),
+    mutationFn: (id: string) => adminApi.approveFare(id, 'Maker-checker approval from admin workspace'),
     onSuccess: () => { message.success('Đã duyệt phiên bản bảng giá (Maker-Checker).'); void qc.invalidateQueries({ queryKey: ['admin', 'fares'] }); },
     onError: (err: Error) => message.error(err.message),
   });
   const publishFare = useMutation({
-    mutationFn: (id: string) => adminApi.publishFare(id),
+    mutationFn: (id: string) => adminApi.publishFare(id, 'Publish from admin workspace'),
     onSuccess: () => { message.success('Đã phát hành phiên bản bảng giá.'); void qc.invalidateQueries({ queryKey: ['admin', 'fares'] }); },
     onError: (err: Error) => message.error(err.message),
   });

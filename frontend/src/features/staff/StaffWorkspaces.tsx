@@ -269,7 +269,13 @@ export function StaffQrSupportWorkspace() {
       const imgUrl = await gateApi.getQrImage(res.requestId);
       return imgUrl;
     },
-    onSuccess: (url) => { setQrUrl(url); message.success('Đã cấp ảnh QR xác thực (no-store).'); },
+    onSuccess: (url) => {
+      setQrUrl((previous) => {
+        if (previous) URL.revokeObjectURL(previous);
+        return url;
+      });
+      message.success('Đã cấp ảnh QR xác thực (no-store).');
+    },
     onError: (err: Error) => message.error(err.message),
   });
 

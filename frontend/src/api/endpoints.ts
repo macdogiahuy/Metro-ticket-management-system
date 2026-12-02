@@ -80,7 +80,7 @@ function idemHeaders(prefix: string, explicitKey?: string) {
 export const bookingApi = {
   createOrder: (body: Record<string, unknown>, explicitOperatorCode?: string) =>
     unwrap<BookingResponse>(apiClient.post('/api/v1/orders', body, {
-      params: { operatorCode: explicitOperatorCode || operatorCode || 'HANOI' },
+      params: { operatorCode: explicitOperatorCode || operatorCode },
       ...idemHeaders('order-create'),
     })),
   getOrder: (id: string) => unwrap<BookingResponse>(apiClient.get(`/api/v1/orders/${id}`, withOperator())),
@@ -147,7 +147,7 @@ export const profileApi = {
   uploadEvidence: (id: string, file: File) => {
     const form = new FormData();
     form.append('file', file);
-    return unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form, { headers: { 'Content-Type': 'multipart/form-data' } }));
+    return unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form));
   },
 };
 
@@ -188,16 +188,18 @@ export const adminApi = {
     unwrap<EligibilityEvidenceItem>(apiClient.put(`/api/v1/eligibility/${id}/hold`, { evidenceHold, reason })),
   products: () => unwrap<AdminProductItem[]>(apiClient.get('/api/v1/admin/products', withOperator())),
   fares: () => unwrap<Array<{ id: string; versionCode?: string; status: string; effectiveFrom?: string }>>(apiClient.get('/api/v1/admin/fares', withOperator())),
-  approveFare: (id: string) => unwrap<void>(apiClient.post(`/api/v1/admin/fares/${id}/approve`, {}, withOperator())),
-  publishFare: (id: string) => unwrap<void>(apiClient.post(`/api/v1/admin/fares/${id}/publish`, {}, withOperator())),
+  approveFare: (id: string, reason: string) =>
+    unwrap<unknown>(apiClient.post(`/api/v1/admin/fares/${id}/approve`, { reason }, { ...withOperator(), ...idemHeaders('fare-approve') })),
+  publishFare: (id: string, reason: string) =>
+    unwrap<unknown>(apiClient.post(`/api/v1/admin/fares/${id}/publish`, { reason }, { ...withOperator(), ...idemHeaders('fare-publish') })),
   eligibilityPolicies: () => unwrap<Array<{ id: string; category: string; discountPercent?: number; status: string }>>(apiClient.get('/api/v1/admin/eligibility-policies', withOperator())),
   schedules: () => unwrap<Array<{ id: string; code?: string; status: string }>>(apiClient.get('/api/v1/admin/schedules', withOperator())),
   trips: () => unwrap<Array<{ id: string; tripCode?: string; status: string; serviceDate?: string }>>(apiClient.get('/api/v1/admin/trips', withOperator())),
   tripLoad: () => unwrap<Array<{ plannedTripId: string; tripCode?: string; loadStatus: string; observedLoadKg?: number; maxLoadKg?: number }>>(apiClient.get('/api/v1/admin/trip-load', withOperator())),
   recordEta: (tripId: string, body: { stationId: string; expectedArrivalAt: string; reason: string }) =>
-    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/eta`, body, withOperator())),
+    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/eta`, body, { ...withOperator(), ...idemHeaders('eta') })),
   recordLoad: (tripId: string, body: { observedLoadKg: number; observedAt: string; reason: string }) =>
-    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/load`, body, withOperator())),
+    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/load`, body, { ...withOperator(), ...idemHeaders('load') })),
   disruptions: () => unwrap<Array<{ id: string; code?: string; title?: string; status: string; severity?: string }>>(apiClient.get('/api/v1/admin/disruptions', withOperator())),
   notices: () => unwrap<Array<{ id: string; title: string; status: string; emergencyTemplate?: boolean }>>(apiClient.get('/api/v1/admin/notices', withOperator())),
   updateLineColor: (lineId: string, color: string) =>

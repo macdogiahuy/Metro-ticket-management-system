@@ -13,7 +13,7 @@ export type ApiProblem = {
 const configuredApiUrl = import.meta.env.VITE_API_BASE_URL?.trim();
 
 export const apiClient = axios.create({
-  baseURL: (configuredApiUrl || 'http://localhost:8080').replace(/\/$/, ''),
+  baseURL: (configuredApiUrl || 'http://localhost:5192').replace(/\/$/, ''),
   timeout: 15000,
 });
 
