@@ -1,0 +1,1185 @@
+{
+  "git": {
+    "branch": "dev",
+    "commit": "81eecc37cbbadf11c8a358140cdbc44addc40f8f"
+  },
+  "checkedAtUtc": "2026-12-03T11:48:49.5629511+00:00",
+  "timeZone": "Asia/Bangkok",
+  "target": {
+    "branchFromLocalConfiguration": "production",
+    "branchIdFromLocalConfiguration": "br-hidden-grass-b3wdynvr",
+    "database": "neondb",
+    "postgresVersion": "18.7 (3190d2f)",
+    "readOnly": "on"
+  },
+  "cloudTables": [
+    {
+      "schema": "metro",
+      "name": "accessibility_request_events"
+    },
+    {
+      "schema": "metro",
+      "name": "accessibility_requests"
+    },
+    {
+      "schema": "metro",
+      "name": "account_role_assignments"
+    },
+    {
+      "schema": "metro",
+      "name": "actual_stop_times"
+    },
+    {
+      "schema": "metro",
+      "name": "actual_trips"
+    },
+    {
+      "schema": "metro",
+      "name": "afc_events"
+    },
+    {
+      "schema": "metro",
+      "name": "apc_counts"
+    },
+    {
+      "schema": "metro",
+      "name": "apc_import_batches"
+    },
+    {
+      "schema": "metro",
+      "name": "audit_logs"
+    },
+    {
+      "schema": "metro",
+      "name": "auth_sessions"
+    },
+    {
+      "schema": "metro",
+      "name": "automation_overrides"
+    },
+    {
+      "schema": "metro",
+      "name": "automation_rules"
+    },
+    {
+      "schema": "metro",
+      "name": "automation_runs"
+    },
+    {
+      "schema": "metro",
+      "name": "automation_work_queue"
+    },
+    {
+      "schema": "metro",
+      "name": "banks"
+    },
+    {
+      "schema": "metro",
+      "name": "business_roles"
+    },
+    {
+      "schema": "metro",
+      "name": "capacity_hold_segments"
+    },
+    {
+      "schema": "metro",
+      "name": "capacity_holds"
+    },
+    {
+      "schema": "metro",
+      "name": "capacity_profiles"
+    },
+    {
+      "schema": "metro",
+      "name": "cars"
+    },
+    {
+      "schema": "metro",
+      "name": "crowding_alerts"
+    },
+    {
+      "schema": "metro",
+      "name": "crowding_thresholds"
+    },
+    {
+      "schema": "metro",
+      "name": "data_quality_days"
+    },
+    {
+      "schema": "metro",
+      "name": "demand_forecasts"
+    },
+    {
+      "schema": "metro",
+      "name": "eligibility_applications"
+    },
+    {
+      "schema": "metro",
+      "name": "eligibility_evidence"
+    },
+    {
+      "schema": "metro",
+      "name": "eligibility_policies"
+    },
+    {
+      "schema": "metro",
+      "name": "email_verification_challenges"
+    },
+    {
+      "schema": "metro",
+      "name": "employee_certificates"
+    },
+    {
+      "schema": "metro",
+      "name": "employees"
+    },
+    {
+      "schema": "metro",
+      "name": "export_artifacts"
+    },
+    {
+      "schema": "metro",
+      "name": "fare_matrix_entries"
+    },
+    {
+      "schema": "metro",
+      "name": "fare_policy_versions"
+    },
+    {
+      "schema": "metro",
+      "name": "found_items"
+    },
+    {
+      "schema": "metro",
+      "name": "guardian_links"
+    },
+    {
+      "schema": "metro",
+      "name": "import_row_errors"
+    },
+    {
+      "schema": "metro",
+      "name": "incident_timeline"
+    },
+    {
+      "schema": "metro",
+      "name": "incident_trips"
+    },
+    {
+      "schema": "metro",
+      "name": "incidents"
+    },
+    {
+      "schema": "metro",
+      "name": "journeys"
+    },
+    {
+      "schema": "metro",
+      "name": "line_stations"
+    },
+    {
+      "schema": "metro",
+      "name": "lines"
+    },
+    {
+      "schema": "metro",
+      "name": "load_observations"
+    },
+    {
+      "schema": "metro",
+      "name": "lost_item_claims"
+    },
+    {
+      "schema": "metro",
+      "name": "lost_item_handovers"
+    },
+    {
+      "schema": "metro",
+      "name": "lost_reports"
+    },
+    {
+      "schema": "metro",
+      "name": "maintenance_plans"
+    },
+    {
+      "schema": "metro",
+      "name": "notification_deliveries"
+    },
+    {
+      "schema": "metro",
+      "name": "notifications"
+    },
+    {
+      "schema": "metro",
+      "name": "occ_import_batches"
+    },
+    {
+      "schema": "metro",
+      "name": "od_matrix_cells"
+    },
+    {
+      "schema": "metro",
+      "name": "od_matrix_versions"
+    },
+    {
+      "schema": "metro",
+      "name": "operator_accounts"
+    },
+    {
+      "schema": "metro",
+      "name": "operators"
+    },
+    {
+      "schema": "metro",
+      "name": "order_items"
+    },
+    {
+      "schema": "metro",
+      "name": "order_versions"
+    },
+    {
+      "schema": "metro",
+      "name": "orders"
+    },
+    {
+      "schema": "metro",
+      "name": "payment_events"
+    },
+    {
+      "schema": "metro",
+      "name": "payments"
+    },
+    {
+      "schema": "metro",
+      "name": "permissions"
+    },
+    {
+      "schema": "metro",
+      "name": "planned_stop_times"
+    },
+    {
+      "schema": "metro",
+      "name": "planned_trips"
+    },
+    {
+      "schema": "metro",
+      "name": "profile_eligibility_attachments"
+    },
+    {
+      "schema": "metro",
+      "name": "profile_eligibility_decisions"
+    },
+    {
+      "schema": "metro",
+      "name": "profile_eligibility_purge_queue"
+    },
+    {
+      "schema": "metro",
+      "name": "profile_eligibility_requests"
+    },
+    {
+      "schema": "metro",
+      "name": "purchase_consents"
+    },
+    {
+      "schema": "metro",
+      "name": "refund_attempts"
+    },
+    {
+      "schema": "metro",
+      "name": "refund_payout_revisions"
+    },
+    {
+      "schema": "metro",
+      "name": "refund_requests"
+    },
+    {
+      "schema": "metro",
+      "name": "refund_transactions"
+    },
+    {
+      "schema": "metro",
+      "name": "report_jobs"
+    },
+    {
+      "schema": "metro",
+      "name": "retention_policies"
+    },
+    {
+      "schema": "metro",
+      "name": "role_permissions"
+    },
+    {
+      "schema": "metro",
+      "name": "schedule_versions"
+    },
+    {
+      "schema": "metro",
+      "name": "schema_migrations"
+    },
+    {
+      "schema": "metro",
+      "name": "service_calendars"
+    },
+    {
+      "schema": "metro",
+      "name": "service_notices"
+    },
+    {
+      "schema": "metro",
+      "name": "shifts"
+    },
+    {
+      "schema": "metro",
+      "name": "staff_assignments"
+    },
+    {
+      "schema": "metro",
+      "name": "station_support_capacities"
+    },
+    {
+      "schema": "metro",
+      "name": "stations"
+    },
+    {
+      "schema": "metro",
+      "name": "support_messages"
+    },
+    {
+      "schema": "metro",
+      "name": "support_requests"
+    },
+    {
+      "schema": "metro",
+      "name": "system_config_versions"
+    },
+    {
+      "schema": "metro",
+      "name": "ticket_change_requests"
+    },
+    {
+      "schema": "metro",
+      "name": "ticket_credentials"
+    },
+    {
+      "schema": "metro",
+      "name": "ticket_products"
+    },
+    {
+      "schema": "metro",
+      "name": "tickets"
+    },
+    {
+      "schema": "metro",
+      "name": "trainsets"
+    },
+    {
+      "schema": "metro",
+      "name": "trip_allocations"
+    },
+    {
+      "schema": "metro",
+      "name": "trip_capacity_segments"
+    },
+    {
+      "schema": "metro",
+      "name": "trip_eta_updates"
+    },
+    {
+      "schema": "metro",
+      "name": "trip_load_profiles"
+    },
+    {
+      "schema": "metro",
+      "name": "trip_suggestions"
+    },
+    {
+      "schema": "metro",
+      "name": "user_profiles"
+    },
+    {
+      "schema": "metro",
+      "name": "work_orders"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetRoleClaims"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetRoles"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetUserClaims"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetUserLogins"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetUserRoles"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetUserTokens"
+    },
+    {
+      "schema": "public",
+      "name": "AspNetUsers"
+    }
+  ],
+  "missingTables": [
+    {
+      "table": "metro.booking_requests",
+      "migration": "013_booking_requests.sql"
+    },
+    {
+      "table": "metro.gate_changes",
+      "migration": "015_gate_validation.sql"
+    },
+    {
+      "table": "metro.gate_email_attempts",
+      "migration": "016_gate_qr_support.sql"
+    },
+    {
+      "table": "metro.gate_email_outbox",
+      "migration": "016_gate_qr_support.sql"
+    },
+    {
+      "table": "metro.gate_qr_challenges",
+      "migration": "016_gate_qr_support.sql"
+    },
+    {
+      "table": "metro.gate_qr_intents",
+      "migration": "016_gate_qr_support.sql"
+    },
+    {
+      "table": "metro.gate_qr_requests",
+      "migration": "016_gate_qr_support.sql"
+    },
+    {
+      "table": "metro.gate_qr_verifications",
+      "migration": "016_gate_qr_support.sql"
+    },
+    {
+      "table": "metro.gate_requests",
+      "migration": "015_gate_validation.sql"
+    },
+    {
+      "table": "metro.gate_resolutions",
+      "migration": "015_gate_validation.sql"
+    },
+    {
+      "table": "metro.gate_undo_authorizations",
+      "migration": "015_gate_validation.sql"
+    },
+    {
+      "table": "metro.line_geometries",
+      "migration": "018_metro_map_geometry.sql"
+    },
+    {
+      "table": "metro.operation_revisions",
+      "migration": "014_service_operations.sql"
+    },
+    {
+      "table": "metro.operations_requests",
+      "migration": "014_service_operations.sql"
+    },
+    {
+      "table": "metro.service_disruptions",
+      "migration": "014_service_operations.sql"
+    },
+    {
+      "table": "metro.ticket_issuance_jobs",
+      "migration": "010_ticket_issuance.sql"
+    },
+    {
+      "table": "metro.ticket_issue_requests",
+      "migration": "010_ticket_issuance.sql"
+    }
+  ],
+  "migrations": [
+    {
+      "version": 1,
+      "name": "001_identity_and_access.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 2,
+      "name": "002_network_operations.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 3,
+      "name": "003_ticketing_finance_capacity.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 4,
+      "name": "004_support_analytics_automation.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 5,
+      "name": "005_transactional_capacity_retention.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 6,
+      "name": "006_srs_v1_2_alignment.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 7,
+      "name": "007_profile_eligibility_evidence.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 8,
+      "name": "008_profile_verification_workflow.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 9,
+      "name": "009_profile_evidence_purge_queue.sql",
+      "status": "MATCH"
+    },
+    {
+      "version": 10,
+      "name": "010_ticket_issuance.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 11,
+      "name": "011_paid_ticket_issuance.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 12,
+      "name": "012_free_child_ticket_issuance.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 13,
+      "name": "013_booking_requests.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 14,
+      "name": "014_service_operations.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 15,
+      "name": "015_gate_validation.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 16,
+      "name": "016_gate_qr_support.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 17,
+      "name": "017_gate_support_review.sql",
+      "status": "MISSING"
+    },
+    {
+      "version": 18,
+      "name": "018_metro_map_geometry.sql",
+      "status": "MISSING"
+    }
+  ],
+  "missingColumns": [
+    "metro.lines.color",
+    "metro.payments.order_version",
+    "metro.payments.attempt_number",
+    "metro.payments.checkout_url",
+    "metro.ticket_credentials.version",
+    "metro.ticket_credentials.key_id"
+  ],
+  "missingFunctionsByName": [
+    "metro.bump_operation_revision_for_geometry",
+    "metro.check_issuance_order",
+    "metro.eligible_guardian_ticket",
+    "metro.enforce_email_code_policy",
+    "metro.enqueue_ticket_issuance",
+    "metro.erase_finished_qr_email",
+    "metro.fill_payment_version",
+    "metro.freeze_confirmed_order_version",
+    "metro.issuance_bounds",
+    "metro.prepare_ticket_issuance",
+    "metro.reject_gate_history_mutation"
+  ],
+  "missingConstraintsByName": [
+    "metro.booking_requests.booking_requests_actor_user_id_fkey",
+    "metro.booking_requests.booking_requests_operator_id_fkey",
+    "metro.booking_requests.booking_requests_pkey",
+    "metro.gate_changes.gate_changes_action_check",
+    "metro.gate_changes.gate_changes_operator_id_change_no_key",
+    "metro.gate_changes.gate_changes_operator_id_journey_id_fkey",
+    "metro.gate_changes.gate_changes_operator_id_request_id_fkey",
+    "metro.gate_changes.gate_changes_operator_id_ticket_id_fkey",
+    "metro.gate_changes.gate_changes_pkey",
+    "metro.gate_email_attempts.gate_email_attempts_delivery_id_fkey",
+    "metro.gate_email_attempts.gate_email_attempts_pkey",
+    "metro.gate_email_attempts.gate_email_attempts_status_check",
+    "metro.gate_email_outbox.gate_email_outbox_challenge_id_fkey",
+    "metro.gate_email_outbox.gate_email_outbox_check",
+    "metro.gate_email_outbox.gate_email_outbox_kind_check",
+    "metro.gate_email_outbox.gate_email_outbox_operator_id_fkey",
+    "metro.gate_email_outbox.gate_email_outbox_operator_id_notification_id_fkey",
+    "metro.gate_email_outbox.gate_email_outbox_pkey",
+    "metro.gate_email_outbox.gate_email_outbox_status_check",
+    "metro.gate_qr_challenges.gate_qr_challenges_challenge_id_fkey",
+    "metro.gate_qr_challenges.gate_qr_challenges_operator_id_intent_id_fkey",
+    "metro.gate_qr_challenges.gate_qr_challenges_pkey",
+    "metro.gate_qr_intents.gate_qr_intents_action_check",
+    "metro.gate_qr_intents.gate_qr_intents_actor_user_id_fkey",
+    "metro.gate_qr_intents.gate_qr_intents_operator_id_credential_id_fkey",
+    "metro.gate_qr_intents.gate_qr_intents_operator_id_ticket_id_fkey",
+    "metro.gate_qr_intents.gate_qr_intents_pkey",
+    "metro.gate_qr_intents.gate_qr_intents_session_id_fkey",
+    "metro.gate_qr_requests.gate_qr_requests_actor_user_id_fkey",
+    "metro.gate_qr_requests.gate_qr_requests_kind_check",
+    "metro.gate_qr_requests.gate_qr_requests_operator_id_fkey",
+    "metro.gate_qr_requests.gate_qr_requests_pkey",
+    "metro.gate_qr_requests.gate_qr_requests_session_id_fkey",
+    "metro.gate_qr_requests.gate_qr_requests_status_check",
+    "metro.gate_qr_verifications.gate_qr_verifications_challenge_id_fkey",
+    "metro.gate_qr_verifications.gate_qr_verifications_check",
+    "metro.gate_qr_verifications.gate_qr_verifications_method_check",
+    "metro.gate_qr_verifications.gate_qr_verifications_operator_id_after_credential_id_fkey",
+    "metro.gate_qr_verifications.gate_qr_verifications_operator_id_before_credential_id_fkey",
+    "metro.gate_qr_verifications.gate_qr_verifications_operator_id_request_id_fkey",
+    "metro.gate_qr_verifications.gate_qr_verifications_operator_id_ticket_id_fkey",
+    "metro.gate_qr_verifications.gate_qr_verifications_pkey",
+    "metro.gate_requests.gate_requests_actor_user_id_fkey",
+    "metro.gate_requests.gate_requests_kind_check",
+    "metro.gate_requests.gate_requests_operator_id_fkey",
+    "metro.gate_requests.gate_requests_payload_hash_check",
+    "metro.gate_requests.gate_requests_pkey",
+    "metro.gate_requests.gate_requests_response_check",
+    "metro.gate_resolutions.gate_resolutions_action_check",
+    "metro.gate_resolutions.gate_resolutions_check",
+    "metro.gate_resolutions.gate_resolutions_check1",
+    "metro.gate_resolutions.gate_resolutions_evidence_reference_check",
+    "metro.gate_resolutions.gate_resolutions_operator_id_request_id_fkey",
+    "metro.gate_resolutions.gate_resolutions_operator_id_source_request_id_fkey",
+    "metro.gate_resolutions.gate_resolutions_pkey",
+    "metro.gate_resolutions.gate_resolutions_reason_check",
+    "metro.gate_undo_authorizations.gate_undo_authorizations_operator_id_request_id_fkey",
+    "metro.gate_undo_authorizations.gate_undo_authorizations_operator_id_source_change_no_fkey",
+    "metro.gate_undo_authorizations.gate_undo_authorizations_operator_id_ticket_id_fkey",
+    "metro.gate_undo_authorizations.gate_undo_authorizations_pkey",
+    "metro.gate_undo_authorizations.gate_undo_authorizations_target_status_check",
+    "metro.line_geometries.line_geometries_direction_check",
+    "metro.line_geometries.line_geometries_geometry_check",
+    "metro.line_geometries.line_geometries_operator_id_line_id_fkey",
+    "metro.line_geometries.line_geometries_pkey",
+    "metro.line_geometries.line_geometries_source_check",
+    "metro.line_geometries.line_geometries_updated_by_user_id_fkey",
+    "metro.lines.lines_color_check",
+    "metro.operation_revisions.operation_revisions_operator_id_fkey",
+    "metro.operation_revisions.operation_revisions_pkey",
+    "metro.operation_revisions.operation_revisions_revision_check",
+    "metro.operations_requests.operations_requests_actor_user_id_fkey",
+    "metro.operations_requests.operations_requests_operator_id_fkey",
+    "metro.operations_requests.operations_requests_pkey",
+    "metro.order_items.ck_order_item_metro_route",
+    "metro.payments.fk_payment_order_version",
+    "metro.payments.payments_attempt_number_check",
+    "metro.service_disruptions.service_disruptions_check",
+    "metro.service_disruptions.service_disruptions_check1",
+    "metro.service_disruptions.service_disruptions_check2",
+    "metro.service_disruptions.service_disruptions_created_by_user_id_fkey",
+    "metro.service_disruptions.service_disruptions_effect_check",
+    "metro.service_disruptions.service_disruptions_operator_id_fkey",
+    "metro.service_disruptions.service_disruptions_operator_id_id_key",
+    "metro.service_disruptions.service_disruptions_operator_id_line_id_fkey",
+    "metro.service_disruptions.service_disruptions_operator_id_planned_trip_id_fkey",
+    "metro.service_disruptions.service_disruptions_operator_id_station_id_fkey",
+    "metro.service_disruptions.service_disruptions_pkey",
+    "metro.service_disruptions.service_disruptions_status_check",
+    "metro.service_disruptions.service_disruptions_updated_by_user_id_fkey",
+    "metro.ticket_credentials.ticket_credentials_version_check",
+    "metro.ticket_issuance_jobs.ticket_issuance_jobs_operator_id_order_id_fkey",
+    "metro.ticket_issuance_jobs.ticket_issuance_jobs_operator_id_ticket_id_fkey",
+    "metro.ticket_issuance_jobs.ticket_issuance_jobs_pkey",
+    "metro.ticket_issuance_jobs.ticket_issuance_jobs_status_check",
+    "metro.ticket_issue_requests.ticket_issue_requests_operator_id_order_id_order_version_fkey",
+    "metro.ticket_issue_requests.ticket_issue_requests_pkey",
+    "metro.trip_suggestions.ck_suggestion_schedule_source"
+  ],
+  "missingIndexesByName": [
+    "metro.booking_requests.booking_requests_pkey",
+    "metro.gate_changes.gate_changes_operator_id_change_no_key",
+    "metro.gate_changes.gate_changes_pkey",
+    "metro.gate_changes.ix_gate_changes_ticket",
+    "metro.gate_email_attempts.gate_email_attempts_pkey",
+    "metro.gate_email_outbox.gate_email_outbox_pkey",
+    "metro.gate_email_outbox.ix_gate_email_due",
+    "metro.gate_qr_challenges.gate_qr_challenges_pkey",
+    "metro.gate_qr_intents.gate_qr_intents_pkey",
+    "metro.gate_qr_requests.gate_qr_requests_pkey",
+    "metro.gate_qr_requests.uq_qr_operation_ready",
+    "metro.gate_qr_verifications.gate_qr_verifications_pkey",
+    "metro.gate_requests.gate_requests_pkey",
+    "metro.gate_resolutions.gate_resolutions_pkey",
+    "metro.gate_undo_authorizations.gate_undo_authorizations_pkey",
+    "metro.line_geometries.ix_line_geometries_line",
+    "metro.line_geometries.line_geometries_pkey",
+    "metro.operation_revisions.operation_revisions_pkey",
+    "metro.operations_requests.operations_requests_pkey",
+    "metro.orders.ix_booking_suggestion_orders",
+    "metro.payments.uq_booking_payment_attempt",
+    "metro.service_disruptions.ix_service_disruptions_active",
+    "metro.service_disruptions.service_disruptions_operator_id_id_key",
+    "metro.service_disruptions.service_disruptions_pkey",
+    "metro.ticket_credentials.uq_current_signed_qr",
+    "metro.ticket_credentials.uq_signed_qr_version",
+    "metro.ticket_issuance_jobs.ix_issuance_due",
+    "metro.ticket_issuance_jobs.ticket_issuance_jobs_pkey",
+    "metro.ticket_issue_requests.ticket_issue_requests_pkey"
+  ],
+  "missingTriggersByName": [
+    "metro.afc_events.trg_afc_events_immutable",
+    "metro.email_verification_challenges.trg_erase_finished_qr_email",
+    "metro.email_verification_challenges.trg_shared_email_code_policy",
+    "metro.gate_changes.trg_gate_changes_immutable",
+    "metro.gate_email_attempts.trg_gate_email_attempts_immutable",
+    "metro.gate_qr_intents.trg_qr_intents_immutable",
+    "metro.gate_qr_requests.trg_qr_requests_immutable",
+    "metro.gate_qr_verifications.trg_qr_verifications_immutable",
+    "metro.gate_requests.trg_gate_requests_immutable",
+    "metro.gate_resolutions.trg_gate_resolutions_immutable",
+    "metro.gate_undo_authorizations.trg_gate_undo_immutable",
+    "metro.line_geometries.trg_line_geometries_revision",
+    "metro.order_versions.trg_freeze_confirmed_order_version",
+    "metro.payments.trg_payment_version",
+    "metro.tickets.trg_tickets_prepare_issuance",
+    "metro.tickets.trg_tickets_queue_issuance"
+  ],
+  "rowCounts": {
+    "metro.accessibility_request_events": 0,
+    "metro.accessibility_requests": 0,
+    "metro.account_role_assignments": 0,
+    "metro.actual_stop_times": 0,
+    "metro.actual_trips": 0,
+    "metro.afc_events": 0,
+    "metro.apc_counts": 0,
+    "metro.apc_import_batches": 0,
+    "metro.audit_logs": 7,
+    "metro.auth_sessions": 6,
+    "metro.automation_overrides": 0,
+    "metro.automation_rules": 0,
+    "metro.automation_runs": 0,
+    "metro.automation_work_queue": 0,
+    "metro.banks": 0,
+    "metro.business_roles": 0,
+    "metro.capacity_hold_segments": 0,
+    "metro.capacity_holds": 0,
+    "metro.capacity_profiles": 0,
+    "metro.cars": 0,
+    "metro.crowding_alerts": 0,
+    "metro.crowding_thresholds": 0,
+    "metro.data_quality_days": 0,
+    "metro.demand_forecasts": 0,
+    "metro.eligibility_applications": 0,
+    "metro.eligibility_evidence": 0,
+    "metro.eligibility_policies": 0,
+    "metro.email_verification_challenges": 1,
+    "metro.employee_certificates": 0,
+    "metro.employees": 0,
+    "metro.export_artifacts": 0,
+    "metro.fare_matrix_entries": 0,
+    "metro.fare_policy_versions": 0,
+    "metro.found_items": 0,
+    "metro.guardian_links": 0,
+    "metro.import_row_errors": 0,
+    "metro.incident_timeline": 0,
+    "metro.incident_trips": 0,
+    "metro.incidents": 0,
+    "metro.journeys": 0,
+    "metro.line_stations": 0,
+    "metro.lines": 0,
+    "metro.load_observations": 0,
+    "metro.lost_item_claims": 0,
+    "metro.lost_item_handovers": 0,
+    "metro.lost_reports": 0,
+    "metro.maintenance_plans": 0,
+    "metro.notification_deliveries": 0,
+    "metro.notifications": 0,
+    "metro.occ_import_batches": 0,
+    "metro.od_matrix_cells": 0,
+    "metro.od_matrix_versions": 0,
+    "metro.operator_accounts": 0,
+    "metro.operators": 0,
+    "metro.order_items": 0,
+    "metro.order_versions": 0,
+    "metro.orders": 0,
+    "metro.payment_events": 0,
+    "metro.payments": 0,
+    "metro.permissions": 0,
+    "metro.planned_stop_times": 0,
+    "metro.planned_trips": 0,
+    "metro.profile_eligibility_attachments": 0,
+    "metro.profile_eligibility_decisions": 0,
+    "metro.profile_eligibility_purge_queue": 0,
+    "metro.profile_eligibility_requests": 0,
+    "metro.purchase_consents": 0,
+    "metro.refund_attempts": 0,
+    "metro.refund_payout_revisions": 0,
+    "metro.refund_requests": 0,
+    "metro.refund_transactions": 0,
+    "metro.report_jobs": 0,
+    "metro.retention_policies": 0,
+    "metro.role_permissions": 0,
+    "metro.schedule_versions": 0,
+    "metro.schema_migrations": 9,
+    "metro.service_calendars": 0,
+    "metro.service_notices": 0,
+    "metro.shifts": 0,
+    "metro.staff_assignments": 0,
+    "metro.station_support_capacities": 0,
+    "metro.stations": 0,
+    "metro.support_messages": 0,
+    "metro.support_requests": 0,
+    "metro.system_config_versions": 0,
+    "metro.ticket_change_requests": 0,
+    "metro.ticket_credentials": 0,
+    "metro.ticket_products": 0,
+    "metro.tickets": 0,
+    "metro.trainsets": 0,
+    "metro.trip_allocations": 0,
+    "metro.trip_capacity_segments": 0,
+    "metro.trip_eta_updates": 0,
+    "metro.trip_load_profiles": 0,
+    "metro.trip_suggestions": 0,
+    "metro.user_profiles": 1,
+    "metro.work_orders": 0,
+    "public.AspNetRoleClaims": 0,
+    "public.AspNetRoles": 2,
+    "public.AspNetUserClaims": 0,
+    "public.AspNetUserLogins": 0,
+    "public.AspNetUserRoles": 4,
+    "public.AspNetUsers": 3,
+    "public.AspNetUserTokens": 0
+  },
+  "integrity": {
+    "constraintSummary": [
+      {
+        "type": "c",
+        "count": 362,
+        "unvalidated": 0
+      },
+      {
+        "type": "f",
+        "count": 309,
+        "unvalidated": 0
+      },
+      {
+        "type": "n",
+        "count": 899,
+        "unvalidated": 0
+      },
+      {
+        "type": "p",
+        "count": 104,
+        "unvalidated": 0
+      },
+      {
+        "type": "u",
+        "count": 173,
+        "unvalidated": 0
+      },
+      {
+        "type": "x",
+        "count": 7,
+        "unvalidated": 0
+      }
+    ],
+    "invalidIndexes": [],
+    "disabledTriggers": [],
+    "retentionTriggerCount": [
+      {
+        "count": 25
+      }
+    ]
+  },
+  "officialCloudVerifier": {
+    "status": "FAIL",
+    "SqlState": "P0001",
+    "MessageText": "Migration 012 is not installed"
+  },
+  "objectStorage": {
+    "bucket": "assets",
+    "reachable": true
+  },
+  "localBaseline": {
+    "tables": 121,
+    "migrationComparison": [
+      {
+        "version": 1,
+        "name": "001_identity_and_access.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 2,
+        "name": "002_network_operations.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 3,
+        "name": "003_ticketing_finance_capacity.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 4,
+        "name": "004_support_analytics_automation.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 5,
+        "name": "005_transactional_capacity_retention.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 6,
+        "name": "006_srs_v1_2_alignment.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 7,
+        "name": "007_profile_eligibility_evidence.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 8,
+        "name": "008_profile_verification_workflow.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 9,
+        "name": "009_profile_evidence_purge_queue.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 10,
+        "name": "010_ticket_issuance.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 11,
+        "name": "011_paid_ticket_issuance.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 12,
+        "name": "012_free_child_ticket_issuance.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 13,
+        "name": "013_booking_requests.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 14,
+        "name": "014_service_operations.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 15,
+        "name": "015_gate_validation.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 16,
+        "name": "016_gate_qr_support.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 17,
+        "name": "017_gate_support_review.sql",
+        "status": "MATCH"
+      },
+      {
+        "version": 18,
+        "name": "018_metro_map_geometry.sql",
+        "status": "MATCH"
+      }
+    ],
+    "officialVerifier": "PASS",
+    "missingEfColumns": []
+  },
+  "tests": {
+    "backendUnit": {
+      "passed": 239,
+      "failed": 0,
+      "skipped": 0
+    },
+    "backendIntegration": {
+      "passed": 183,
+      "failed": 0,
+      "skipped": 0
+    },
+    "runnerPostgresRecognized": 121,
+    "frontend": {
+      "passed": 3,
+      "files": 2,
+      "build": "PASS",
+      "lintErrors": 0,
+      "lintWarnings": 12
+    },
+    "backendReleaseBuild": {
+      "warnings": 0,
+      "errors": 0
+    }
+  },
+  "apiContractPathComparison": {
+    "swaggerRouteMethods": 140,
+    "frontendRouteCalls": 70,
+    "unmatchedCalls": []
+  },
+  "httpSmoke": [
+    {
+      "path": "/health/live",
+      "status": 200,
+      "body": {
+        "status": "healthy"
+      }
+    },
+    {
+      "path": "/health",
+      "status": 200,
+      "body": {
+        "status": "healthy",
+        "services": {
+          "postgres": {
+            "status": "healthy",
+            "latencyMs": 3549,
+            "detail": "schema migrations: 9"
+          },
+          "objectStorage": {
+            "status": "healthy",
+            "latencyMs": 503,
+            "detail": "bucket: assets"
+          }
+        },
+        "checkedAt": "2026-12-03T11:49:10.1667891+00:00"
+      }
+    },
+    {
+      "path": "/api/v1/diagnostics/db",
+      "status": 200,
+      "body": {
+        "provider": "PostgreSQL (Neon)",
+        "database": "neondb",
+        "serverVersion": "18.7 (3190d2f)",
+        "schema": "metro",
+        "tables": 100,
+        "migrations": 9
+      }
+    },
+    {
+      "path": "/api/v1/lines",
+      "status": 200,
+      "body": {
+        "operatorCode": "",
+        "dataAsOf": "2026-12-03T11:49:11.210077Z",
+        "lines": []
+      }
+    },
+    {
+      "path": "/api/v1/stations",
+      "status": 200,
+      "body": {
+        "operatorCode": "",
+        "dataAsOf": "2026-12-03T11:49:11.3770318Z",
+        "stations": []
+      }
+    },
+    {
+      "path": "/api/v1/service-status",
+      "status": 200,
+      "body": {
+        "operatorCode": "",
+        "overallStatus": "NORMAL",
+        "dataAsOf": "2026-12-03T11:49:11.4446103Z",
+        "etaAvailable": false,
+        "lines": [],
+        "stations": [],
+        "activeIncidents": [],
+        "notices": [],
+        "etaUpdates": []
+      }
+    },
+    {
+      "path": "/api/v1/metro/map",
+      "status": 200,
+      "body": {
+        "operatorCode": "",
+        "dataAsOf": "2026-12-03T11:49:11.5174997Z",
+        "stations": [],
+        "lines": [],
+        "geometries": [],
+        "stationsWithoutCoordinates": 0
+      }
+    },
+    {
+      "path": "/api/v1/metro/stations/search?q=Ha",
+      "status": 200,
+      "body": {
+        "query": "Ha",
+        "total": 0,
+        "items": []
+      }
+    },
+    {
+      "path": "/api/v1/fares/quote",
+      "status": 404,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+        "title": "Fare resource not found",
+        "status": 404,
+        "detail": "No active operator is configured.",
+        "code": "OPERATOR_NOT_FOUND",
+        "traceId": "00-172cb97e38cdbfa1924ee67ad634c88d-e22eedc8026aabc6-00"
+      }
+    },
+    {
+      "path": "/api/v1/auth/me",
+      "status": 401,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+        "title": "Unauthorized",
+        "status": 401,
+        "traceId": "00-ba8b5be7dc4da5ea245c8966ae246f9e-673b427ced44b2f6-00"
+      }
+    },
+    {
+      "path": "/api/v1/tickets",
+      "status": 401,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+        "title": "Unauthorized",
+        "status": 401,
+        "traceId": "00-6dbb116742f76684a1535aa97bddeb2b-9f899da0f12afcd7-00"
+      }
+    },
+    {
+      "path": "/api/v1/admin/accounts",
+      "status": 401,
+      "body": {
+        "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2",
+        "title": "Unauthorized",
+        "status": 401,
+        "traceId": "00-cdce2aedd516856c641d710257a3b55b-fb9f7fb53c5a63df-00"
+      }
+    }
+  ],
+  "deployPackageSha256": "0deb80c6492ec6aa37cb41db166850fe0d8127f830e48115b80e9e7d3f0e11a9"
+}
