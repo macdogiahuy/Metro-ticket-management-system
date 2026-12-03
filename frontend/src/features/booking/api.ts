@@ -168,18 +168,32 @@ export async function fetchCatalogStations(
 export async function fetchTicketProducts(
   operatorCode: string | undefined = DEFAULT_OPERATOR_CODE
 ): Promise<TicketProduct[]> {
-  const configuredCodes = [
-    import.meta.env.VITE_PRODUCT_CODE_SINGLE?.trim(),
+  const singleCode = import.meta.env.VITE_PRODUCT_CODE_SINGLE?.trim();
+  const passCodes = [
     import.meta.env.VITE_PRODUCT_CODE_DAY?.trim(),
     import.meta.env.VITE_PRODUCT_CODE_MONTHLY?.trim(),
   ].filter((code): code is string => Boolean(code));
 
-  if (configuredCodes.length === 0) {
-    return [];
+  const products: TicketProduct[] = [];
+
+  // SINGLE_TRIP requires originStationId + destinationStationId in GET /api/v1/fares/quote,
+  // so provide product metadata up front and resolve its id/price after the user selects stations.
+  if (singleCode) {
+    products.push({
+      id: '',
+      productCode: singleCode,
+      name: 'Vé lượt (Single Trip)',
+      subtitle: 'Linh hoạt theo hành trình',
+      type: 'SINGLE_TRIP',
+    });
   }
 
-  const results = await Promise.all<TicketProduct | null>(
-    configuredCodes.map(async (productCode) => {
+  if (passCodes.length === 0) {
+    return products;
+  }
+
+  const passResults = await Promise.all<TicketProduct | null>(
+    passCodes.map(async (productCode) => {
       try {
         const quote = await fetchFareQuote({ productCode, operatorCode });
         if (!quote.product?.id) return null;
@@ -198,7 +212,7 @@ export async function fetchTicketProducts(
     })
   );
 
-  return results.filter((item): item is TicketProduct => item !== null);
+  return [...products, ...passResults.filter((item): item is TicketProduct => item !== null)];
 }
 
 export async function fetchFareQuote(params: {

@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { generateIdempotencyKey } from '../src/features/booking/api';
+import { apiClient } from '../src/lib/axios';
+import { fetchTicketProducts, generateIdempotencyKey } from '../src/features/booking/api';
 import { BookingSelectionStep } from '../src/features/booking/BookingSelectionStep';
 import { OrderConfirmStep } from '../src/features/booking/OrderConfirmStep';
 import { BookingResultStep } from '../src/features/booking/BookingResultStep';
@@ -112,6 +113,30 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
       expect(screen.getByText('Không thể tải dữ liệu tuyến & ga Metro')).toBeInTheDocument();
       fireEvent.click(screen.getByText('Thử lại'));
       expect(onRetryCatalog).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('fetchTicketProducts', () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.restoreAllMocks();
+    });
+
+    it('returns SINGLE_TRIP metadata without calling /api/v1/fares/quote before stations are chosen', async () => {
+      vi.stubEnv('VITE_PRODUCT_CODE_SINGLE', 'SINGLE_TRIP');
+      vi.stubEnv('VITE_PRODUCT_CODE_DAY', '');
+      vi.stubEnv('VITE_PRODUCT_CODE_MONTHLY', '');
+      const getSpy = vi.spyOn(apiClient, 'get');
+
+      const products = await fetchTicketProducts();
+
+      expect(getSpy).not.toHaveBeenCalled();
+      expect(products).toHaveLength(1);
+      expect(products[0]).toMatchObject({
+        id: '',
+        productCode: 'SINGLE_TRIP',
+        type: 'SINGLE_TRIP',
+      });
     });
   });
 

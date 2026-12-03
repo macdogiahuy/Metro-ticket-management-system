@@ -46,6 +46,8 @@ interface Props {
   onProceed: (selection: BookingSelection, estimatedPriceMinor: number) => void;
 }
 
+const getProductKey = (product: TicketProduct) => product.id || product.productCode;
+
 export function BookingSelectionStep({
   lines,
   products,
@@ -58,7 +60,9 @@ export function BookingSelectionStep({
   const { token } = theme.useToken();
   const [form] = Form.useForm();
 
-  const [selectedProductId, setSelectedProductId] = useState<string>(products[0]?.id ?? '');
+  const [selectedProductId, setSelectedProductId] = useState<string>(
+    products[0] ? getProductKey(products[0]) : ''
+  );
   const [selectedLineId, setSelectedLineId] = useState<string>(lines[0]?.id ?? '');
   const [originStationId, setOriginStationId] = useState<string | undefined>();
   const [destinationStationId, setDestinationStationId] = useState<string | undefined>();
@@ -72,7 +76,7 @@ export function BookingSelectionStep({
   } | null>(null);
 
   const selectedProduct = useMemo(
-    () => products.find((p) => p.id === selectedProductId) ?? products[0],
+    () => products.find((p) => getProductKey(p) === selectedProductId) ?? products[0],
     [products, selectedProductId]
   );
 
@@ -90,7 +94,7 @@ export function BookingSelectionStep({
 
   const travelDateStr = isSingleTrip ? serviceDate.format('YYYY-MM-DD') : '';
   const currentQuoteKey = selectedProduct
-    ? `${selectedProduct.id}|${originStationId ?? ''}|${destinationStationId ?? ''}|${travelDateStr}|${eligibilityGroup}|${operatorCode ?? ''}`
+    ? `${getProductKey(selectedProduct)}|${originStationId ?? ''}|${destinationStationId ?? ''}|${travelDateStr}|${eligibilityGroup}|${operatorCode ?? ''}`
     : '';
 
   // Fetch live fare quote from GET /api/v1/fares/quote when route/product/eligibility are ready
@@ -100,7 +104,7 @@ export function BookingSelectionStep({
     const tracker = { cancelled: false };
     const requestKey = currentQuoteKey;
     fetchFareQuote({
-      ticketProductId: selectedProduct.id,
+      ticketProductId: selectedProduct.id || undefined,
       productCode: selectedProduct.productCode,
       originStationId: isSingleTrip ? originStationId : undefined,
       destinationStationId: isSingleTrip ? destinationStationId : undefined,
@@ -171,8 +175,11 @@ export function BookingSelectionStep({
       return;
     }
 
+    const resolvedProductId = activeQuote?.product?.id || selectedProduct.id;
+    if (!resolvedProductId) return;
+
     const selection: BookingSelection = {
-      ticketProductId: selectedProduct.id,
+      ticketProductId: resolvedProductId,
       eligibilityGroup,
       serviceDate: isSingleTrip && serviceDate ? serviceDate.format('YYYY-MM-DD') : undefined,
       originStationId: isSingleTrip ? originStationId : undefined,
@@ -259,17 +266,18 @@ export function BookingSelectionStep({
         >
           <Row gutter={[16, 16]}>
             {products.map((product) => {
-              const isSelected = product.id === (selectedProduct?.id ?? '');
+              const productKey = getProductKey(product);
+              const isSelected = productKey === (selectedProduct ? getProductKey(selectedProduct) : '');
               return (
-                <Col xs={24} md={8} key={product.id}>
+                <Col xs={24} md={8} key={productKey}>
                   <div
                     role="button"
                     tabIndex={0}
-                    onClick={() => setSelectedProductId(product.id)}
+                    onClick={() => setSelectedProductId(productKey)}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        setSelectedProductId(product.id);
+                        setSelectedProductId(productKey);
                       }
                     }}
                     style={{
