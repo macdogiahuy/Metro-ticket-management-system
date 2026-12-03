@@ -14,15 +14,19 @@ function withOperator(params: Record<string, string | number | undefined> = {}) 
   return { params: result };
 }
 
+export type ApiError = Error & {
+  status: number;
+  code?: string;
+  problem?: ProblemDetails;
+};
+
 // Normalise every backend failure into one shape for the UI (400/401/403/404/409/422/429/500).
 export async function unwrap<T>(promise: Promise<{ data: T }>): Promise<T> {
   try {
     return (await promise).data;
   } catch (error) {
     const problem: ProblemDetails = toApiProblem(error);
-    const wrapped = new Error(problem.detail || problem.title || 'Không thể kết nối đến hệ thống Metro.') as Error & {
-      status: number; code?: string; problem?: ProblemDetails;
-    };
+    const wrapped = new Error(problem.detail || problem.title || 'Không thể kết nối đến hệ thống Metro.') as ApiError;
     wrapped.status = problem.status ?? 0;
     wrapped.code = problem.code;
     wrapped.problem = problem;
@@ -56,6 +60,7 @@ export const authApi = {
     unwrap<RegisterResult>(apiClient.post('/api/v1/auth/register', body)),
   verifyEmail: (body: { email: string; code: string }) => unwrap<void>(apiClient.post('/api/v1/auth/verify-email', body)),
   login: (body: { email: string; password: string }) => unwrap<TokenResult>(apiClient.post('/api/v1/auth/login', body)),
+  refresh: (refreshToken: string) => unwrap<TokenResult>(apiClient.post('/api/v1/auth/refresh', { refreshToken })),
   me: (accessToken?: string) => unwrap<MeResult>(apiClient.get('/api/v1/auth/me',
     accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {})),
   logout: (refreshToken: string) => unwrap<void>(apiClient.post('/api/v1/auth/logout', { refreshToken })),
@@ -142,13 +147,26 @@ export const profileApi = {
   updateMe: (body: { fullName: string; birthDate?: string; locale?: string; phoneNumber?: string; emailNotifications?: boolean }) =>
     unwrap<ProfileResponse>(apiClient.put('/api/v1/me', body)),
   listMyEligibility: () => unwrap<EligibilityEvidenceItem[] | PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/me/eligibility')),
+  getEligibility: (id: string) => unwrap<EligibilityEvidenceItem>(apiClient.get(`/api/v1/me/eligibility/${id}`)),
   createEligibility: (body: { category: 'STUDENT' | 'ELDERLY'; validFrom?: string; validTo?: string }) =>
     unwrap<EligibilityEvidenceItem>(apiClient.post('/api/v1/me/eligibility', body)),
-  uploadEvidence: (id: string, file: File) => {
+  uploadEvidence: (id: string, files: File | File[], replaceEvidenceId?: string) => {
     const form = new FormData();
-    form.append('file', file);
-    return unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form));
+    const list = Array.isArray(files) ? files : [files];
+    list.forEach((f) => form.append('files', f));
+    return unwrap<EligibilityEvidenceItem>(
+      apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form, {
+        params: replaceEvidenceId ? { replaceEvidenceId } : undefined,
+      }),
+    );
   },
+  downloadEvidence: (id: string, evidenceId?: string) =>
+    unwrap<Blob>(
+      apiClient.get(`/api/v1/me/eligibility/${id}/evidence`, {
+        params: evidenceId ? { evidenceId } : undefined,
+        responseType: 'blob',
+      }),
+    ),
 };
 
 export const gateApi = {

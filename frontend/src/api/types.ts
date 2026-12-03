@@ -98,13 +98,23 @@ export type ProfileResponse = {
   userId?: string; email: string; fullName: string; birthDate?: string | null;
   locale?: string; phoneNumber?: string | null; emailNotifications?: boolean;
   citizenIdLast4?: string | null; bankCode?: string | null; bankAccountLast4?: string | null;
-  bankHolderName?: string | null; status: string; identityFieldsLocked?: boolean;
+  bankHolderName?: string | null; status: string; updatedAt?: string; identityFieldsLocked?: boolean;
+};
+export type EligibilityAttachmentItem = {
+  id: string; fileName: string; contentType: string; size: number;
+  uploadedAt?: string; purgedAt?: string | null; replacedAt?: string | null;
+};
+export type EligibilityDecisionItem = {
+  id?: string; status: string; reason?: string | null; actorUserId?: string;
+  occurredAt: string; validFrom?: string | null; validTo?: string | null;
 };
 export type EligibilityEvidenceItem = {
   id: string; category: string; status: string; validFrom?: string | null; validTo?: string | null;
-  decisionReason?: string | null; evidenceHold?: boolean;
-  attachments?: Array<{ id: string; fileName: string; contentType: string; sizeBytes: number }>;
-  decisions?: Array<{ decision: string; reason?: string; decidedAt: string }>;
+  fileName?: string | null; contentType?: string | null; size?: number | null;
+  decisionReason?: string | null; decidedAt?: string | null; createdAt?: string; updatedAt?: string;
+  evidenceHold?: boolean;
+  attachments?: EligibilityAttachmentItem[];
+  decisions?: EligibilityDecisionItem[];
 };
 export type GateScanResult = {
   requestId: string; decision: 'Allow' | 'Deny' | 'Pending' | string;
