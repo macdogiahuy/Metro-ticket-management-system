@@ -164,6 +164,28 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
       fireEvent.click(screen.getByText('Xác nhận & Mở thanh toán'));
       expect(onConfirm).toHaveBeenCalledTimes(1);
     });
+
+    it('renders subtotalMinor without double-counting discountMinor for Giá gốc', () => {
+      render(
+        <OrderConfirmStep
+          order={{
+            ...mockOrder,
+            subtotalMinor: 15000,
+            discountMinor: 1500,
+            totalMinor: 13500,
+          }}
+          loading={false}
+          onConfirm={vi.fn()}
+          onCancelOrder={vi.fn()}
+          onBack={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('15.000 VND')).toBeInTheDocument();
+      expect(screen.queryByText('16.500 VND')).not.toBeInTheDocument();
+      expect(screen.getByText('-1.500 VND')).toBeInTheDocument();
+      expect(screen.getByText('13.500 VND')).toBeInTheDocument();
+    });
   });
 
   describe('BookingResultStep (UC11 & UC12 Retry)', () => {

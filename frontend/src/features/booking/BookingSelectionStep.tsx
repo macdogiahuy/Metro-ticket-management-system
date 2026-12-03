@@ -147,8 +147,7 @@ export function BookingSelectionStep({
   // Never invent client-side discounts: use backend fare quote when ready, or base reference price before route selection.
   const estimatedPriceMinor = useMemo(() => {
     if (activeQuote) return activeQuote.totalAmountMinor;
-    if (!selectedProduct) return 0;
-    return selectedProduct.basePriceMinor;
+    return selectedProduct?.basePriceMinor ?? null;
   }, [activeQuote, selectedProduct]);
 
   const handleSwapStations = () => {
@@ -180,7 +179,7 @@ export function BookingSelectionStep({
       destinationStationId: isSingleTrip ? destinationStationId : undefined,
     };
 
-    onProceed(selection, estimatedPriceMinor);
+    onProceed(selection, estimatedPriceMinor ?? 0);
   };
 
   if (loading) {
@@ -308,7 +307,9 @@ export function BookingSelectionStep({
                         </Text>
                       )}
                       <Text strong style={{ fontSize: 17, color: token.colorPrimary, display: 'block', marginBottom: 10 }}>
-                        {product.basePriceMinor.toLocaleString('vi-VN')} VND
+                        {typeof product.basePriceMinor === 'number'
+                          ? `${product.basePriceMinor.toLocaleString('vi-VN')} VND`
+                          : 'Tra cứu theo chính sách'}
                       </Text>
                       {product.features && product.features.length > 0 ? (
                         <Space orientation="vertical" size={4} style={{ width: '100%', marginBottom: 12 }}>
@@ -543,7 +544,9 @@ export function BookingSelectionStep({
                   ? 'Đang tính giá...'
                   : quoteError
                     ? 'Chưa thể báo giá'
-                    : `${estimatedPriceMinor.toLocaleString('vi-VN')} VND`}
+                    : estimatedPriceMinor !== null
+                      ? `${estimatedPriceMinor.toLocaleString('vi-VN')} VND`
+                      : 'Chưa có giá'}
               </Title>
               {activeQuote && activeQuote.appliedEligibilityGroup !== 'ORDINARY' && !activeQuote.fallbackToOrdinary && (
                 <Text type="success" style={{ fontSize: 13, display: 'block' }}>

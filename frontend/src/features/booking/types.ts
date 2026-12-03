@@ -23,7 +23,7 @@ export interface TicketProduct {
   productCode: string;
   name: string;
   type: 'SINGLE_TRIP' | 'PASS_1D' | 'PASS_3D' | 'PASS_30D';
-  basePriceMinor: number;
+  basePriceMinor?: number;
   description?: string;
   subtitle?: string;
   features?: string[];

@@ -1,4 +1,5 @@
 import apiClient from '../../lib/axios';
+import { useSessionStore, type MetroRole } from '../../app/session-store';
 import type {
   AuthUser,
   BookingResponse,
@@ -76,8 +77,7 @@ export async function registerAccount(
 
 export async function loginWithPassword(
   email: string,
-  password: string,
-  remember: boolean = true
+  password: string
 ): Promise<AuthUser> {
   const { data } = await apiClient.post<{
     accessToken: string;
@@ -85,11 +85,16 @@ export async function loginWithPassword(
     expiresAt: string;
   }>('/api/v1/auth/login', { email, password });
 
-  const storage = remember ? localStorage : sessionStorage;
-  storage.setItem('accessToken', data.accessToken);
-  storage.setItem('refreshToken', data.refreshToken);
+  const { data: me } = await apiClient.get<AuthUser>('/api/v1/auth/me', {
+    headers: { Authorization: `Bearer ${data.accessToken}` },
+  });
 
-  return getCurrentUser();
+  useSessionStore.getState().establishSession(
+    { accessToken: data.accessToken, refreshToken: data.refreshToken },
+    { ...me, roles: me.roles as MetroRole[] }
+  );
+
+  return me;
 }
 
 export async function getCurrentUser(): Promise<AuthUser> {
@@ -98,17 +103,13 @@ export async function getCurrentUser(): Promise<AuthUser> {
 }
 
 export async function logoutSession(): Promise<void> {
-  const refreshToken =
-    localStorage.getItem('refreshToken') ?? sessionStorage.getItem('refreshToken');
+  const refreshToken = useSessionStore.getState().refreshToken;
   try {
     if (refreshToken) {
       await apiClient.post('/api/v1/auth/logout', { refreshToken });
     }
   } finally {
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    sessionStorage.removeItem('accessToken');
-    sessionStorage.removeItem('refreshToken');
+    useSessionStore.getState().clearSession();
   }
 }
 
@@ -164,47 +165,40 @@ export async function fetchCatalogStations(
   }));
 }
 
-export async function fetchTicketProducts(): Promise<TicketProduct[]> {
-  const products: TicketProduct[] = [
-    {
-      id: import.meta.env.VITE_PRODUCT_ID_SINGLE ?? '70000000-0000-0000-0000-000000000018',
-      productCode: import.meta.env.VITE_PRODUCT_CODE_SINGLE ?? 'DEMO-SINGLE',
-      name: 'Vé lượt (Single Trip)',
-      subtitle: 'Linh hoạt theo hành trình',
-      type: 'SINGLE_TRIP',
-      basePriceMinor: 15000,
-      description: 'Sử dụng cho một lượt đi giữa 2 ga lựa chọn trong ngày',
-      features: ['Tra cứu giá theo hành trình', 'QR điện tử tiện lợi', 'Hiệu lực trong ngày'],
-    },
-  ];
+export async function fetchTicketProducts(
+  operatorCode: string | undefined = DEFAULT_OPERATOR_CODE
+): Promise<TicketProduct[]> {
+  const configuredCodes = [
+    import.meta.env.VITE_PRODUCT_CODE_SINGLE?.trim(),
+    import.meta.env.VITE_PRODUCT_CODE_DAY?.trim(),
+    import.meta.env.VITE_PRODUCT_CODE_MONTHLY?.trim(),
+  ].filter((code): code is string => Boolean(code));
 
-  if (import.meta.env.VITE_PRODUCT_ID_DAY && import.meta.env.VITE_PRODUCT_CODE_DAY) {
-    products.push({
-      id: import.meta.env.VITE_PRODUCT_ID_DAY,
-      productCode: import.meta.env.VITE_PRODUCT_CODE_DAY,
-      name: 'Vé ngày (Day Pass)',
-      subtitle: 'Tối ưu cho khách du lịch',
-      type: 'PASS_1D',
-      basePriceMinor: 40000,
-      description: 'Đi lại không giới hạn số lượt trong 24 giờ',
-      features: ['Theo chính sách sản phẩm', 'Hiệu lực theo ngày', 'QR điện tử tiện lợi'],
-    });
+  if (configuredCodes.length === 0) {
+    return [];
   }
 
-  if (import.meta.env.VITE_PRODUCT_ID_MONTHLY && import.meta.env.VITE_PRODUCT_CODE_MONTHLY) {
-    products.push({
-      id: import.meta.env.VITE_PRODUCT_ID_MONTHLY,
-      productCode: import.meta.env.VITE_PRODUCT_CODE_MONTHLY,
-      name: 'Vé tháng (30-Day Pass)',
-      subtitle: 'Tiết kiệm cho hành khách thường xuyên',
-      type: 'PASS_30D',
-      basePriceMinor: 300000,
-      description: 'Đi lại không giới hạn toàn tuyến trong 30 ngày',
-      features: ['Theo chính sách sản phẩm', 'Quản lý trên ứng dụng', 'Lịch sử giao dịch'],
-    });
-  }
+  const results = await Promise.all<TicketProduct | null>(
+    configuredCodes.map(async (productCode) => {
+      try {
+        const quote = await fetchFareQuote({ productCode, operatorCode });
+        if (!quote.product?.id) return null;
+        const productType = quote.product.productType as TicketProduct['type'];
+        const product: TicketProduct = {
+          id: quote.product.id,
+          productCode: quote.product.code,
+          name: quote.product.name,
+          type: productType,
+          basePriceMinor: quote.baseAmountMinor,
+        };
+        return product;
+      } catch {
+        return null;
+      }
+    })
+  );
 
-  return products;
+  return results.filter((item): item is TicketProduct => item !== null);
 }
 
 export async function fetchFareQuote(params: {

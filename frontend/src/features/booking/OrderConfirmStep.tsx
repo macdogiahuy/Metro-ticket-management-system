@@ -204,7 +204,9 @@ export function OrderConfirmStep({
           <Row justify="space-between">
             <Col><Text type="secondary">Giá gốc:</Text></Col>
             <Col>
-              <Text>{((order.subtotalMinor ?? order.totalMinor) + (order.discountMinor ?? 0)).toLocaleString('vi-VN')} VND</Text>
+              <Text>
+                {(order.subtotalMinor ?? order.totalMinor + (order.discountMinor ?? 0)).toLocaleString('vi-VN')} VND
+              </Text>
             </Col>
           </Row>
 
