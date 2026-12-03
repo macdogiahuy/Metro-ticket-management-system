@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Button, Card, Descriptions, Input, Select, Space, Table, Tabs } from 'antd';
 import { admin } from '../../../api/admin';
 import type { CalendarInput, ScheduleInput, StopTimeInput, Trip, TripInput, TripUpdate } from '../../../api/admin-types';
-import { QueryError, VersionActions, displayTime, effectiveFields, entityOptions, number, reasonField, select, statusTag, text, todayLocal, useAdminData, useAdminEditor, type Field } from './AdminCommon';
+import { QueryError, VersionActions, displayTime, effectiveFields, entityOptions, nowLocal, number, reasonField, select, statusTag, text, todayLocal, useAdminData, useAdminEditor, type Field } from './AdminCommon';
 import { AdminFleet } from './AdminFleet';
 
 export function AdminSchedulesWorkspace() {
@@ -26,14 +26,16 @@ export function AdminSchedulesWorkspace() {
     ], initial, admin.createCalendar);
   }
   function createSchedule() {
-    const initial: ScheduleInput = { code: '', lineId: '', serviceCalendarId: '', effectiveFrom: new Date().toISOString(), effectiveTo: null, reason: '' };
+    // Keep the offset explicit: the editor converts initial timestamps to UTC+7.
+    const initial: ScheduleInput = { code: '', lineId: '', serviceCalendarId: '', effectiveFrom: `${nowLocal()}+07:00`, effectiveTo: null, reason: '' };
     editor.open('Tạo phiên bản lịch chạy', [text('code', 'Mã phiên bản lịch', true, 60),
       { name: 'lineId', label: 'Tuyến', kind: 'select', required: true, options: entityOptions(lines.data) },
       { name: 'serviceCalendarId', label: 'Lịch dịch vụ', kind: 'select', required: true, options: entityOptions(calendars.data) }, ...effectiveFields, reasonField,
     ], initial, admin.createSchedule);
   }
   function createTrip() {
-    const initial: Omit<TripInput, 'stopTimes'> & { stopTimes: StopTimeInput[] } = { tripCode: '', lineId: '', scheduleVersionId: '', serviceDate: todayLocal(), direction: 0, plannedStartAt: new Date().toISOString(), plannedEndAt: new Date(Date.now() + 3600000).toISOString(), trainsetId: null, loadProfileId: null, stopTimes: [], reason: '' };
+    const now = Date.now();
+    const initial: Omit<TripInput, 'stopTimes'> & { stopTimes: StopTimeInput[] } = { tripCode: '', lineId: '', scheduleVersionId: '', serviceDate: todayLocal(now), direction: 0, plannedStartAt: `${nowLocal(now)}+07:00`, plannedEndAt: `${nowLocal(now + 3600000)}+07:00`, trainsetId: null, loadProfileId: null, stopTimes: [], reason: '' };
     const fields: Field[] = [text('tripCode', 'Mã chuyến', true, 60),
       { name: 'lineId', label: 'Tuyến', kind: 'select', required: true, options: entityOptions(lines.data) },
       { name: 'scheduleVersionId', label: 'Phiên bản lịch', kind: 'select', required: true, options: (schedules.data ?? []).map(s => ({ value: s.id, label: `${s.code} · v${s.version} · ${s.status} · ${lines.data?.find(l => l.id === s.lineId)?.code ?? s.lineId}` })) },

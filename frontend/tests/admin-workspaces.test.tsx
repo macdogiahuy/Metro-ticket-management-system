@@ -13,6 +13,7 @@ import { AdminCatalogWorkspace } from '../src/features/dashboard/admin/AdminCata
 import { AdminSchedulesWorkspace } from '../src/features/dashboard/admin/AdminSchedules';
 import { AdminNoticesWorkspace } from '../src/features/dashboard/admin/AdminNotices';
 import { AdminOperationsWorkspace } from '../src/features/dashboard/admin/AdminOperations';
+import { AdminReportsWorkspace } from '../src/features/dashboard/AdminWorkspaces';
 import { AccessGate } from '../src/app/AccessGate';
 
 // These tests exercise the actual API client and DTO serialization at the HTTP
@@ -67,13 +68,13 @@ beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
   useSessionStore.setState({ accessToken: 'test-token', refreshToken: 'test-refresh', user: { userId: 'admin-1', fullName: 'Admin', email: 'admin@example.test', roles: ['Passenger', 'Admin'], profileStatus: 'ACTIVE' } });
 });
-afterEach(async () => { await act(async () => { client.clear(); useSessionStore.getState().clearSession(); }); apiClient.defaults.adapter = originalAdapter; });
+afterEach(async () => { await act(async () => { client.clear(); useSessionStore.getState().clearSession(); }); apiClient.defaults.adapter = originalAdapter; vi.useRealTimers(); });
 function mount(component: ReactNode) {
   return render(<ConfigProvider theme={{ token: { motion: false } }}><QueryClientProvider client={client}><MemoryRouter>{component}</MemoryRouter></QueryClientProvider></ConfigProvider>);
 }
 function fill(label: string, value: string) { fireEvent.change(screen.getByLabelText(label), { target: { value } }); }
 async function choose(label: string, option: string) {
-  fireEvent.mouseDown(screen.getByLabelText(label));
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: label, exact: true }));
   const matches = await screen.findAllByText(option, { exact: true });
   fireEvent.click(matches.at(-1)!);
 }
@@ -82,6 +83,23 @@ function save() { fireEvent.click(button('Xác nhận lưu')); }
 const writes = () => requests.filter(r => r.method !== 'get');
 
 describe('FE-07 administration', () => {
+  it.each([
+    ['2026-12-31T17:30:00Z', '2027-01-01', '2026-12-25'],
+    ['2027-01-01T00:30:00Z', '2027-01-01', '2026-12-25'],
+  ])('uses Vietnam dates for report requests at %s', async (now, today, weekAgo) => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(now));
+    data['api/v1/reports/revenue'] = { totals: {}, rows: [] };
+    data['api/v1/reports/tickets'] = { totals: {} };
+    const view = mount(<AdminReportsWorkspace />);
+    const dates = view.container.querySelectorAll('input[type="date"]');
+    expect(dates[0]).toHaveValue(weekAgo); expect(dates[1]).toHaveValue(today);
+    await waitFor(() => {
+      for (const path of ['api/v1/reports/revenue', 'api/v1/reports/tickets']) {
+        expect(requests.find(r => r.path === path)).toMatchObject({ params: { from: weekAgo, to: today } });
+      }
+    });
+  });
+
   it('searches and paginates accounts using backend search, and requires an explicit reason for roles', async () => {
     mount(<AdminAccountsWorkspace />);
     await screen.findByText('Hành khách A');
@@ -211,14 +229,31 @@ describe('FE-07 administration', () => {
     expect(await screen.findByText('SCHEDULE-1 · v1')).toBeInTheDocument();
   });
 
-  it('creates a trip using the chosen schedule and requests generated stop times', async () => {
+  it('displays a Vietnam schedule default and submits the same instant in UTC', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-31T17:30:00Z'));
+    mount(<AdminSchedulesWorkspace />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Phiên bản lịch' }));
+    await screen.findByText('SCHEDULE-1 · v1');
+    fireEvent.click(button('Tạo phiên bản lịch'));
+    expect(screen.getByLabelText('Hiệu lực từ (UTC+7)')).toHaveValue('2027-01-01T00:30');
+    fill('Mã phiên bản lịch', 'SCHEDULE-2'); await choose('Tuyến', 'L1 — Tuyến số 1'); await choose('Lịch dịch vụ', 'DAILY — Hằng ngày');
+    fill('Lý do thay đổi', 'Thêm lịch'); save();
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toMatchObject({ path: 'schedules', body: { effectiveFrom: '2026-12-31T17:30:00.000Z' } });
+  });
+
+  it('creates a trip using Vietnam defaults and the chosen schedule, requesting generated stop times', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-31T17:30:00Z'));
     mount(<AdminSchedulesWorkspace />);
     fireEvent.click(screen.getByRole('tab', { name: 'Chuyến tàu' }));
     await screen.findByText('TRIP-1'); fireEvent.click(button('Tạo chuyến tàu'));
+    expect(screen.getByLabelText('Ngày phục vụ (UTC+7)')).toHaveValue('2027-01-01');
+    expect(screen.getByLabelText('Khởi hành dự kiến (UTC+7)')).toHaveValue('2027-01-01T00:30');
+    expect(screen.getByLabelText('Kết thúc dự kiến (UTC+7)')).toHaveValue('2027-01-01T01:30');
     fill('Mã chuyến', 'TRIP-2'); await choose('Tuyến', 'L1 — Tuyến số 1'); await choose('Phiên bản lịch', 'SCHEDULE-1 · v1 · DRAFT · L1');
-    fill('Ngày phục vụ (UTC+7)', '2027-01-01'); fill('Khởi hành dự kiến (UTC+7)', '2027-01-01T07:00'); fill('Kết thúc dự kiến (UTC+7)', '2027-01-01T08:00'); fill('Lý do thay đổi', 'Thêm chuyến'); save();
+    fill('Lý do thay đổi', 'Thêm chuyến'); save();
     await waitFor(() => expect(writes()).toHaveLength(1));
-    expect(writes()[0]).toMatchObject({ path: 'trips', body: { tripCode: 'TRIP-2', scheduleVersionId: 'schedule-1', lineId: 'line-1', direction: 0, plannedStartAt: '2027-01-01T00:00:00.000Z', stopTimes: null, trainsetId: null } });
+    expect(writes()[0]).toMatchObject({ path: 'trips', body: { tripCode: 'TRIP-2', scheduleVersionId: 'schedule-1', lineId: 'line-1', direction: 0, serviceDate: '2027-01-01', plannedStartAt: '2026-12-31T17:30:00.000Z', plannedEndAt: '2026-12-31T18:30:00.000Z', stopTimes: null, trainsetId: null } });
   });
 
   it('serializes manually entered stop times with UTC timestamps and generated sequence numbers', async () => {

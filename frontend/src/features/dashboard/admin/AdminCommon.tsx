@@ -19,8 +19,8 @@ export const effectiveFields: Field[] = [
   { name: 'effectiveFrom', label: 'Hiệu lực từ (UTC+7)', kind: 'datetime', required: true },
   { name: 'effectiveTo', label: 'Hiệu lực đến (UTC+7, không bao gồm mốc này)', kind: 'datetime' },
 ];
-export const nowLocal = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 16);
-export const todayLocal = () => nowLocal().slice(0, 10);
+export const nowLocal = (timestamp = Date.now()) => new Date(timestamp + 7 * 3600000).toISOString().slice(0, 16);
+export const todayLocal = (timestamp = Date.now()) => nowLocal(timestamp).slice(0, 10);
 export const localTime = (value?: string | null) => value ? new Date(new Date(value).getTime() + 7 * 3600000).toISOString().slice(0, 23) : '';
 export const displayTime = (value?: string | null) => value ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—';
 export const statusTag = (value: string) => <Tag color={['ACTIVE', 'PUBLISHED', 'APPROVED', 'AVAILABLE'].includes(value) ? 'green' : ['CANCELLED', 'LOCKED', 'FULL', 'CLOSED'].includes(value) ? 'red' : 'default'}>{value}</Tag>;

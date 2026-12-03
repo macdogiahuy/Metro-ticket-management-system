@@ -7,15 +7,14 @@ import { ResourceState } from '../../shared/ui/ResourceState';
 import { createIdempotencyKey } from '../../lib/axios';
 import { AdminSchedulesWorkspace } from './admin/AdminSchedules';
 import { AdminOperationsWorkspace as AdminLiveOperationsWorkspace } from './admin/AdminOperations';
+import { todayLocal } from './admin/AdminCommon';
 
 const formatVnd = (n?: number | null) => typeof n === 'number' ? `${n.toLocaleString('vi-VN')} ₫` : '—';
 
 /** /admin/reports — Revenue & Ticket Reports + Audit-Purpose CSV Export. */
 export function AdminReportsWorkspace() {
-  const today = new Date().toISOString().slice(0, 10);
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
-  const [from, setFrom] = useState(weekAgo);
-  const [to, setTo] = useState(today);
+  const [from, setFrom] = useState(() => todayLocal(Date.now() - 7 * 86400000));
+  const [to, setTo] = useState(() => todayLocal());
   const [exportOpen, setExportOpen] = useState(false);
   const [exportPurpose, setExportPurpose] = useState('');
 
@@ -196,7 +195,7 @@ export function AdminEscalationsWorkspace() {
             </Space.Compact>
             {refundData && (
               <>
-                <Alert type="info" showIcon message={`${refundData.requestCode || refundData.id} · ${refundData.status}`}
+                <Alert type="info" showIcon title={`${refundData.requestCode || refundData.id} · ${refundData.status}`}
                   description={`Yêu cầu hoàn: ${formatVnd(refundData.requestedAmountMinor)} · Lý do: ${refundData.reasonType}`} />
                 <Input type="number" value={refundAmt} onChange={(e) => setRefundAmt(e.target.value)} placeholder="Số tiền duyệt (VND)" />
                 <Input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Lý do duyệt (decisionReason *)" />
