@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo } from 'react';
-import { ConfigProvider } from 'antd';
+import { App as AntApp, ConfigProvider } from 'antd';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AccessGate, UnauthorizedPage } from './AccessGate';
+import { AppMessageBridge } from '../lib/antd-feedback';
 import type { MetroRole } from './session-store';
 
 const AppShell = lazy(() => import('../layouts/AppShell').then(({ AppShell }) => ({ default: AppShell })));
@@ -65,7 +66,7 @@ export default function App() {
     } };
   }, []);
 
-  return <ConfigProvider theme={theme}><Suspense fallback={<div className="route-loading" role="status">Đang tải Vietnam Metro…</div>}><Routes>
+  return <ConfigProvider theme={theme}><AntApp><AppMessageBridge /><Suspense fallback={<div className="route-loading" role="status">Đang tải Vietnam Metro…</div>}><Routes>
     <Route element={<FigmaPublicShell />}>
       <Route index element={<FigmaHomePage />} />
       <Route path="network" element={<FigmaMapPage />} />
@@ -116,5 +117,5 @@ export default function App() {
       <Route path="*" element={<WorkspaceRoute />} />
     </Route>)}
     <Route path="unauthorized" element={<UnauthorizedPage />} /><Route path="*" element={<NotFoundPage />} />
-  </Routes></Suspense></ConfigProvider>;
+  </Routes></Suspense></AntApp></ConfigProvider>;
 }
