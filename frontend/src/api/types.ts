@@ -23,6 +23,13 @@ export type MetroMapLine = { id: string; code: string; name: string; color?: str
   stops: Array<{ stationId: string; stationCode: string; stationName: string; direction: number; sequenceNo: number; isInterchange: boolean }>;
   hasGeometry: boolean };
 export type MetroMapGeometry = { lineId: string; direction: number; type: 'LineString'; coordinates: number[][]; source: string; updatedAt: string };
+export type UpsertLineGeometryRequest = {
+  direction: 0 | 1;
+  geometry: { type: 'LineString'; coordinates: number[][] };
+  source: 'VERIFIED_IMPORT' | 'MANUAL_VALIDATED';
+  notes?: string | null;
+  reason: string;
+};
 export type MetroMapResponse = { operatorCode: string; dataAsOf: string; stations: MetroMapStation[]; lines: MetroMapLine[];
   geometries: MetroMapGeometry[]; stationsWithoutCoordinates: number };
 export type MetroStationSearchResponse = { query: string; total: number; items: MetroMapStation[] };

@@ -1,0 +1,19 @@
+.admin-page { min-width: 0; }
+.admin-page > h1 { margin-bottom: 24px; }
+.admin-page .ant-alert { margin-block: 12px; }
+.admin-page .admin-toolbar { margin-bottom: 20px; }
+.admin-page .admin-search { max-width: 380px; margin-bottom: 20px; }
+.admin-page .ant-table-cell { vertical-align: top; }
+.admin-page .ant-space-item { max-width: 100%; }
+.admin-page .ant-space-item > .ant-input,
+.admin-page .ant-space-item > .ant-select,
+.admin-page .ant-space-item > .ant-input-group-wrapper { max-width: 100%; }
+.admin-form-list { padding: 16px; margin-block: 12px 24px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; }
+.admin-form-row { margin-block: 16px; padding: 16px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
+.admin-notice-preview { padding-block: 16px; overflow-wrap: anywhere; }
+.admin-notice-preview h2 { font-size: 22px; margin-block: 18px 12px; }
+@media (max-width: 640px) {
+  .admin-page .ant-card-body { padding: 14px; }
+  .admin-page .ant-space { max-width: 100%; }
+  .admin-form-list, .admin-form-row { padding: 10px; }
+}
