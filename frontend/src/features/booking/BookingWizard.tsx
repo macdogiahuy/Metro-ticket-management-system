@@ -55,6 +55,20 @@ function extractApiError(err: unknown, fallback: string): { status?: number; cod
       message: 'Phiên đăng nhập chưa có hoặc đã hết hạn. Vui lòng đăng nhập để tiếp tục đặt vé.',
     };
   }
+  if (code === 'BOOKING_RETRY_REQUIRES_RECONCILIATION') {
+    return {
+      status,
+      code,
+      message: detail ?? 'Giao dịch trước đó đang chờ hệ thống đối soát xong trước khi có thể thử lại.',
+    };
+  }
+  if (code === 'BOOKING_PAYMENT_UNRESOLVED') {
+    return {
+      status,
+      code,
+      message: detail ?? 'Đơn hàng đang có giao dịch chưa đối soát xong nên chưa thể hủy.',
+    };
+  }
   return { status, code, message: detail ?? fallback };
 }
 

@@ -53,13 +53,7 @@ export function BookingResultStep({
 }: Props) {
   const { token } = theme.useToken();
   const attemptCount = payment?.attemptNumber ?? 1;
-  const isReconciledNoCharge = Boolean(
-    payment?.verifiedAt &&
-      payment?.reconciliationStatus === 'MATCHED' &&
-      (payment.status === 'FAILED' || payment.status === 'EXPIRED' || payment.status === 'CANCELLED')
-  );
-  const canRetry = !success && attemptCount < 3 && isReconciledNoCharge;
-  const canCancel = !success && (!payment || isReconciledNoCharge);
+  const canRetry = !success && attemptCount < 3;
 
   if (success) {
     const isQrReady = Boolean(qrImageUrl && issuedTicket?.qrAvailable);
@@ -289,21 +283,11 @@ export function BookingResultStep({
         <Divider />
 
         <div style={{ textAlign: 'center' }}>
-          {!isReconciledNoCharge && payment ? (
-            <Alert
-              type="info"
-              showIcon
-              style={{ marginBottom: token.marginMD, textAlign: 'left' }}
-              title="Giao dịch đang được hệ thống đối soát"
-              description="Hệ thống đang xác minh trạng thái thanh toán cuối cùng với cổng thanh toán. Trong thời gian chờ đối soát, thao tác thử lại hoặc hủy đơn tạm thời chưa khả dụng."
-            />
-          ) : (
-            <Paragraph type="secondary" style={{ marginBottom: token.marginMD }}>
-              {canRetry
-                ? 'Tài khoản của bạn chưa bị trừ tiền. Bạn có thể nhấn nút "Thử lại thanh toán" bên dưới để tiếp tục thanh toán cho đơn hàng này mà không cần đặt lại từ đầu.'
-                : 'Đã đạt giới hạn 3 lần thử thanh toán cho đơn hàng này. Vui lòng hủy đơn hoặc tạo đơn hàng mới.'}
-            </Paragraph>
-          )}
+          <Paragraph type="secondary" style={{ marginBottom: token.marginMD }}>
+            {canRetry
+              ? 'Tài khoản của bạn chưa bị trừ tiền. Bạn có thể nhấn nút "Thử lại thanh toán" bên dưới để tiếp tục thanh toán cho đơn hàng này mà không cần đặt lại từ đầu.'
+              : 'Đã đạt giới hạn 3 lần thử thanh toán cho đơn hàng này. Vui lòng hủy đơn hoặc tạo đơn hàng mới.'}
+          </Paragraph>
 
           <Space size="middle" wrap>
             {canRetry && (
@@ -325,11 +309,9 @@ export function BookingResultStep({
               </Button>
             )}
 
-            {canCancel && (
-              <Button danger shape="round" size="large" onClick={onCancelOrder}>
-                Hủy đơn hàng
-              </Button>
-            )}
+            <Button danger shape="round" size="large" onClick={onCancelOrder}>
+              Hủy đơn hàng
+            </Button>
 
             <Button shape="round" size="large" onClick={onReset}>
               Đặt vé mới

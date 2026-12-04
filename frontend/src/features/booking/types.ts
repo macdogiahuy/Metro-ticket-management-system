@@ -116,8 +116,6 @@ export interface PaymentResponse {
   checkoutUrl?: string;
   attemptNumber?: number;
   waitExpiresAt?: string;
-  verifiedAt?: string;
-  reconciliationStatus?: string;
 }
 
 export interface RetryPaymentResult {

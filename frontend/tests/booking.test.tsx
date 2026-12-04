@@ -292,40 +292,17 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
       expect(screen.getByText('Mua thêm vé khác')).toBeInTheDocument();
     });
 
-    it('shows reconciliation notice and hides retry/cancel when payment is not reconciled', () => {
+    it('renders failure result with Retry and Cancel buttons when attempt < 3', () => {
+      const onRetry = vi.fn();
+      const onCancelOrder = vi.fn();
       render(
         <BookingResultStep
           success={false}
           order={mockOrder}
           payment={mockPayment}
           retryLoading={false}
-          onRetry={vi.fn()}
-          onCancelOrder={vi.fn()}
-          onReset={vi.fn()}
-        />
-      );
-
-      expect(screen.getByText('Thanh toán chưa hoàn tất')).toBeInTheDocument();
-      expect(screen.getByText('Giao dịch đang được hệ thống đối soát')).toBeInTheDocument();
-      expect(screen.queryByText(/Thử lại thanh toán/)).not.toBeInTheDocument();
-      expect(screen.queryByText('Hủy đơn hàng')).not.toBeInTheDocument();
-      expect(screen.getByText('Đặt vé mới')).toBeInTheDocument();
-    });
-
-    it('renders failure result with Retry button when reconciled and attempt < 3', () => {
-      const onRetry = vi.fn();
-      render(
-        <BookingResultStep
-          success={false}
-          order={mockOrder}
-          payment={{
-            ...mockPayment,
-            verifiedAt: new Date().toISOString(),
-            reconciliationStatus: 'MATCHED',
-          }}
-          retryLoading={false}
           onRetry={onRetry}
-          onCancelOrder={vi.fn()}
+          onCancelOrder={onCancelOrder}
           onReset={vi.fn()}
         />
       );
@@ -337,6 +314,10 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
 
       fireEvent.click(retryBtn);
       expect(onRetry).toHaveBeenCalledTimes(1);
+
+      const cancelBtn = screen.getByText('Hủy đơn hàng');
+      fireEvent.click(cancelBtn);
+      expect(onCancelOrder).toHaveBeenCalledTimes(1);
     });
 
     it('hides retry button when maximum 3 attempts are reached', () => {
@@ -347,8 +328,6 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
           payment={{
             ...mockPayment,
             attemptNumber: 3,
-            verifiedAt: new Date().toISOString(),
-            reconciliationStatus: 'MATCHED',
           }}
           retryLoading={false}
           onRetry={vi.fn()}
