@@ -2,7 +2,7 @@ import apiClient, { createIdempotencyKey, toApiProblem } from '../lib/axios';
 import type {
   FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapResponse,
   MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
-  StationCatalogResponse, TicketPage, TokenResult,
+  StationCatalogResponse, TicketDetail, TicketPage, TokenResult,
 } from './types';
 
 const operatorCode = import.meta.env.VITE_OPERATOR_CODE?.trim() || undefined;
@@ -47,8 +47,13 @@ export const metroApi = {
     unwrap<FareQuoteResponse>(apiClient.get('/api/v1/fares/quote', withOperator(input))),
   serviceStatus: (filters: { lineId?: string; stationId?: string } = {}) =>
     unwrap<ServiceStatusResponse>(apiClient.get('/api/v1/service-status', withOperator(filters))),
-  tickets: (page = 1) =>
-    unwrap<TicketPage>(apiClient.get('/api/v1/tickets', withOperator({ page, pageSize: 20 }))),
+  tickets: (page = 1, signal?: AbortSignal) =>
+    unwrap<TicketPage>(apiClient.get('/api/v1/tickets', { ...withOperator({ page, pageSize: 20 }), signal })),
+  ticketDetail: (id: string, signal?: AbortSignal) =>
+    unwrap<TicketDetail>(apiClient.get(`/api/v1/tickets/${id}`, { ...withOperator(), signal })),
+  // The FE-05 viewer owns and releases its private QR object URL.
+  ticketQrBlob: (id: string, signal?: AbortSignal) =>
+    unwrap<Blob>(apiClient.get(`/api/v1/tickets/${id}/qr`, { ...withOperator(), responseType: 'blob', signal })),
   ticketQr: async (id: string) => {
     const response = await apiClient.get(`/api/v1/tickets/${id}/qr`, { ...withOperator(), responseType: 'blob' });
     return URL.createObjectURL(response.data as Blob);
@@ -73,7 +78,7 @@ export const idempotent = {
 
 import type {
   AdminAccountItem, AdminProductItem, BookingResponse, EligibilityEvidenceItem,
-  GateEscalationItem, GateScanResult, GateTicketLookup, OrderHistoryItem, PagedResult,
+  GateEscalationItem, GateScanResult, GateTicketLookup, HistoryFilters, OrderHistoryItem, PagedResult, PaymentHistoryItem,
   PaymentResponse, ProfileResponse, RefundResponse, RevenueReportResponse,
   TicketChangeResponse, TicketReportResponse, TripSuggestionResponse,
 } from './types';
@@ -109,8 +114,8 @@ export const bookingApi = {
   },
   respondConsent: (orderId: string, orderVersion: number, consentId: string, decision: 'ACCEPT' | 'DECLINE' | 'WITHDRAW') =>
     unwrap<BookingResponse>(apiClient.post(`/api/v1/orders/${orderId}/consent`, { orderVersion, consentId, decision }, { ...withOperator(), ...idemHeaders('consent') })),
-  listOrders: (page = 1) =>
-    unwrap<PagedResult<OrderHistoryItem>>(apiClient.get('/api/v1/orders', withOperator({ page, pageSize: 20 }))),
+  listOrders: (page = 1, filters: HistoryFilters = {}, signal?: AbortSignal) =>
+    unwrap<TicketPage<OrderHistoryItem>>(apiClient.get('/api/v1/orders', { ...withOperator({ page, pageSize: 20, ...filters }), signal })),
 };
 
 export const paymentApi = {
@@ -125,8 +130,8 @@ export const paymentApi = {
     );
     return res.payment;
   },
-  listPayments: (page = 1) =>
-    unwrap<PagedResult<PaymentResponse>>(apiClient.get('/api/v1/payments', withOperator({ page, pageSize: 20 }))),
+  listPayments: (page = 1, filters: HistoryFilters = {}, signal?: AbortSignal) =>
+    unwrap<TicketPage<PaymentHistoryItem>>(apiClient.get('/api/v1/payments', { ...withOperator({ page, pageSize: 20, ...filters }), signal })),
   createRefund: (body: { paymentId: string; ticketId: string; reasonType: string; requestedAmountMinor: number; reason?: string }) =>
     unwrap<RefundResponse>(apiClient.post('/api/v1/refunds', body, { ...withOperator(), ...idemHeaders('refund') })),
   getRefund: (id: string) => unwrap<RefundResponse>(apiClient.get(`/api/v1/refunds/${id}`, withOperator())),

@@ -7,6 +7,8 @@ import { useSessionStore } from '../../app/session-store';
 import { formatUtc7, parseApiFieldErrors, validateEvidenceFiles, type FieldErrorMap } from '../auth/authProblem';
 import { ResourceState } from '../../shared/ui/ResourceState';
 
+export { HistoryWorkspace } from '../tickets/HistoryWorkspace';
+
 const formatVnd = (minor?: number | null) =>
   typeof minor === 'number' ? `${minor.toLocaleString('vi-VN')} ₫` : '—';
 
@@ -329,60 +331,6 @@ export function ConsentsWorkspace() {
                   <Button size="small" danger onClick={() => actMut.mutate({ orderId: r.id, orderVersion: r.orderVersion ?? 1, consentId: r.consentId!, decision: 'DECLINE' })}>Từ chối</Button>
                   <Button size="small" onClick={() => actMut.mutate({ orderId: r.id, orderVersion: r.orderVersion ?? 1, consentId: r.consentId!, decision: 'WITHDRAW' })}>Thu hồi</Button>
                 </Space>
-              ) : null,
-            },
-          ]} />
-        )}
-    </section>
-  );
-}
-
-/** /app/orders & /app/payments — Order & Payment history with MoMo Retry. */
-export function HistoryWorkspace({ mode }: { mode: 'orders' | 'payments' }) {
-  const ordersQ = useQuery({ queryKey: ['orders', 'history'], queryFn: () => bookingApi.listOrders(), enabled: mode === 'orders' });
-  const paymentsQ = useQuery({ queryKey: ['payments', 'history'], queryFn: () => paymentApi.listPayments(), enabled: mode === 'payments' });
-  const retryMut = useMutation({
-    mutationFn: (id: string) => paymentApi.retryPayment(id),
-    onSuccess: (res) => message.success(`Đã khởi tạo lần thanh toán ${res.attemptNumber ?? ''}/3`),
-    onError: (err: Error) => message.error(err.message),
-  });
-
-  if (mode === 'orders') {
-    return (
-      <section className="page-wrap workspace-page">
-        <div className="eyebrow">HÀNH KHÁCH · LỊCH SỬ</div>
-        <h1>Lịch sử đơn hàng</h1>
-        {ordersQ.isLoading ? <ResourceState status="loading" title="Đang tải đơn hàng..." /> :
-          ordersQ.isError ? <ResourceState status="error" title="Không tải được đơn hàng" description={(ordersQ.error as Error).message} /> :
-          (ordersQ.data?.items?.length ?? 0) === 0 ? <ResourceState status="empty" title="Chưa có đơn hàng nào" description="Các đơn đặt vé của bạn trong 30 ngày gần nhất sẽ hiển thị tại đây." /> : (
-            <Table rowKey="id" dataSource={ordersQ.data?.items} columns={[
-              { title: 'Mã đơn', render: (_, r) => r.orderCode || r.code || r.id },
-              { title: 'Loại vé', dataIndex: 'productType' },
-              { title: 'Số tiền', dataIndex: 'totalMinor', render: formatVnd },
-              { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag color={statusColor(v)}>{v}</Tag> },
-              { title: 'Ngày tạo', dataIndex: 'createdAt' },
-            ]} />
-          )}
-      </section>
-    );
-  }
-
-  return (
-    <section className="page-wrap workspace-page">
-      <div className="eyebrow">HÀNH KHÁCH · LỊCH SỬ</div>
-      <h1>Lịch sử thanh toán MoMo</h1>
-      {paymentsQ.isLoading ? <ResourceState status="loading" title="Đang tải giao dịch..." /> :
-        paymentsQ.isError ? <ResourceState status="error" title="Không tải được lịch sử thanh toán" description={(paymentsQ.error as Error).message} /> :
-        (paymentsQ.data?.items?.length ?? 0) === 0 ? <ResourceState status="empty" title="Chưa có giao dịch thanh toán" description="Giao dịch MoMo và trạng thái đối soát sẽ hiển thị tại đây." /> : (
-          <Table rowKey="id" dataSource={paymentsQ.data?.items} columns={[
-            { title: 'Mã GD', render: (_, r) => r.paymentCode || r.id },
-            { title: 'Số tiền', dataIndex: 'amountMinor', render: formatVnd },
-            { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag color={statusColor(v)}>{v}</Tag> },
-            { title: 'Đối soát', dataIndex: 'reconciliationStatus' },
-            {
-              title: 'Thao tác',
-              render: (_, r) => ['Failed', 'Expired'].includes(r.status) ? (
-                <Button size="small" loading={retryMut.isPending} onClick={() => retryMut.mutate(r.id)}>Thử lại (≤3 lần)</Button>
               ) : null,
             },
           ]} />
