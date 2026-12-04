@@ -19,7 +19,9 @@ export const apiClient = axios.create({
 
 apiClient.interceptors.request.use((config) => {
   const accessToken = useSessionStore.getState().accessToken;
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  if (accessToken && !config.headers.Authorization) {
+    config.headers.Authorization = `Bearer ${accessToken}`;
+  }
   return config;
 });
 
