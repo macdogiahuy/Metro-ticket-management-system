@@ -6,6 +6,7 @@ import type {
   MetroMapResponse, PaymentResponse, ServiceStatusResponse, StationCatalogItem,
 } from '../../api/types';
 import { useSessionStore, type MetroRole } from '../../app/session-store';
+import { parseApiFieldErrors, resolvePostLoginPath, type FieldErrorMap } from '../auth/authProblem';
 import { ApiState, Icon, Logo, PageHero, SectionHead, type IconName } from '../../components/common/MetroBrand';
 
 const routeColors = ['#A83232', '#496D61', '#D5AA69', '#6F4B76', '#C94F2E'];
@@ -1246,60 +1247,94 @@ export function FigmaSupportPage() {
   );
 }
 
-/** /login — Exact Figma Make LoginPage wired to in-memory SessionStore & role routing. */
+type AuthMode = 'login' | 'register' | 'verify';
+type AuthField = 'email' | 'password' | 'fullName' | 'birthDate' | 'code';
+const AUTH_FIELDS: readonly AuthField[] = ['email', 'password', 'fullName', 'birthDate', 'code'];
+
+/** /login — UC01–UC04 Auth flow wired to BE-03 contract, in-memory session & per-field 400 errors. */
 export function FigmaLoginPage() {
   const navigate = useNavigate();
+  const returnTo = (useLocation().state as { returnTo?: string } | null)?.returnTo;
   const establishSession = useSessionStore((s) => s.establishSession);
-  const [register, setRegister] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [birthDate, setBirthDate] = useState('');
+  const [mode, setMode] = useState<AuthMode>('login');
+  const [form, setForm] = useState({ email: '', password: '', fullName: '', birthDate: '', code: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [errorCode, setErrorCode] = useState<string | undefined>();
+  const [fieldErrors, setFieldErrors] = useState<FieldErrorMap<AuthField>>({});
   const [infoMsg, setInfoMsg] = useState('');
-  const [verificationCode, setVerificationCode] = useState('');
+  const [showRecovery, setShowRecovery] = useState(false);
+
+  const switchMode = (next: AuthMode) => {
+    setMode(next); setError(''); setErrorCode(undefined); setFieldErrors({}); setInfoMsg(''); setShowRecovery(false);
+  };
+  const setVal = (field: AuthField, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (fieldErrors[field]) setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
+  };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
-    setError('');
-    setInfoMsg('');
+    setError(''); setErrorCode(undefined); setInfoMsg('');
+    const errs: FieldErrorMap<AuthField> = {};
+    const trimmedEmail = form.email.trim();
+    if (!trimmedEmail) errs.email = 'Vui lòng nhập email.';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail) || trimmedEmail.length > 256) errs.email = 'Email không đúng định dạng.';
+    if (mode !== 'verify') {
+      if (!form.password) errs.password = 'Vui lòng nhập mật khẩu.';
+      else if (mode === 'register' && (form.password.length < 8 || form.password.length > 128)) errs.password = 'Mật khẩu phải từ 8 đến 128 ký tự.';
+    }
+    if (mode === 'register') {
+      if (!form.fullName.trim()) errs.fullName = 'Vui lòng nhập họ và tên.';
+      else if (form.fullName.trim().length > 200) errs.fullName = 'Họ và tên tối đa 200 ký tự.';
+      const today = new Date().toISOString().slice(0, 10);
+      if (!form.birthDate) errs.birthDate = 'Vui lòng chọn ngày sinh.';
+      else if (form.birthDate >= today) errs.birthDate = 'Ngày sinh phải trước ngày hôm nay.';
+    }
+    if (mode === 'verify' && !/^\d{6}$/.test(form.code.trim())) errs.code = 'Mã xác minh phải gồm đúng 6 chữ số.';
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs); setError('Vui lòng kiểm tra lại các trường được đánh dấu.'); return;
+    }
+    setFieldErrors({}); setBusy(true);
     try {
-      if (register) {
-        const res = await authApi.register({ email: email.trim(), password, fullName: fullName.trim(), birthDate });
+      if (mode === 'register') {
+        const res = await authApi.register({ email: trimmedEmail, password: form.password, fullName: form.fullName.trim(), birthDate: form.birthDate });
         setInfoMsg(res.devVerificationCode
           ? `Đăng ký thành công. Mã xác minh môi trường dev: ${res.devVerificationCode}`
           : 'Đăng ký thành công. Vui lòng nhập mã OTP 6 số đã gửi tới email của bạn.');
+        setMode('verify');
+      } else if (mode === 'verify') {
+        await authApi.verifyEmail({ email: trimmedEmail, code: form.code.trim() });
+        setForm((p) => ({ ...p, code: '' }));
+        setInfoMsg('Xác minh email thành công! Bạn có thể đăng nhập ngay.');
+        setMode('login');
       } else {
-        const tokens = await authApi.login({ email: email.trim(), password });
+        const tokens = await authApi.login({ email: trimmedEmail, password: form.password });
         const me = await authApi.me(tokens.accessToken);
         const roles = (me.roles ?? ['Passenger']) as MetroRole[];
         establishSession(tokens, { ...me, roles });
-        if (roles.includes('Admin')) navigate('/admin');
-        else if (roles.includes('StationStaff')) navigate('/staff');
-        else navigate('/app/tickets');
+        navigate(resolvePostLoginPath(roles, returnTo), { replace: true });
       }
     } catch (err) {
-      setError((err as Error).message);
+      const parsed = parseApiFieldErrors(err, AUTH_FIELDS);
+      setFieldErrors(parsed.fieldErrors); setError(parsed.summary); setErrorCode(parsed.code);
     } finally {
       setBusy(false);
     }
   };
 
-  const verify = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await authApi.verifyEmail({ email: email.trim(), code: verificationCode.trim() });
-      setInfoMsg('Xác minh email thành công! Bạn có thể đăng nhập ngay.');
-      setRegister(false);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
+  const renderField = (field: AuthField, label: string, icon: IconName, props: Record<string, unknown>, hint?: string) => (
+    <label key={field}>
+      {label}
+      <div className={`input-like${fieldErrors[field] ? ' fe-input-error' : ''}`}>
+        <Icon name={icon} />
+        <input {...props} value={form[field]} onChange={(e) => setVal(field, e.target.value)}
+          aria-invalid={Boolean(fieldErrors[field])} aria-describedby={fieldErrors[field] ? `auth-${field}-err` : undefined} />
+      </div>
+      {hint && <span className="fe-field-hint">{hint}</span>}
+      {fieldErrors[field] && <span id={`auth-${field}-err`} className="fe-field-error" role="alert">{fieldErrors[field]}</span>}
+    </label>
+  );
 
   return (
     <main className="auth-page">
@@ -1308,59 +1343,43 @@ export function FigmaLoginPage() {
           <Logo inverse />
           <span className="eyebrow light">VIETNAM METRO</span>
           <h1>Hành trình của bạn,<br />theo cách riêng.</h1>
-          <p>Quản lý vé QR trực tuyến, đăng ký hồ sơ ưu tiên và bắt đầu mọi hành trình thuận tiện hơn.</p>
+          <p>Quản lý vé QR trực tuyến, cập nhật hồ sơ hành khách và đăng ký xét duyệt thẻ ưu tiên.</p>
         </div>
       </div>
       <div className="auth-form-wrap">
-        <form className="auth-form" onSubmit={submit}>
-          <span className="eyebrow">{register ? 'TẠO TÀI KHOẢN' : 'CHÀO MỪNG TRỞ LẠI'}</span>
-          <h1>{register ? 'Bắt đầu hành trình' : 'Đăng nhập'}</h1>
-          <p>{register ? 'Đăng ký tài khoản hành khách bằng email và xác thực OTP 6 chữ số.' : 'Phiên đăng nhập được bảo vệ an toàn trong bộ nhớ ứng dụng.'}</p>
-
-          {register && (
-            <>
-              <label>
-                Họ và tên
-                <div className="input-like"><Icon name="user" /><input required value={fullName} onChange={(e) => setFullName(e.target.value)} placeholder="Nguyễn Văn An" /></div>
-              </label>
-              <label>
-                Ngày sinh
-                <div className="input-like"><Icon name="calendar" /><input required type="date" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} /></div>
-              </label>
-            </>
-          )}
-
-          <label>
-            Email
-            <div className="input-like"><Icon name="mail" /><input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="email@vidu.vn" /></div>
-          </label>
-          <label>
-            Mật khẩu
-            <div className="input-like"><Icon name="shield" /><input required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} type="password" placeholder="••••••••" /></div>
-          </label>
-
-          {error && <div className="inline-api-error">{error}</div>}
-          {infoMsg && <div className="auth-success">{infoMsg}</div>}
-
+        <form className="auth-form" onSubmit={submit} noValidate>
+          <span className="eyebrow">{mode === 'register' ? 'TẠO TÀI KHOẢN' : mode === 'verify' ? 'KÍCH HOẠT TÀI KHOẢN' : 'CHÀO MỪNG TRỞ LẠI'}</span>
+          <h1>{mode === 'register' ? 'Bắt đầu hành trình' : mode === 'verify' ? 'Xác minh email' : 'Đăng nhập'}</h1>
+          <div className="fe-auth-tabs" role="tablist" aria-label="Chế độ xác thực">
+            {([['login', 'Đăng nhập'], ['register', 'Đăng ký'], ['verify', 'Xác minh email']] as const).map(([key, label]) => (
+              <button key={key} type="button" role="tab" aria-selected={mode === key}
+                className={`fe-auth-tab${mode === key ? ' active' : ''}`} onClick={() => switchMode(key)}>{label}</button>
+            ))}
+          </div>
+          {mode === 'register' && <>
+            {renderField('fullName', 'Họ và tên', 'user', { placeholder: 'Nguyễn Văn An' })}
+            {renderField('birthDate', 'Ngày sinh', 'calendar', { type: 'date' })}
+          </>}
+          {renderField('email', 'Email', 'mail', { type: 'email', placeholder: 'email@vidu.vn', autoComplete: 'email' })}
+          {mode !== 'verify' && renderField('password', 'Mật khẩu', 'shield',
+            { type: 'password', placeholder: '••••••••', autoComplete: mode === 'register' ? 'new-password' : 'current-password' },
+            mode === 'register' ? 'Tối thiểu 8 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt.' : undefined)}
+          {mode === 'verify' && renderField('code', 'Mã xác minh 6 chữ số', 'shield', { inputMode: 'numeric', maxLength: 6, placeholder: '123456' })}
+          {error && <div className="fe-alert fe-alert-error" role="alert">
+            {error}
+            {errorCode === 'EMAIL_NOT_VERIFIED' && <div><button type="button" className="text-link" onClick={() => switchMode('verify')}>Nhập mã xác minh email ngay</button></div>}
+          </div>}
+          {infoMsg && <div className="fe-alert fe-alert-success" role="status">{infoMsg}</div>}
           <button type="submit" className="btn btn-primary full" disabled={busy}>
-            {busy ? 'Đang xử lý...' : register ? 'Tạo tài khoản' : 'Đăng nhập'} <Icon name="arrow" />
+            {busy ? 'Đang xử lý...' : mode === 'register' ? 'Tạo tài khoản' : mode === 'verify' ? 'Xác minh email' : 'Đăng nhập'} <Icon name="arrow" />
           </button>
-
-          {register && infoMsg && (
-            <div className="verify-row">
-              <input value={verificationCode} onChange={(e) => setVerificationCode(e.target.value)} placeholder="Mã OTP 6 số" />
-              <button type="button" className="btn btn-outline" onClick={() => void verify()} disabled={busy || !verificationCode.trim()}>
-                Xác minh
-              </button>
+          {mode === 'login' && (
+            <div className="remember">
+              <span>Phiên lưu trong bộ nhớ ứng dụng</span>
+              <button type="button" onClick={() => setShowRecovery((v) => !v)}>Quên mật khẩu?</button>
             </div>
           )}
-
-          <p className="auth-switch">
-            {register ? 'Đã có tài khoản?' : 'Chưa có tài khoản?'}{' '}
-            <button type="button" onClick={() => { setRegister(!register); setError(''); setInfoMsg(''); }}>
-              {register ? 'Đăng nhập' : 'Đăng ký ngay'}
-            </button>
-          </p>
+          {showRecovery && <div className="fe-alert fe-alert-info" role="status">Chức năng tự khôi phục mật khẩu (UC04) hiện chưa mở API trong phiên bản BE-03. Vui lòng liên hệ quầy hỗ trợ nhà ga hoặc hotline 1900 1296.</div>}
         </form>
       </div>
     </main>

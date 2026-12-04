@@ -28,7 +28,7 @@ export function AccessGate({ roles, children }: AccessGateProps) {
   }, [profileQuery.data, setUser, user]);
 
   if (!accessToken) {
-    return <Navigate to="/" replace state={{ returnTo: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ returnTo: `${location.pathname}${location.search}` }} />;
   }
 
   // Keep the shell hidden while FE-02 resolves the profile, but bound the spinner.
@@ -39,7 +39,7 @@ export function AccessGate({ roles, children }: AccessGateProps) {
     return <main className="system-state">
       <ResourceState status="error" title="Không thể tải hồ sơ phiên" description="Phiên đăng nhập hết hạn hoặc chưa sẵn sàng." />
       <Button className="button button-primary" onClick={() => void profileQuery.refetch()} loading={profileQuery.isFetching}>Thử lại</Button>
-      <Link className="button button-primary" to="/" onClick={clearSession}>Về trang chủ</Link>
+      <Link className="button button-primary" to="/login" onClick={clearSession}>Đăng nhập lại</Link>
     </main>;
   }
 

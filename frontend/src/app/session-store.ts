@@ -11,14 +11,22 @@ export type SessionUser = {
   profileStatus: string;
 };
 
+type SessionTokens = {
+  accessToken: string;
+  refreshToken: string;
+  expiresAt?: string | null;
+};
+
 type SessionState = {
   accessToken: string | null;
   refreshToken: string | null;
+  expiresAt: string | null;
   user: SessionUser | null;
   profileLoading: boolean;
   setUser: (user: SessionUser) => void;
   setProfileLoading: (loading: boolean) => void;
-  establishSession: (tokens: { accessToken: string; refreshToken: string }, user: SessionUser) => void;
+  establishSession: (tokens: SessionTokens, user: SessionUser) => void;
+  updateTokens: (tokens: SessionTokens) => void;
   clearSession: () => void;
 };
 
@@ -27,17 +35,20 @@ type SessionState = {
 export const useSessionStore = create<SessionState>((set) => ({
   accessToken: null,
   refreshToken: null,
+  expiresAt: null,
   user: null,
   profileLoading: false,
   setUser: (user) => set({ user, profileLoading: false }),
   setProfileLoading: (profileLoading) => set({ profileLoading }),
-  establishSession: ({ accessToken, refreshToken }, user) => {
+  establishSession: ({ accessToken, refreshToken, expiresAt = null }, user) => {
     const previousUserId = useSessionStore.getState().user?.userId;
     if (previousUserId && previousUserId !== user.userId) queryClient.clear();
-    set({ accessToken, refreshToken, user, profileLoading: false });
+    set({ accessToken, refreshToken, expiresAt, user, profileLoading: false });
   },
+  updateTokens: ({ accessToken, refreshToken, expiresAt = null }) =>
+    set({ accessToken, refreshToken, expiresAt }),
   clearSession: () => {
     queryClient.clear();
-    set({ accessToken: null, refreshToken: null, user: null, profileLoading: false });
+    set({ accessToken: null, refreshToken: null, expiresAt: null, user: null, profileLoading: false });
   },
 }));
