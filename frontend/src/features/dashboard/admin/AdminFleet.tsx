@@ -20,9 +20,11 @@ export function AdminFleet() {
   }
   function createProfile() {
     const initial: LoadProfileInput = { code: '', lineId: null, trainsetId: null, maxLoadKg: 18000, effectiveFrom: new Date().toISOString(), effectiveTo: null, reason: '' };
-    editor.open('Tạo hồ sơ tải', [text('code', 'Mã hồ sơ', true, 40), { name: 'lineId', label: 'Tuyến', kind: 'select', options: entityOptions(lines.data) },
+    editor.open('Tạo hồ sơ tải', [text('code', 'Mã hồ sơ', true, 40), { name: 'lineId', label: 'Tuyến', kind: 'select', options: entityOptions(lines.data), hint: 'Chọn ít nhất một tuyến hoặc đoàn tàu cho hồ sơ tải.' },
       { name: 'trainsetId', label: 'Đoàn tàu', kind: 'select', options: entityOptions(trainsets.data) }, number('maxLoadKg', 'Tải tối đa (kg)', 0.1, 99999999.9, 1), ...effectiveFields, reasonField,
-    ], initial, (v, key) => admin.createLoadProfile({ ...v, lineId: v.lineId || null, trainsetId: v.trainsetId || null }, key));
+    ], initial, (v, key) => admin.createLoadProfile({ ...v, lineId: v.lineId || null, trainsetId: v.trainsetId || null }, key), {
+      validate: v => { if (!v.lineId && !v.trainsetId) throw new Error('Vui lòng chọn ít nhất một tuyến hoặc đoàn tàu.'); },
+    });
   }
   return <Space orientation="vertical" size="large" style={{ width: '100%' }}>
     <QueryError query={lines} /><QueryError query={trainsets} /><QueryError query={profiles} />

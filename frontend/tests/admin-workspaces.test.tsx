@@ -6,6 +6,8 @@ import { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { ConfigProvider } from 'antd';
 import type { ReactNode } from 'react';
 import apiClient from '../src/lib/axios';
+import { adminApi } from '../src/api/endpoints';
+import type { UpsertLineGeometryRequest } from '../src/api/types';
 import { useSessionStore } from '../src/app/session-store';
 import { AdminAccountsWorkspace } from '../src/features/dashboard/admin/AdminAccounts';
 import { AdminNetworkWorkspace } from '../src/features/dashboard/admin/AdminNetwork';
@@ -13,6 +15,7 @@ import { AdminCatalogWorkspace } from '../src/features/dashboard/admin/AdminCata
 import { AdminSchedulesWorkspace } from '../src/features/dashboard/admin/AdminSchedules';
 import { AdminNoticesWorkspace } from '../src/features/dashboard/admin/AdminNotices';
 import { AdminOperationsWorkspace } from '../src/features/dashboard/admin/AdminOperations';
+import { AdminFleet } from '../src/features/dashboard/admin/AdminFleet';
 import { AdminReportsWorkspace } from '../src/features/dashboard/AdminWorkspaces';
 import { AccessGate } from '../src/app/AccessGate';
 
@@ -177,6 +180,76 @@ describe('FE-07 administration', () => {
     fill('Mã ga', 'S3'); fill('Tên ga', 'Ga mới'); fill('Vĩ độ', '21.015'); fill('Kinh độ', '105.8001'); fill('Lý do thay đổi', 'Mở rộng mạng lưới'); save();
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]).toMatchObject({ method: 'post', path: 'stations', body: { code: 'S3', name: 'Ga mới', latitude: 21.015, longitude: 105.8001, minTransferSeconds: 120, status: 'PLANNED' } });
+  });
+
+  it('requires a reason and a hex color before sending the backend color request', async () => {
+    mount(<AdminNetworkWorkspace />);
+    fireEvent.click((await screen.findByText('Màu bản đồ', { exact: true })).closest('button')!);
+    fill('Màu tuyến (#RRGGBB)', '#AABBCC'); save();
+    await screen.findByText('Vui lòng nhập lý do thay đổi.');
+    expect(writes()).toHaveLength(0);
+
+    fill('Lý do thay đổi', 'Điều chỉnh màu tuyến trên bản đồ');
+    fill('Màu tuyến (#RRGGBB)', 'red'); save();
+    await screen.findByText('Màu phải theo dạng #RRGGBB.');
+    expect(writes()).toHaveLength(0);
+
+    fill('Màu tuyến (#RRGGBB)', '#AABBCC'); save();
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toMatchObject({ method: 'put', path: 'metro/lines/line-1/color', body: { color: '#AABBCC', reason: 'Điều chỉnh màu tuyến trên bản đồ' } });
+    expect(writes()[0].key).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(requests.filter(r => r.path === 'api/v1/metro/map' && r.method === 'get').length).toBeGreaterThan(1);
+  });
+
+  it('reuses the color request idempotency key when retrying an uncertain write', async () => {
+    mount(<AdminNetworkWorkspace />);
+    fireEvent.click((await screen.findByText('Màu bản đồ', { exact: true })).closest('button')!);
+    fill('Màu tuyến (#RRGGBB)', '#112233'); fill('Lý do thay đổi', 'Cập nhật màu đã kiểm tra');
+    let attempts = 0;
+    failure = request => request.path.endsWith('/color') && request.method === 'put' && ++attempts === 1
+      ? { status: 503, code: 'TEMPORARY_FAILURE', detail: 'Thử lại' } : undefined;
+    save(); await screen.findByText(/TEMPORARY_FAILURE/); save();
+    await waitFor(() => expect(writes()).toHaveLength(2));
+    expect(writes()[0].key).toBeTruthy();
+    expect(writes()[1].key).toBe(writes()[0].key);
+    expect(writes()[1].body).toEqual(writes()[0].body);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('sends nested GeoJSON with source, notes, reason and an idempotency key', async () => {
+    const body: UpsertLineGeometryRequest = {
+      direction: 1, geometry: { type: 'LineString', coordinates: [[105.8, 21.01], [105.81, 21.02]] },
+      source: 'MANUAL_VALIDATED', notes: 'Đã đối chiếu hình học đường ray', reason: 'Cập nhật đường tuyến đã xác minh',
+    };
+    await adminApi.updateLineGeometry('line-1', body, 'geometry-update-1');
+    expect(writes()).toHaveLength(1);
+    expect(writes()[0]).toMatchObject({ method: 'put', path: 'metro/lines/line-1/geometry', key: 'geometry-update-1', body: {
+      direction: 1, geometry: { type: 'LineString', coordinates: [[105.8, 21.01], [105.81, 21.02]] },
+      source: 'MANUAL_VALIDATED', notes: 'Đã đối chiếu hình học đường ray', reason: 'Cập nhật đường tuyến đã xác minh',
+    } });
+    expect(writes()[0].body).not.toHaveProperty('coordinates');
+  });
+
+  it.each([
+    { name: 'line only', lineId: 'line-1', trainsetId: null },
+    { name: 'trainset only', lineId: null, trainsetId: 'trainset-1' },
+    { name: 'both line and trainset', lineId: 'line-1', trainsetId: 'trainset-1' },
+  ])('requires a load profile scope and accepts $name', async ({ lineId, trainsetId }) => {
+    mount(<AdminFleet />);
+    await screen.findByText('TRAIN-1');
+    fireEvent.click(button('Tạo hồ sơ tải'));
+    fill('Mã hồ sơ', 'LOAD-NEW'); fill('Lý do thay đổi', 'Cấu hình giới hạn tải');
+    if (lineId && !trainsetId) {
+      save(); await screen.findByText('Vui lòng chọn ít nhất một tuyến hoặc đoàn tàu.');
+      expect(writes()).toHaveLength(0);
+    }
+    if (lineId) await choose('Tuyến', 'L1 — Tuyến số 1');
+    if (trainsetId) await choose('Đoàn tàu', 'TRAIN-1');
+    save();
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0]).toMatchObject({ method: 'post', path: 'trip-load/profiles', body: { code: 'LOAD-NEW', lineId, trainsetId, maxLoadKg: 18000, reason: 'Cấu hình giới hạn tải' } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('serializes WEEK product duration and blocks incompatible expiry rules', async () => {

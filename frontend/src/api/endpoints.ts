@@ -1,8 +1,8 @@
 import apiClient, { createIdempotencyKey, toApiProblem } from '../lib/axios';
 import type {
-  FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapResponse,
+  FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapGeometry, MetroMapLine, MetroMapResponse,
   MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
-  StationCatalogResponse, TicketDetail, TicketPage, TokenResult,
+  StationCatalogResponse, TicketDetail, TicketPage, TokenResult, UpsertLineGeometryRequest,
 } from './types';
 
 const operatorCode = import.meta.env.VITE_OPERATOR_CODE?.trim() || undefined;
@@ -201,10 +201,10 @@ export const adminApi = {
     unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/eligibility/${id}/decision`, body)),
   holdEligibility: (id: string, evidenceHold: boolean, reason: string) =>
     unwrap<EligibilityEvidenceItem>(apiClient.put(`/api/v1/eligibility/${id}/hold`, { evidenceHold, reason })),
-  updateLineColor: (lineId: string, color: string) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color }, withOperator())),
-  updateLineGeometry: (lineId: string, body: { direction: number; coordinates: number[][]; source: string }) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, withOperator())),
+  updateLineColor: (lineId: string, color: string, reason: string, explicitKey?: string) =>
+    unwrap<MetroMapLine>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color, reason }, { ...withOperator(), ...idemHeaders('line-color', explicitKey) })),
+  updateLineGeometry: (lineId: string, body: UpsertLineGeometryRequest, explicitKey?: string) =>
+    unwrap<MetroMapGeometry>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, { ...withOperator(), ...idemHeaders('line-geometry', explicitKey) })),
   revenueReport: (from: string, to: string) =>
     unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to }))),
   ticketsReport: (from: string, to: string) =>
