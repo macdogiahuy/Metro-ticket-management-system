@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Alert, Button, Card, Descriptions, Divider, Input, Select, Space, Tag, message } from 'antd';
+import { Alert, Button, Card, Descriptions, Divider, Input, Select, Space, Tag } from 'antd';
+import { message } from '../../lib/antd-feedback';
 import { gateApi, metroApi, ticketChangeApi } from '../../api/endpoints';
 import { createIdempotencyKey } from '../../lib/axios';
 
@@ -77,7 +78,7 @@ export function GateScannerWorkspace() {
       <h1>Soát vé tại cổng (Gate Terminal)</h1>
       <div className="vm-two-col">
         <Card title="1. Cấu hình cổng &amp; Quét QR (POST /api/v1/gate/scans)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Select value={stationId || undefined} onChange={setStationId} placeholder="Chọn nhà ga *"
               options={stations.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))} />
             <div className="vm-two-col-tight">
@@ -109,7 +110,7 @@ export function GateScannerWorkspace() {
 
         <Card title="2. Quyết định cổng &amp; Xử lý ngoại lệ">
           {scanResult ? (
-            <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+            <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
               <Alert
                 type={scanResult.decision === 'Allow' ? 'success' : scanResult.decision === 'Pending' ? 'warning' : 'error'}
                 showIcon
@@ -137,7 +138,7 @@ export function GateScannerWorkspace() {
               )}
             </Space>
           ) : (
-            <Alert type="info" showIcon message="Sẵn sàng quét cổng" description="Chế độ xác thực trực tuyến (Online-only). Quét mã QR bên trái để nhận quyết định ALLOW / DENY / PENDING." />
+            <Alert type="info" showIcon title="Sẵn sàng quét cổng" description="Chế độ xác thực trực tuyến (Online-only). Quét mã QR bên trái để nhận quyết định ALLOW / DENY / PENDING." />
           )}
         </Card>
       </div>
@@ -184,7 +185,7 @@ export function StaffLookupWorkspace() {
       <h1>Tra cứu vé có kiểm toán &amp; Duyệt đổi vé sự cố</h1>
       <div className="vm-two-col">
         <Card title="1. Tra cứu vé (POST /api/v1/gate/lookup)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Select value={mode} onChange={setMode} options={[
               { value: 'ticketCode', label: 'Tra cứu theo Mã vé (ticketCode)' },
               { value: 'phone', label: 'Tra cứu theo SĐT 9–10 số (phone)' },
@@ -206,7 +207,7 @@ export function StaffLookupWorkspace() {
         </Card>
 
         <Card title="2. Duyệt yêu cầu đổi vé theo Request ID (Chỉ hỗ trợ Duyệt)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Space.Compact style={{ width: '100%' }}>
               <Input value={changeId} onChange={(e) => setChangeId(e.target.value)} placeholder="Nhập Ticket Change Request ID" />
               <Button loading={getChangeMut.isPending} onClick={() => getChangeMut.mutate()}>Tải</Button>
@@ -284,7 +285,7 @@ export function StaffQrSupportWorkspace() {
       <div className="eyebrow">NHÂN VIÊN NHÀ GA · HỖ TRỢ QR XÁC THỰC</div>
       <h1>Hiển thị / Cấp lại mã QR (DISPLAY / REPLACE)</h1>
       <Card style={{ maxWidth: 680 }}>
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           <Input value={ticketId} onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID *" />
           <div className="vm-two-col-tight">
             <Select value={action} onChange={setAction} options={[

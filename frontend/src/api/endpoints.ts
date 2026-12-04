@@ -196,7 +196,8 @@ export const gateApi = {
 
 export const adminApi = {
   accounts: (params: { keyword?: string; role?: string; status?: string; page?: number } = {}) =>
-    unwrap<PagedResult<AdminAccountItem>>(apiClient.get('/api/v1/admin/accounts', { params: { pageSize: 20, ...params } })),
+    // Backend expects `search` (AdministrationEndpoints.FindAccounts), not `keyword`.
+    unwrap<PagedResult<AdminAccountItem>>(apiClient.get('/api/v1/admin/accounts', { params: { pageSize: 20, page: params.page, search: params.keyword, role: params.role, status: params.status } })),
   updateRoles: (userId: string, roles: string[], reason: string) =>
     unwrap<void>(apiClient.put(`/api/v1/admin/accounts/${userId}/roles`, { roles, reason })),
   updateStatus: (userId: string, status: 'ACTIVE' | 'LOCKED', reason: string) =>
@@ -225,10 +226,10 @@ export const adminApi = {
     unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/load`, body, { ...withOperator(), ...idemHeaders('load') })),
   disruptions: () => unwrap<Array<{ id: string; code?: string; title?: string; status: string; severity?: string }>>(apiClient.get('/api/v1/admin/disruptions', withOperator())),
   notices: () => unwrap<Array<{ id: string; title: string; status: string; emergencyTemplate?: boolean }>>(apiClient.get('/api/v1/admin/notices', withOperator())),
-  updateLineColor: (lineId: string, color: string) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color }, withOperator())),
-  updateLineGeometry: (lineId: string, body: { direction: number; coordinates: number[][]; source: string }) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, withOperator())),
+  updateLineColor: (lineId: string, color: string, reason: string) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color, reason }, { ...withOperator(), ...idemHeaders('line-color') })),
+  updateLineGeometry: (lineId: string, body: { direction: number; geometry: { type: 'LineString'; coordinates: number[][] }; source: string; notes?: string | null; reason: string }) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, { ...withOperator(), ...idemHeaders('line-geometry') })),
   revenueReport: (from: string, to: string) =>
     unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to }))),
   ticketsReport: (from: string, to: string) =>

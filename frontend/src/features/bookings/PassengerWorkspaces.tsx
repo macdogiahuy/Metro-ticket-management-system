@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Descriptions, Divider, Input, Select, Space, Switch, Table, Tag, message } from 'antd';
+import { Alert, Button, Card, Descriptions, Divider, Input, Select, Space, Switch, Table, Tag } from 'antd';
+import { message } from '../../lib/antd-feedback';
 import { bookingApi, metroApi, paymentApi, profileApi, ticketChangeApi } from '../../api/endpoints';
 import { useSessionStore } from '../../app/session-store';
 import { formatUtc7, parseApiFieldErrors, validateEvidenceFiles, type FieldErrorMap } from '../auth/authProblem';
@@ -209,7 +210,7 @@ export function BookingsWorkspace() {
       <h1>Đơn hàng &amp; Đặt vé Metro</h1>
       <div className="vm-two-col">
         <Card title="1. Tạo đơn nháp (POST /api/v1/orders)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <label className="vm-field">
               <span>Mã sản phẩm vé (ticketProductId — UUID)</span>
               <Input value={ticketProductId} onChange={(e) => setTicketProductId(e.target.value)} placeholder="UUID sản phẩm vé lượt / ngày / tuần / tháng" />
@@ -248,7 +249,7 @@ export function BookingsWorkspace() {
             {purchaseForOther && (
               <Input value={beneficiaryEmail} onChange={(e) => setBeneficiaryEmail(e.target.value)} placeholder="Email người thụ hưởng" />
             )}
-            <Alert type="info" showIcon message="Gợi ý chuyến — không giữ chỗ" description="Vé Metro không đặt trước ghế ngồi và không đảm bảo chỗ trên một chuyến cố định." />
+            <Alert type="info" showIcon title="Gợi ý chuyến — không giữ chỗ" description="Vé Metro không đặt trước ghế ngồi và không đảm bảo chỗ trên một chuyến cố định." />
             <Button type="primary" loading={createMut.isPending} disabled={!ticketProductId.trim()} onClick={() => createMut.mutate()}>
               Tạo đơn nháp
             </Button>
@@ -259,7 +260,7 @@ export function BookingsWorkspace() {
           {!order ? (
             <ResourceState status="empty" title="Chưa có đơn đang xử lý" description="Tạo đơn nháp ở cột bên trái để xác nhận giá và thanh toán qua MoMo Sandbox." />
           ) : (
-            <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+            <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
               <Descriptions bordered size="small" column={1}>
                 <Descriptions.Item label="Mã đơn">{order.orderCode || order.id} (v{order.orderVersion ?? 1})</Descriptions.Item>
                 <Descriptions.Item label="Trạng thái"><Tag color={statusColor(order.status)}>{order.status}</Tag></Descriptions.Item>
@@ -268,7 +269,7 @@ export function BookingsWorkspace() {
                 {order.consentStatus && <Descriptions.Item label="Đồng ý mua hộ"><Tag color={statusColor(order.consentStatus)}>{order.consentStatus}</Tag></Descriptions.Item>}
               </Descriptions>
               {order.fallbackToOrdinary && (
-                <Alert type="warning" showIcon message="Áp dụng giá phổ thông" description="Hồ sơ ưu tiên chưa ở trạng thái VERIFIED nên hệ thống áp dụng mức giá phổ thông." />
+                <Alert type="warning" showIcon title="Áp dụng giá phổ thông" description="Hồ sơ ưu tiên chưa ở trạng thái VERIFIED nên hệ thống áp dụng mức giá phổ thông." />
               )}
               <Space wrap>
                 <Button type="primary" loading={confirmMut.isPending} onClick={() => confirmMut.mutate()}>Xác nhận giá</Button>
@@ -373,7 +374,7 @@ export function RefundsWorkspace() {
       <h1>Yêu cầu hoàn tiền</h1>
       <div className="vm-two-col">
         <Card title="Gửi yêu cầu hoàn tiền (POST /api/v1/refunds)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Input value={paymentId} onChange={(e) => setPaymentId(e.target.value)} placeholder="Payment ID (giao dịch SUCCEEDED / PARTIALLY_REFUNDED)" />
             <Input value={ticketId} onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID (tối đa 1 yêu cầu đang mở/vé)" />
             <Select value={reasonType} onChange={setReasonType} style={{ width: '100%' }} options={[
@@ -424,7 +425,7 @@ export function TicketChangesWorkspace() {
       <div className="eyebrow">HÀNH KHÁCH · ĐỔI VÉ SỰ CỐ</div>
       <h1>Yêu cầu đổi vé (Tối đa 1 lần / vé chưa sử dụng)</h1>
       <Card style={{ maxWidth: 640 }}>
-        <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           <Input value={ticketId} onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID (trạng thái ISSUED / ACTIVE, chưa quét cổng)" />
           <Input type="date" value={requestedServiceDate} onChange={(e) => setRequestedServiceDate(e.target.value)} />
           <Select value={reasonType} onChange={setReasonType} style={{ width: '100%' }} options={[
@@ -436,7 +437,7 @@ export function TicketChangesWorkspace() {
             Gửi yêu cầu đổi vé
           </Button>
           {result && (
-            <Alert type="success" showIcon message={`Mã yêu cầu: ${result.requestCode || result.id} · ${result.status}`}
+            <Alert type="success" showIcon title={`Mã yêu cầu: ${result.requestCode || result.id} · ${result.status}`}
               description={`Ngày đề xuất: ${result.requestedServiceDate}. Nhân viên nhà ga/Admin sẽ duyệt và cấp mã QR mới.`} />
           )}
         </Space>
