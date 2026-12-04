@@ -8,7 +8,14 @@ public sealed record LoginRequest(string Email, string Password);
 public sealed record TokenResult(string AccessToken, string RefreshToken, DateTime ExpiresAt);
 public sealed record RefreshRequest(string RefreshToken);
 public sealed record LogoutRequest(string RefreshToken);
-public sealed record MeResult(string UserId, string Email, string FullName, string[] Roles, string ProfileStatus);
+/// <summary>
+/// OperatorMember reports whether the account has an ACTIVE metro.operator_accounts membership.
+/// Identity roles alone do not authorize admin/staff work: every operator-scoped domain service
+/// resolves the actor through that table and fails with OPERATOR_FORBIDDEN without it. Exposing the
+/// flag lets the client explain the situation instead of rendering screens that all return 403.
+/// </summary>
+public sealed record MeResult(string UserId, string Email, string FullName, string[] Roles, string ProfileStatus,
+    bool OperatorMember = false);
 
 public interface IAuthService
 {

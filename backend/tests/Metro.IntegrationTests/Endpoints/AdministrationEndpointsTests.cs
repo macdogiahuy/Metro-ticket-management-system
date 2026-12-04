@@ -6,6 +6,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Metro.Domain.Entities.Identity;
+using Metro.Application.Abstractions.MultiTenancy;
 using Metro.Infrastructure.Persistence.Context;
 using Metro.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
@@ -120,6 +121,73 @@ public sealed class AdministrationEndpointsTests(MetroWebApplicationFactory fact
         Assert.Equal(2, (await AuditsAsync(admin.Id, "ACCOUNTS_SEARCHED")).Length);
         var roles = await client.GetFromJsonAsync<JsonElement>("/api/v1/admin/roles");
         Assert.Equal(new[] { "Passenger", "StationStaff", "Admin" }, roles.EnumerateArray().Select(x => x.GetProperty("code").GetString()));
+    }
+
+    [PostgreSqlFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task Role_change_syncs_operator_membership_so_the_granted_role_can_actually_work()
+    {
+        var admin = await CreateAccountAsync("Admin");
+        var target = await CreateAccountAsync("Passenger");
+        using var client = Client(admin);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.OperatorAccounts.IgnoreQueryFilters().AnyAsync(x => x.UserId == target.Id));
+        }
+
+        // Grant: an Identity role alone leaves every operator-scoped endpoint at 403 OPERATOR_FORBIDDEN,
+        // which is the "one account works, another does not" inconsistency this guards against.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/v1/admin/accounts/{target.Id}/roles",
+            new { roles = new[] { "StationStaff" }, reason = "Grant inspector duties" })).StatusCode);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var membership = await db.OperatorAccounts.IgnoreQueryFilters().SingleAsync(x => x.UserId == target.Id);
+            Assert.Equal("STAFF", membership.AccountType);
+            Assert.Equal("ACTIVE", membership.Status);
+            Assert.True(membership.MfaRequired);
+        }
+
+        // The promoted account can now reach operator-scoped staff data instead of being refused.
+        var current = await LoginAsync(factory, target.Email, target.Password);
+        using var staff = Client(target with { AccessToken = current.AccessToken });
+        var probe = await staff.GetAsync($"/api/v1/gate/scans/{Guid.NewGuid()}?operatorCode=BE12-TEST-OP");
+        Assert.False(probe.StatusCode is HttpStatusCode.Forbidden, "staff must pass operator resolution, not be refused");
+
+        // Downgrade: the membership must not linger, otherwise the revoked role keeps operator access.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/v1/admin/accounts/{target.Id}/roles",
+            new { roles = new[] { "Passenger" }, reason = "Remove inspector duties" })).StatusCode);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var membership = await db.OperatorAccounts.IgnoreQueryFilters().SingleAsync(x => x.UserId == target.Id);
+            Assert.Equal("PASSENGER", membership.AccountType);
+            Assert.False(membership.MfaRequired);
+        }
+    }
+
+    [PostgreSqlFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task Locking_an_account_also_locks_its_operator_membership()
+    {
+        var admin = await CreateAccountAsync("Admin");
+        var target = await CreateAccountAsync("StationStaff");
+        using var client = Client(admin);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal("ACTIVE", (await db.OperatorAccounts.IgnoreQueryFilters().SingleAsync(x => x.UserId == target.Id)).Status);
+        }
+
+        Assert.Equal(HttpStatusCode.NoContent, (await StatusAsync(client, target.Id, "LOCKED")).StatusCode);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            // A LOCKED profile with an ACTIVE membership would still satisfy operator resolution.
+            Assert.Equal("LOCKED", (await db.OperatorAccounts.IgnoreQueryFilters().SingleAsync(x => x.UserId == target.Id)).Status);
+        }
     }
 
     [PostgreSqlFact]
@@ -472,10 +540,35 @@ public sealed class AdministrationEndpointsTests(MetroWebApplicationFactory fact
             }
             id = user.Id;
             db.UserProfiles.Add(new UserProfile { UserId = id, FullName = "Administration Passenger", NormalizedFullName = "ADMINISTRATION PASSENGER", BirthDate = new DateOnly(2000, 1, 1), Status = verified ? "ACTIVE" : "PENDING" });
+            // Staff/admin roles only authorize operator-scoped work together with an ACTIVE
+            // metro.operator_accounts membership; seed it exactly like production does.
+            if (role is "Admin" or "StationStaff")
+            {
+                var operatorId = await EnsureTestOperatorAsync(db);
+                // operator_accounts is IOperatorScoped, so the ambient operator must match the row.
+                scope.ServiceProvider.GetRequiredService<IOperatorContext>().CurrentOperatorId = operatorId;
+                db.OperatorAccounts.Add(new OperatorAccount
+                {
+                    OperatorId = operatorId, UserId = id,
+                    AccountType = role == "Admin" ? "ADMIN" : "STAFF", Status = "ACTIVE", MfaRequired = true,
+                });
+            }
             await db.SaveChangesAsync();
         }
         var tokens = verified ? await LoginAsync(factory, email, password) : new Tokens("", "");
         return new Account(id, email, password, tokens.AccessToken, tokens.RefreshToken);
+    }
+
+    /// <summary>One shared operator per test run: the account-administration tests never need tenancy separation.</summary>
+    private static async Task<Guid> EnsureTestOperatorAsync(ApplicationDbContext db)
+    {
+        var existing = await db.Operators.IgnoreQueryFilters().AsNoTracking()
+            .Where(x => x.Code == "BE12-TEST-OP").Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
+        if (existing is { } id) return id;
+        var op = new Operator { Id = Guid.NewGuid(), Code = "BE12-TEST-OP", Name = "Account administration test operator", Status = "ACTIVE" };
+        db.Operators.Add(op);
+        await db.SaveChangesAsync();
+        return op.Id;
     }
 
     private static async Task<Tokens> LoginAsync(WebApplicationFactory<Program> app, string email, string password)

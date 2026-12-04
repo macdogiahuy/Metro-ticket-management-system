@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Metro.Application.Abstractions.Auth;
+using Metro.Application.Abstractions.MultiTenancy;
 using Metro.Domain.Entities.Identity;
 using Metro.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
@@ -10,7 +11,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Metro.Infrastructure.Identity;
 
 public sealed class AdministrationService(ApplicationDbContext db, UserManager<IdentityUser> users,
-    RoleManager<IdentityRole> roles) : IAdministrationService
+    RoleManager<IdentityRole> roles, IOperatorContext operatorContext) : IAdministrationService
 {
     private static readonly string[] RoleCodes = ["Passenger", "StationStaff", "Admin"];
     private static readonly string[] StatusCodes = ["PENDING", "ACTIVE", "LOCKED", "DISABLED", "CLOSED"];
@@ -76,11 +77,86 @@ public sealed class AdministrationService(ApplicationDbContext db, UserManager<I
             var removed = previous.Except(desired).ToArray();
             if (removed.Length > 0) Check(await users.RemoveFromRolesAsync(user, removed));
             if (added.Length > 0) Check(await users.AddToRolesAsync(user, added));
+            await SyncOperatorMembershipAsync(actorId, userId, desired, ct);
             await RevokeSessionsAsync(user, "ROLES_CHANGED", ct);
             db.AuditLogs.Add(Audit(actorId, "ACCOUNT_ROLES_CHANGED", "AspNetUsers", userId, reason,
                 ["roles"], Hash(previous), Hash(desired)));
             await NotifyAsync(userId, "ACCOUNT_ROLES_CHANGED", ct);
         }, ct);
+    }
+
+    /// <summary>
+    /// An Identity role alone does not authorize operator-scoped work: every /api/v1/admin domain service
+    /// resolves the actor through metro.operator_accounts and throws OPERATOR_FORBIDDEN when no ACTIVE row
+    /// exists. Roles and membership must therefore move together, otherwise an account holds "Admin" yet
+    /// every admin screen fails, while a seeded account happens to work. Downgrading to Passenger closes
+    /// the staff membership so the old grant cannot linger.
+    /// </summary>
+    private async Task SyncOperatorMembershipAsync(string actorId, string userId, string[] desired, CancellationToken ct)
+    {
+        var accountType = desired.Contains("Admin") ? "ADMIN" : desired.Contains("StationStaff") ? "STAFF" : null;
+        // Attach the membership to the operator the acting administrator belongs to, falling back to the
+        // operator this account already had so a role change never silently moves an account between tenants.
+        var operatorId = await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.UserId == actorId && a.Status == "ACTIVE")
+            .OrderBy(a => a.Id).Select(a => (Guid?)a.OperatorId).FirstOrDefaultAsync(ct);
+        operatorId ??= await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .OrderBy(a => a.Id).Select(a => (Guid?)a.OperatorId).FirstOrDefaultAsync(ct);
+
+        var memberships = await db.OperatorAccounts.IgnoreQueryFilters()
+            .Where(a => a.UserId == userId).OrderBy(a => a.Id).ToArrayAsync(ct);
+
+        if (accountType is null)
+        {
+            var staffRows = memberships.Where(a => a.AccountType != "PASSENGER").ToArray();
+            // A downgrade still modifies IOperatorScoped rows, so the ambient operator must match the row
+            // it is writing; otherwise ValidateOperatorWrites rejects the whole transaction.
+            if (staffRows.Length > 0) operatorContext.CurrentOperatorId = SingleOperatorScope(staffRows);
+            foreach (var row in staffRows)
+            {
+                row.AccountType = "PASSENGER";
+                row.MfaRequired = false;
+            }
+            return;
+        }
+
+        if (operatorId is not { } targetOperator)
+            throw Error("OPERATOR_REQUIRED", 409,
+                "The acting administrator has no active operator membership, so staff roles cannot be granted.");
+
+        // Writing an IOperatorScoped entity requires the ambient operator to match; the actor was
+        // already authorized as an active administrator inside the enclosing transaction.
+        operatorContext.CurrentOperatorId = targetOperator;
+
+        var membership = memberships.FirstOrDefault(a => a.OperatorId == targetOperator);
+        if (membership is null)
+        {
+            db.OperatorAccounts.Add(new OperatorAccount
+            {
+                OperatorId = targetOperator, UserId = userId, AccountType = accountType,
+                Status = "ACTIVE", MfaRequired = true,
+            });
+            return;
+        }
+        membership.AccountType = accountType;
+        membership.Status = "ACTIVE";
+        // Staff and administrators always require MFA (operator_accounts_check).
+        membership.MfaRequired = true;
+    }
+
+    /// <summary>
+    /// Operator membership is operator-scoped, so one SaveChanges can only touch rows of a single
+    /// operator. An account holding memberships in several operators needs an operator-specific
+    /// administrator; failing loudly is safer than silently updating a subset of its tenants.
+    /// </summary>
+    private static Guid SingleOperatorScope(IReadOnlyCollection<OperatorAccount> rows)
+    {
+        var operators = rows.Select(a => a.OperatorId).Distinct().ToArray();
+        if (operators.Length > 1)
+            throw Error("ACCOUNT_MULTI_OPERATOR", 409,
+                "This account belongs to several operators; change its role from an operator-specific administrator.");
+        return operators[0];
     }
 
     public Task ChangeStatusAsync(string actorId, string userId, AccountStatusRequest request, CancellationToken ct)
@@ -101,6 +177,14 @@ public sealed class AdministrationService(ApplicationDbContext db, UserManager<I
             var previous = profile.Status;
             profile.Status = request.Status;
             profile.UpdatedAt = DateTime.UtcNow;
+            // Locking must reach operator scope too. Domain services authorize on metro.operator_accounts,
+            // so a LOCKED profile with an ACTIVE membership would still pass OPERATOR resolution and the
+            // account could keep operating its tenant until its token expires.
+            var activeMemberships = await db.OperatorAccounts.IgnoreQueryFilters()
+                .Where(a => a.UserId == userId && a.Status == "ACTIVE").ToArrayAsync(ct);
+            if (activeMemberships.Length > 0) operatorContext.CurrentOperatorId = SingleOperatorScope(activeMemberships);
+            foreach (var membership in activeMemberships)
+                membership.Status = request.Status == "LOCKED" ? "LOCKED" : "ACTIVE";
             if (request.Status == "LOCKED") await RevokeSessionsAsync(user, "ACCOUNT_LOCKED", ct);
             db.AuditLogs.Add(Audit(actorId, "ACCOUNT_" + (request.Status == "LOCKED" ? "LOCKED" : "UNLOCKED"),
                 "user_profiles", userId, reason, ["status"], Hash(previous), Hash(profile.Status)));

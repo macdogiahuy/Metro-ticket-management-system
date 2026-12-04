@@ -47,6 +47,21 @@ export function AccessGate({ roles, children }: AccessGateProps) {
     return <Navigate to="/unauthorized" replace state={{ from: location.pathname }} />;
   }
 
+  // Holding Admin/StationStaff is not enough: operator-scoped endpoints resolve the actor through
+  // metro.operator_accounts and answer 403 OPERATOR_FORBIDDEN without an ACTIVE membership. Stop here
+  // with an actionable message instead of rendering a workspace where every request fails.
+  const needsOperator = roles.some((role) => role === 'Admin' || role === 'StationStaff');
+  if (needsOperator && resolvedUser.operatorMember === false) {
+    return <main className="system-state">
+      <ResourceState
+        status="error"
+        title="Tài khoản chưa thuộc nhà vận hành nào"
+        description="Vai trò đã được cấp nhưng tài khoản chưa có tư cách thành viên đang hoạt động tại một nhà vận hành, nên mọi dữ liệu vận hành đều bị từ chối. Liên hệ quản trị viên để gán lại vai trò."
+      />
+      <Link className="button button-primary" to="/login" onClick={clearSession}>Đăng nhập lại</Link>
+    </main>;
+  }
+
   return children;
 }
 
