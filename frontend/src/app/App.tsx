@@ -17,10 +17,10 @@ const FigmaNewsPage = lazy(() => import('../features/metro/FigmaPublicPages').th
 const FigmaGuidePage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaGuidePage }) => ({ default: FigmaGuidePage })));
 const FigmaSupportPage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaSupportPage }) => ({ default: FigmaSupportPage })));
 const FigmaLoginPage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaLoginPage }) => ({ default: FigmaLoginPage })));
-const MyTicketsPage = lazy(() => import('../features/metro/PublicScreens').then(({ MyTicketsPage }) => ({ default: MyTicketsPage })));
+const MyTicketsPage = lazy(() => import('../features/tickets/MyTicketsPage').then(({ MyTicketsPage }) => ({ default: MyTicketsPage })));
 const BookingsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ BookingsWorkspace }) => ({ default: BookingsWorkspace })));
 const ConsentsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ ConsentsWorkspace }) => ({ default: ConsentsWorkspace })));
-const HistoryWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ HistoryWorkspace }) => ({ default: HistoryWorkspace })));
+const HistoryWorkspace = lazy(() => import('../features/tickets/HistoryWorkspace').then(({ HistoryWorkspace }) => ({ default: HistoryWorkspace })));
 const RefundsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ RefundsWorkspace }) => ({ default: RefundsWorkspace })));
 const TicketChangesWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ TicketChangesWorkspace }) => ({ default: TicketChangesWorkspace })));
 const ProfileWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ ProfileWorkspace }) => ({ default: ProfileWorkspace })));
