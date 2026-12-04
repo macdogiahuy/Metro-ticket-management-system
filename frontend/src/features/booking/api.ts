@@ -1,7 +1,5 @@
 import apiClient from '../../lib/axios';
-import { useSessionStore, type MetroRole } from '../../app/session-store';
 import type {
-  AuthUser,
   BookingResponse,
   BookingSelection,
   CatalogLine,
@@ -36,15 +34,11 @@ interface BackendLineResponse {
   }>;
 }
 
-interface BackendStationResponse {
-  operatorCode: string;
-  stations: Array<{
-    id: string;
-    code: string;
-    name: string;
-    stationType: string;
-    status: string;
-  }>;
+function normalizeProductType(rawType: string): TicketProduct['type'] | null {
+  if (rawType === 'SINGLE_TRIP' || rawType === 'DAY' || rawType === 'WEEK' || rawType === 'MONTH') {
+    return rawType;
+  }
+  return null;
 }
 
 export function generateIdempotencyKey(prefix: string = 'key'): string {
@@ -54,63 +48,6 @@ export function generateIdempotencyKey(prefix: string = 'key'): string {
       : Math.random().toString(36).substring(2, 12);
   const timestamp = Date.now().toString(36);
   return `${prefix}-${timestamp}-${random}`.slice(0, 120);
-}
-
-export async function registerAccount(
-  email: string,
-  password: string,
-  fullName: string,
-  birthDate: string
-): Promise<{ userId: string; devVerificationCode?: string }> {
-  const { data } = await apiClient.post<{ userId: string; devVerificationCode?: string }>(
-    '/api/v1/auth/register',
-    { email, password, fullName, birthDate }
-  );
-  if (data.devVerificationCode) {
-    await apiClient.post('/api/v1/auth/verify-email', {
-      email,
-      code: data.devVerificationCode,
-    });
-  }
-  return data;
-}
-
-export async function loginWithPassword(
-  email: string,
-  password: string
-): Promise<AuthUser> {
-  const { data } = await apiClient.post<{
-    accessToken: string;
-    refreshToken: string;
-    expiresAt: string;
-  }>('/api/v1/auth/login', { email, password });
-
-  const { data: me } = await apiClient.get<AuthUser>('/api/v1/auth/me', {
-    headers: { Authorization: `Bearer ${data.accessToken}` },
-  });
-
-  useSessionStore.getState().establishSession(
-    { accessToken: data.accessToken, refreshToken: data.refreshToken },
-    { ...me, roles: me.roles as MetroRole[] }
-  );
-
-  return me;
-}
-
-export async function getCurrentUser(): Promise<AuthUser> {
-  const { data } = await apiClient.get<AuthUser>('/api/v1/auth/me');
-  return data;
-}
-
-export async function logoutSession(): Promise<void> {
-  const refreshToken = useSessionStore.getState().refreshToken;
-  try {
-    if (refreshToken) {
-      await apiClient.post('/api/v1/auth/logout', { refreshToken });
-    }
-  } finally {
-    useSessionStore.getState().clearSession();
-  }
 }
 
 export async function fetchCatalogLines(
@@ -148,23 +85,6 @@ export async function fetchCatalogLines(
   return { lines: mapped, operatorCode: data.operatorCode || operatorCode || '' };
 }
 
-export async function fetchCatalogStations(
-  lineId?: string,
-  operatorCode: string | undefined = DEFAULT_OPERATOR_CODE
-): Promise<CatalogStation[]> {
-  const { data } = await apiClient.get<BackendStationResponse>('/api/v1/stations', {
-    params: operatorCode ? { lineId, status: 'ACTIVE', operatorCode } : { lineId, status: 'ACTIVE' },
-  });
-  return (data.stations ?? []).map((st, idx) => ({
-    id: st.id,
-    code: st.code,
-    name: st.name,
-    stationType: st.stationType,
-    status: st.status,
-    sequenceOrder: idx + 1,
-  }));
-}
-
 export async function fetchTicketProducts(
   operatorCode: string | undefined = DEFAULT_OPERATOR_CODE
 ): Promise<TicketProduct[]> {
@@ -197,7 +117,8 @@ export async function fetchTicketProducts(
       try {
         const quote = await fetchFareQuote({ productCode, operatorCode });
         if (!quote.product?.id) return null;
-        const productType = quote.product.productType as TicketProduct['type'];
+        const productType = normalizeProductType(quote.product.productType);
+        if (!productType) return null;
         const product: TicketProduct = {
           id: quote.product.id,
           productCode: quote.product.code,

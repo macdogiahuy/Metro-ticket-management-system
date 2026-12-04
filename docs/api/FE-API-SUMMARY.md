@@ -176,7 +176,7 @@
 |---|---|---|---|---|---|
 | `POST` | `/api/v1/payments` | JWT | Khởi tạo giao dịch thanh toán MoMo TEST (lần thử mới, tối đa 3 lần/đơn) | `{ orderId, idempotencyKey, orderVersion? }` | `201`: `PaymentResponse` |
 | `GET` | `/api/v1/payments/{id}` | JWT | Polling / xem trạng thái thanh toán | — | `200`: `PaymentResponse` |
-| `POST` | `/api/v1/payments/{id}/retry` | JWT | Thử thanh toán lại khi lần trước đã kết thúc chắc chắn không thu (KHÔNG tạo đơn mới; tối đa 3 lần/đơn) | Body rỗng | `200`: `{ payment: PaymentResponse, retried: boolean }` |
+| `POST` | `/api/v1/payments/{id}/retry` | JWT | Thử thanh toán lại khi lần trước đã được đối soát không thu (`verifiedAt != null` và `reconciliationStatus = MATCHED`; nếu chưa đối soát sẽ trả `409 BOOKING_RETRY_REQUIRES_RECONCILIATION`; tối đa 3 lần/đơn) | Body rỗng | `200`: `{ payment: PaymentResponse, retried: boolean }` |
 | `POST` | `/api/v1/webhooks/momo` | Public (HMAC) | Callback từ cổng MoMo xác nhận thu & phát hành vé atomically | Header `X-MoMo-Signature` hoặc query `?signature=`, raw JSON `{ eventId, idempotencyKey, paymentId, amount, currency }` | `200`: `{ resultCode: 0, message: "Success", issuedTickets }` |
 
 **Cấu trúc `PaymentResponse`:**
@@ -266,8 +266,8 @@ Các điểm dưới đây đã được đối chiếu trực tiếp giữa cod
    - Dùng `GET /api/v1/tickets` để lấy `ticketId` mới phát hành, sau đó hiển thị QR ảnh trực tiếp từ `GET /api/v1/tickets/{id}/qr` (cần kèm Bearer token khi fetch blob/image vì endpoint yêu cầu auth) và lấy gợi ý chuyến từ `GET /api/v1/orders/{id}/suggestion`.
 5. **Trạng thái UI bắt buộc (DoD FE):**
    - Đủ 4 trạng thái cho mỗi màn/bước: `Loading` (skeleton/spinner) · `Empty` (chưa có dữ liệu) · `Error` (hiển thị message từ `ProblemDetails.detail` / `code`) · `Success`.
-   - Với **Payment**: hiển thị số lần thử (`attemptNumber` / 3), đếm ngược `waitExpiresAt` (5 phút), trạng thái `PENDING` / `SUCCEEDED` / `FAILED` / `EXPIRED`, nút **Thử lại** chỉ gọi `POST /api/v1/payments/{id}/retry` (tuyệt đối không tạo đơn mới).
+   - Với **Payment**: hiển thị số lần thử (`attemptNumber` / 3), đếm ngược `waitExpiresAt` (5 phút), trạng thái `PENDING` / `SUCCEEDED` / `FAILED` / `EXPIRED`. Nút **Thử lại** chỉ khả dụng sau khi giao dịch được đối soát không thu (`POST /api/v1/payments/{id}/retry`, không tạo đơn mới); khi chưa đối soát, hiển thị trạng thái đang đối soát và ẩn nút thử lại/hủy đơn (tránh `409 BOOKING_RETRY_REQUIRES_RECONCILIATION` / `BOOKING_PAYMENT_UNRESOLVED`).
    - Với **BookingSelection**: vé lượt bắt buộc `serviceDate` (từ hôm nay đến +7 ngày theo UTC+7) và 2 ga `originStationId !== destinationStationId`; vé Pass không gửi ga/ngày đi nếu BE không yêu cầu.
    - Với **Eligibility**: nếu `fallbackToOrdinary = true`, UI cần thông báo rõ cho người dùng biết hồ sơ ưu đãi chưa duyệt/hết hạn nên hệ thống tạm tính theo giá thường (`ORDINARY`).
 6. **Xác thực JWT trên FE khi test local:**
-   - FE gửi `Authorization: Bearer <accessToken>` từ `localStorage.getItem('accessToken')` (hoặc `sessionStorage`). Cần có màn/form Login gọi `POST /api/v1/auth/login` hoặc lưu token hợp lệ vào `localStorage` để tránh lỗi `401 Unauthorized` khi bấm tạo đơn.
+   - Token chỉ lưu trong in-memory store (`app/session-store.ts`), tuyệt đối không ghi vào `localStorage` hay `sessionStorage`. Người test cần đăng nhập qua màn `/login` (gọi `POST /api/v1/auth/login` rồi `/api/v1/auth/me` và `establishSession`) để có phiên hợp lệ trước khi tạo đơn.

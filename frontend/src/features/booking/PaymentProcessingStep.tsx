@@ -23,27 +23,50 @@ export function PaymentProcessingStep({
   onSimulateWebhook,
 }: Props) {
   const { token } = theme.useToken();
-  const [currentPayment, setCurrentPayment] = useState<PaymentResponse>(payment);
+  const [polledPayment, setPolledPayment] = useState<PaymentResponse | null>(null);
+  const currentPayment = polledPayment?.id === payment.id ? polledPayment : payment;
   const [timeLeft, setTimeLeft] = useState<string>('05:00');
-  const [polling, setPolling] = useState<boolean>(payment.status === 'PENDING');
   const [simulating, setSimulating] = useState<boolean>(false);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const endedRef = useRef<boolean>(false);
+  const polling = currentPayment.status === 'PENDING';
+
+  // Handle terminal payment state immediately on mount or when payment prop updates
+  useEffect(() => {
+    if (payment.status === 'PENDING') {
+      endedRef.current = false;
+      return;
+    }
+
+    if (endedRef.current) return;
+    if (payment.status === 'SUCCEEDED') {
+      endedRef.current = true;
+      onPaymentSuccess(payment);
+    } else if (
+      payment.status === 'FAILED' ||
+      payment.status === 'EXPIRED' ||
+      payment.status === 'CANCELLED'
+    ) {
+      endedRef.current = true;
+      onPaymentFailed(payment, `Thanh toán đang ở trạng thái ${payment.status}.`);
+    }
+  }, [payment, onPaymentSuccess, onPaymentFailed]);
 
   // Countdown timer for waitExpiresAt (TTL 5 mins)
   useEffect(() => {
+    if (endedRef.current || currentPayment.status !== 'PENDING') return;
+
     const expiresAt = currentPayment.waitExpiresAt
       ? dayjs(currentPayment.waitExpiresAt)
       : dayjs().add(5, 'minute');
 
     const updateCountdown = () => {
+      if (endedRef.current) return;
       const now = dayjs();
       const diffSec = expiresAt.diff(now, 'second');
       if (diffSec <= 0) {
-        setTimeLeft('00:00');
         if (!endedRef.current) {
           endedRef.current = true;
-          setPolling(false);
           onPaymentFailed({ ...currentPayment, status: 'EXPIRED' }, 'Hết thời gian chờ thanh toán (TTL 5 phút).');
         }
       } else {
@@ -53,9 +76,12 @@ export function PaymentProcessingStep({
       }
     };
 
-    updateCountdown();
+    const initTimer = setTimeout(updateCountdown, 0);
     const timer = setInterval(updateCountdown, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+    };
   }, [currentPayment, onPaymentFailed]);
 
   // Polling payment status every 2.5s
@@ -65,18 +91,16 @@ export function PaymentProcessingStep({
     const checkStatus = async () => {
       try {
         const updated = await getPayment(currentPayment.id);
-        setCurrentPayment(updated);
+        setPolledPayment(updated);
 
         if (updated.status === 'SUCCEEDED' && !endedRef.current) {
           endedRef.current = true;
-          setPolling(false);
           onPaymentSuccess(updated);
         } else if (
           (updated.status === 'FAILED' || updated.status === 'EXPIRED' || updated.status === 'CANCELLED') &&
           !endedRef.current
         ) {
           endedRef.current = true;
-          setPolling(false);
           onPaymentFailed(updated, `Thanh toán chuyển sang trạng thái ${updated.status}.`);
         }
       } catch {
@@ -96,9 +120,8 @@ export function PaymentProcessingStep({
     try {
       await onSimulateWebhook(success);
       const updated = await getPayment(currentPayment.id);
-      setCurrentPayment(updated);
+      setPolledPayment(updated);
       endedRef.current = true;
-      setPolling(false);
       if (success) {
         onPaymentSuccess(updated);
       } else {
@@ -125,7 +148,7 @@ export function PaymentProcessingStep({
             marginBottom: 4,
           }}
         >
-          BƯỚC 4/4
+          BƯỚC 3/4
         </Text>
         <Title level={3} style={{ margin: 0 }}>
           Thanh toán MoMo Sandbox

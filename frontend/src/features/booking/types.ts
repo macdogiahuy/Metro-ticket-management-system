@@ -22,7 +22,7 @@ export interface TicketProduct {
   id: string;
   productCode: string;
   name: string;
-  type: 'SINGLE_TRIP' | 'PASS_1D' | 'PASS_3D' | 'PASS_30D';
+  type: 'SINGLE_TRIP' | 'DAY' | 'WEEK' | 'MONTH';
   basePriceMinor?: number;
   description?: string;
   subtitle?: string;
@@ -116,6 +116,8 @@ export interface PaymentResponse {
   checkoutUrl?: string;
   attemptNumber?: number;
   waitExpiresAt?: string;
+  verifiedAt?: string;
+  reconciliationStatus?: string;
 }
 
 export interface RetryPaymentResult {

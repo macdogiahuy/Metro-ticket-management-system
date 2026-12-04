@@ -51,7 +51,7 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
         id: 'prod-2',
         productCode: 'PASS_1D',
         name: 'Vé 1 ngày',
-        type: 'PASS_1D',
+        type: 'DAY',
         basePriceMinor: 40000,
       },
     ];
@@ -292,13 +292,37 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
       expect(screen.getByText('Mua thêm vé khác')).toBeInTheDocument();
     });
 
-    it('renders failure result with Retry button when attempt < 3', () => {
-      const onRetry = vi.fn();
+    it('shows reconciliation notice and hides retry/cancel when payment is not reconciled', () => {
       render(
         <BookingResultStep
           success={false}
           order={mockOrder}
           payment={mockPayment}
+          retryLoading={false}
+          onRetry={vi.fn()}
+          onCancelOrder={vi.fn()}
+          onReset={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText('Thanh toán chưa hoàn tất')).toBeInTheDocument();
+      expect(screen.getByText('Giao dịch đang được hệ thống đối soát')).toBeInTheDocument();
+      expect(screen.queryByText(/Thử lại thanh toán/)).not.toBeInTheDocument();
+      expect(screen.queryByText('Hủy đơn hàng')).not.toBeInTheDocument();
+      expect(screen.getByText('Đặt vé mới')).toBeInTheDocument();
+    });
+
+    it('renders failure result with Retry button when reconciled and attempt < 3', () => {
+      const onRetry = vi.fn();
+      render(
+        <BookingResultStep
+          success={false}
+          order={mockOrder}
+          payment={{
+            ...mockPayment,
+            verifiedAt: new Date().toISOString(),
+            reconciliationStatus: 'MATCHED',
+          }}
           retryLoading={false}
           onRetry={onRetry}
           onCancelOrder={vi.fn()}
@@ -320,7 +344,12 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
         <BookingResultStep
           success={false}
           order={mockOrder}
-          payment={{ ...mockPayment, attemptNumber: 3 }}
+          payment={{
+            ...mockPayment,
+            attemptNumber: 3,
+            verifiedAt: new Date().toISOString(),
+            reconciliationStatus: 'MATCHED',
+          }}
           retryLoading={false}
           onRetry={vi.fn()}
           onCancelOrder={vi.fn()}

@@ -83,7 +83,7 @@ export function OrderConfirmStep({
             marginBottom: 4,
           }}
         >
-          BƯỚC 3/4
+          BƯỚC 2/4
         </Text>
         <Title level={3} style={{ margin: 0 }}>
           Xác nhận đơn hàng

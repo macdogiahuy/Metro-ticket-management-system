@@ -85,6 +85,7 @@ export function BookingWizard({ onRequireAuth }: Props) {
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
   const [currentSelection, setCurrentSelection] = useState<BookingSelection | null>(null);
+  const [selectedProductOverride, setSelectedProductOverride] = useState<TicketProduct | null>(null);
   const [currentOrder, setCurrentOrder] = useState<BookingResponse | null>(null);
   const [currentPayment, setCurrentPayment] = useState<PaymentResponse | null>(null);
 
@@ -100,8 +101,18 @@ export function BookingWizard({ onRequireAuth }: Props) {
   const [stepError, setStepError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState<boolean>(false);
 
+  const pendingOrderKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
   const pendingPaymentKeyRef = useRef<{ orderId: string; orderVersion: number; key: string } | null>(null);
   const knownTicketIdRef = useRef<string | null>(null);
+  const preExistingTicketIdsRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef<boolean>(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const loadCatalog = useCallback(async () => {
     setLoadingCatalog(true);
@@ -111,45 +122,28 @@ export function BookingWizard({ onRequireAuth }: Props) {
         fetchCatalogLines(DEFAULT_OPERATOR_CODE),
         fetchTicketProducts(),
       ]);
+      if (!mountedRef.current) return;
       setLines(catalogData.lines);
       setOperatorCode(catalogData.operatorCode || undefined);
       setProducts(productsData);
     } catch (err: unknown) {
+      if (!mountedRef.current) return;
       const parsed = extractApiError(
         err,
         'Không thể tải danh mục tuyến và ga từ máy chủ Metro. Vui lòng kiểm tra kết nối.'
       );
       setCatalogError(parsed.message);
     } finally {
-      setLoadingCatalog(false);
+      if (mountedRef.current) setLoadingCatalog(false);
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    Promise.all([fetchCatalogLines(DEFAULT_OPERATOR_CODE), fetchTicketProducts()])
-      .then(([catalogData, productsData]) => {
-        if (!active) return;
-        setLines(catalogData.lines);
-        setOperatorCode(catalogData.operatorCode || undefined);
-        setProducts(productsData);
-        setCatalogError(null);
-      })
-      .catch((err: unknown) => {
-        if (!active) return;
-        const parsed = extractApiError(
-          err,
-          'Không thể tải danh mục tuyến và ga từ máy chủ Metro. Vui lòng kiểm tra kết nối.'
-        );
-        setCatalogError(parsed.message);
-      })
-      .finally(() => {
-        if (active) setLoadingCatalog(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+    const timer = setTimeout(() => {
+      void loadCatalog();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [loadCatalog]);
 
   useEffect(() => {
     return () => {
@@ -157,13 +151,18 @@ export function BookingWizard({ onRequireAuth }: Props) {
     };
   }, [qrImageUrl]);
 
-  const selectedProduct = useMemo(
-    () =>
-      products.find(
-        (p) => p.id === currentOrder?.ticketProductId || p.id === currentSelection?.ticketProductId
-      ),
-    [products, currentOrder, currentSelection]
-  );
+  const selectedProduct = useMemo(() => {
+    const targetId = currentOrder?.ticketProductId ?? currentSelection?.ticketProductId;
+    if (selectedProductOverride && (!targetId || selectedProductOverride.id === targetId)) {
+      return selectedProductOverride;
+    }
+    const exactMatch = products.find((p) => p.id === targetId);
+    if (exactMatch) return exactMatch;
+    if (currentOrder?.originStationId || currentSelection?.originStationId) {
+      return products.find((p) => p.type === 'SINGLE_TRIP');
+    }
+    return undefined;
+  }, [products, selectedProductOverride, currentOrder, currentSelection]);
 
   const allStations = useMemo(() => lines.flatMap((l) => l.stations), [lines]);
 
@@ -203,7 +202,8 @@ export function BookingWizard({ onRequireAuth }: Props) {
           ticket = await fetchTicketById(targetTicketId, operatorCode).catch(() => null);
         } else if (latestOrder.status === 'ISSUED') {
           const tickets = await fetchMyTickets(operatorCode).catch(() => []);
-          ticket = matchTicketToOrder(tickets, latestOrder, selectedProduct);
+          const newTickets = tickets.filter((t) => !preExistingTicketIdsRef.current.has(t.id));
+          ticket = matchTicketToOrder(newTickets, latestOrder, selectedProduct);
           if (ticket) knownTicketIdRef.current = ticket.id;
         }
 
@@ -235,16 +235,32 @@ export function BookingWizard({ onRequireAuth }: Props) {
   );
 
   // 1. Step 0 -> Step 1: Create Draft Order
-  const handleProceedSelection = async (selection: BookingSelection) => {
+  const handleProceedSelection = async (
+    selection: BookingSelection,
+    _estimatedPriceMinor?: number,
+    resolvedProduct?: TicketProduct
+  ) => {
     setActionLoading(true);
     setStepError(null);
     setPaymentOutcomeUnknown(false);
     pendingPaymentKeyRef.current = null;
     knownTicketIdRef.current = null;
     setCurrentSelection(selection);
+    if (resolvedProduct) {
+      setSelectedProductOverride(resolvedProduct);
+    }
+
+    const fingerprint = JSON.stringify(selection);
+    if (!pendingOrderKeyRef.current || pendingOrderKeyRef.current.fingerprint !== fingerprint) {
+      pendingOrderKeyRef.current = {
+        fingerprint,
+        key: generateIdempotencyKey('order'),
+      };
+    }
 
     try {
-      const order = await createOrder(selection, operatorCode);
+      const order = await createOrder(selection, operatorCode, pendingOrderKeyRef.current.key);
+      pendingOrderKeyRef.current = null;
       setCurrentOrder(order);
       setCurrentStep(1);
     } catch (err: unknown) {
@@ -269,6 +285,9 @@ export function BookingWizard({ onRequireAuth }: Props) {
     setStepError(null);
 
     try {
+      const existingTickets = await fetchMyTickets(operatorCode).catch(() => []);
+      preExistingTicketIdsRef.current = new Set(existingTickets.map((t) => t.id));
+
       let confirmedOrder = currentOrder;
       if (currentOrder.status === 'DRAFT') {
         confirmedOrder = await confirmOrder(
@@ -409,13 +428,16 @@ export function BookingWizard({ onRequireAuth }: Props) {
   const handleReset = () => {
     setCurrentStep(0);
     setCurrentSelection(null);
+    setSelectedProductOverride(null);
     setCurrentOrder(null);
     setCurrentPayment(null);
     setIssuedTicket(null);
     setIssuancePending(false);
     setPaymentOutcomeUnknown(false);
+    pendingOrderKeyRef.current = null;
     pendingPaymentKeyRef.current = null;
     knownTicketIdRef.current = null;
+    preExistingTicketIdsRef.current = new Set();
     setSuggestion(null);
     setQrImageUrl((prev) => {
       if (prev) URL.revokeObjectURL(prev);

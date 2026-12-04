@@ -25,6 +25,7 @@ import {
   ReloadOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
 import type {
   CatalogLine,
   TicketProduct,
@@ -33,6 +34,10 @@ import type {
   FareQuoteResponse,
 } from './types';
 import { fetchFareQuote } from './api';
+
+dayjs.extend(utc);
+
+const getVietnamToday = () => dayjs().utcOffset(420).startOf('day');
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -43,7 +48,7 @@ interface Props {
   catalogError?: string | null;
   operatorCode?: string;
   onRetryCatalog?: () => void;
-  onProceed: (selection: BookingSelection, estimatedPriceMinor: number) => void;
+  onProceed: (selection: BookingSelection, estimatedPriceMinor: number, resolvedProduct?: TicketProduct) => void;
 }
 
 const getProductKey = (product: TicketProduct) => product.id || product.productCode;
@@ -66,7 +71,7 @@ export function BookingSelectionStep({
   const [selectedLineId, setSelectedLineId] = useState<string>(lines[0]?.id ?? '');
   const [originStationId, setOriginStationId] = useState<string | undefined>();
   const [destinationStationId, setDestinationStationId] = useState<string | undefined>();
-  const [serviceDate, setServiceDate] = useState<dayjs.Dayjs>(dayjs());
+  const [serviceDate, setServiceDate] = useState<dayjs.Dayjs>(() => getVietnamToday());
   const [eligibilityGroup, setEligibilityGroup] = useState<EligibilityGroup>('ORDINARY');
   const [quoteState, setQuoteState] = useState<{
     key: string;
@@ -186,7 +191,14 @@ export function BookingSelectionStep({
       destinationStationId: isSingleTrip ? destinationStationId : undefined,
     };
 
-    onProceed(selection, estimatedPriceMinor ?? 0);
+    const resolvedProduct: TicketProduct = {
+      ...selectedProduct,
+      id: resolvedProductId,
+      productCode: activeQuote?.product?.code ?? selectedProduct.productCode,
+      name: activeQuote?.product?.name ?? selectedProduct.name,
+    };
+
+    onProceed(selection, estimatedPriceMinor ?? 0, resolvedProduct);
   };
 
   if (loading) {
@@ -452,9 +464,9 @@ export function BookingSelectionStep({
                     value={serviceDate}
                     onChange={(date) => date && setServiceDate(date)}
                     disabledDate={(current) => {
-                      const today = dayjs().startOf('day');
+                      const today = getVietnamToday();
                       const maxDay = today.add(7, 'day');
-                      return current && (current.isBefore(today) || current.isAfter(maxDay));
+                      return current && (current.isBefore(today, 'day') || current.isAfter(maxDay, 'day'));
                     }}
                     prefix={<CalendarOutlined />}
                     format="DD/MM/YYYY"
@@ -496,12 +508,6 @@ export function BookingSelectionStep({
                 <Space orientation="vertical" size={2}>
                   <Text strong>Người cao tuổi ≥ 60 tuổi (Giảm 20%)</Text>
                   <Text type="secondary">Căn cứ ngày sinh trên hồ sơ đã xác minh</Text>
-                </Space>
-              </Radio>
-              <Radio value="CHILD_UNDER_6">
-                <Space orientation="vertical" size={2}>
-                  <Text strong>Trẻ em dưới 6 tuổi (Miễn phí 100%)</Text>
-                  <Text type="secondary">Đi kèm người giám hộ có vé hợp lệ</Text>
                 </Space>
               </Radio>
             </Space>

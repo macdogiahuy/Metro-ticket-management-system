@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { ConfigProvider } from 'antd';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AccessGate, UnauthorizedPage } from './AccessGate';
 import type { MetroRole } from './session-store';
 
@@ -48,6 +48,15 @@ function GuardedShell({ roles, kind }: { roles: MetroRole[]; kind: 'passenger' |
   return <AccessGate roles={roles}><AppShell kind={kind} /></AccessGate>;
 }
 
+function BookingRoute() {
+  const navigate = useNavigate();
+  return (
+    <BookingWizard
+      onRequireAuth={() => navigate('/login', { state: { returnTo: '/booking' } })}
+    />
+  );
+}
+
 export default function App() {
   const theme = useMemo(() => {
     const styles = getComputedStyle(document.documentElement);
@@ -82,7 +91,7 @@ export default function App() {
       <Route path="guide" element={<FigmaGuidePage />} />
       <Route path="support" element={<FigmaSupportPage />} />
       <Route path="login" element={<FigmaLoginPage />} />
-      <Route path="booking" element={<BookingWizard />} />
+      <Route path="booking" element={<BookingRoute />} />
     </Route>
     {shellRoutes.map(({ path, kind, roles, home }) => <Route key={path} path={path} element={<GuardedShell roles={roles} kind={kind} />}>
       {home && <Route index element={<Navigate to={home} replace />} />}
