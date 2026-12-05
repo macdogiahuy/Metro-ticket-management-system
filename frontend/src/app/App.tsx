@@ -1,6 +1,6 @@
 import { lazy, Suspense, useMemo } from 'react';
 import { App as AntApp, ConfigProvider } from 'antd';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AccessGate, UnauthorizedPage } from './AccessGate';
 import { AppMessageBridge } from '../lib/antd-feedback';
 import type { MetroRole } from './session-store';
@@ -18,6 +18,7 @@ const FigmaNewsPage = lazy(() => import('../features/metro/FigmaPublicPages').th
 const FigmaGuidePage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaGuidePage }) => ({ default: FigmaGuidePage })));
 const FigmaSupportPage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaSupportPage }) => ({ default: FigmaSupportPage })));
 const FigmaLoginPage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaLoginPage }) => ({ default: FigmaLoginPage })));
+const BookingWizard = lazy(() => import('../features/booking/BookingWizard').then(({ BookingWizard }) => ({ default: BookingWizard })));
 const MyTicketsPage = lazy(() => import('../features/tickets/MyTicketsPage').then(({ MyTicketsPage }) => ({ default: MyTicketsPage })));
 const BookingsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ BookingsWorkspace }) => ({ default: BookingsWorkspace })));
 const ConsentsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ ConsentsWorkspace }) => ({ default: ConsentsWorkspace })));
@@ -47,6 +48,15 @@ const shellRoutes: { path: string; kind: 'passenger' | 'staff' | 'admin'; roles:
 
 function GuardedShell({ roles, kind }: { roles: MetroRole[]; kind: 'passenger' | 'staff' | 'admin' }) {
   return <AccessGate roles={roles}><AppShell kind={kind} /></AccessGate>;
+}
+
+function BookingRoute() {
+  const navigate = useNavigate();
+  return (
+    <BookingWizard
+      onRequireAuth={() => navigate('/login', { state: { returnTo: '/booking' } })}
+    />
+  );
 }
 
 export default function App() {
@@ -83,6 +93,7 @@ export default function App() {
       <Route path="guide" element={<FigmaGuidePage />} />
       <Route path="support" element={<FigmaSupportPage />} />
       <Route path="login" element={<FigmaLoginPage />} />
+      <Route path="booking" element={<BookingRoute />} />
     </Route>
     {shellRoutes.map(({ path, kind, roles, home }) => <Route key={path} path={path} element={<GuardedShell roles={roles} kind={kind} />}>
       {home && <Route index element={<Navigate to={home} replace />} />}
