@@ -7,6 +7,7 @@ import './index.css';
 import './App.css';
 import './metro-screens.css';
 import './styles/figma-make.css';
+import './styles/admin.css';
 import App from './App';
 import { AppErrorBoundary } from './app/AppErrorBoundary';
 import { queryClient } from './lib/query-client';

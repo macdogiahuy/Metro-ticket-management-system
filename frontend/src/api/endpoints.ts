@@ -1,8 +1,8 @@
 import apiClient, { createIdempotencyKey, toApiProblem } from '../lib/axios';
 import type {
-  FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapResponse,
+  FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapGeometry, MetroMapLine, MetroMapResponse,
   MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
-  StationCatalogResponse, TicketDetail, TicketPage, TokenResult,
+  StationCatalogResponse, TicketDetail, TicketPage, TokenResult, UpsertLineGeometryRequest,
 } from './types';
 
 const operatorCode = import.meta.env.VITE_OPERATOR_CODE?.trim() || undefined;
@@ -77,7 +77,7 @@ export const idempotent = {
 };
 
 import type {
-  AdminAccountItem, AdminProductItem, BookingResponse, EligibilityEvidenceItem,
+  BookingResponse, EligibilityEvidenceItem,
   GateEscalationItem, GateScanResult, GateTicketLookup, HistoryFilters, OrderHistoryItem, PagedResult, PaymentHistoryItem,
   PaymentResponse, ProfileResponse, RefundResponse, RevenueReportResponse,
   TicketChangeResponse, TicketReportResponse, TripSuggestionResponse,
@@ -195,41 +195,16 @@ export const gateApi = {
 };
 
 export const adminApi = {
-  accounts: (params: { keyword?: string; role?: string; status?: string; page?: number } = {}) =>
-    // Backend expects `search` (AdministrationEndpoints.FindAccounts), not `keyword`.
-    unwrap<PagedResult<AdminAccountItem>>(apiClient.get('/api/v1/admin/accounts', { params: { pageSize: 20, page: params.page, search: params.keyword, role: params.role, status: params.status } })),
-  updateRoles: (userId: string, roles: string[], reason: string) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/accounts/${userId}/roles`, { roles, reason })),
-  updateStatus: (userId: string, status: 'ACTIVE' | 'LOCKED', reason: string) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/accounts/${userId}/status`, { status, reason })),
-  getPassenger: (userId: string, purpose: 'SUPPORT_CASE' | 'ELIGIBILITY_REVIEW' | 'ACCOUNT_MAINTENANCE') =>
-    unwrap<ProfileResponse>(apiClient.get(`/api/v1/admin/passengers/${userId}`, { params: { purpose } })),
   eligibilityQueue: (status?: string, page = 1) =>
     unwrap<PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/eligibility', { params: { status: status || undefined, page, pageSize: 20 } })),
   decideEligibility: (id: string, body: { decision: string; reason: string; validFrom?: string; validTo?: string; documentBirthDate?: string }) =>
     unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/eligibility/${id}/decision`, body)),
   holdEligibility: (id: string, evidenceHold: boolean, reason: string) =>
     unwrap<EligibilityEvidenceItem>(apiClient.put(`/api/v1/eligibility/${id}/hold`, { evidenceHold, reason })),
-  products: () => unwrap<AdminProductItem[]>(apiClient.get('/api/v1/admin/products', withOperator())),
-  fares: () => unwrap<Array<{ id: string; versionCode?: string; status: string; effectiveFrom?: string }>>(apiClient.get('/api/v1/admin/fares', withOperator())),
-  approveFare: (id: string, reason: string) =>
-    unwrap<unknown>(apiClient.post(`/api/v1/admin/fares/${id}/approve`, { reason }, { ...withOperator(), ...idemHeaders('fare-approve') })),
-  publishFare: (id: string, reason: string) =>
-    unwrap<unknown>(apiClient.post(`/api/v1/admin/fares/${id}/publish`, { reason }, { ...withOperator(), ...idemHeaders('fare-publish') })),
-  eligibilityPolicies: () => unwrap<Array<{ id: string; category: string; discountPercent?: number; status: string }>>(apiClient.get('/api/v1/admin/eligibility-policies', withOperator())),
-  schedules: () => unwrap<Array<{ id: string; code?: string; status: string }>>(apiClient.get('/api/v1/admin/schedules', withOperator())),
-  trips: () => unwrap<Array<{ id: string; tripCode?: string; status: string; serviceDate?: string }>>(apiClient.get('/api/v1/admin/trips', withOperator())),
-  tripLoad: () => unwrap<Array<{ plannedTripId: string; tripCode?: string; loadStatus: string; observedLoadKg?: number; maxLoadKg?: number }>>(apiClient.get('/api/v1/admin/trip-load', withOperator())),
-  recordEta: (tripId: string, body: { stationId: string; expectedArrivalAt: string; reason: string }) =>
-    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/eta`, body, { ...withOperator(), ...idemHeaders('eta') })),
-  recordLoad: (tripId: string, body: { observedLoadKg: number; observedAt: string; reason: string }) =>
-    unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/load`, body, { ...withOperator(), ...idemHeaders('load') })),
-  disruptions: () => unwrap<Array<{ id: string; code?: string; title?: string; status: string; severity?: string }>>(apiClient.get('/api/v1/admin/disruptions', withOperator())),
-  notices: () => unwrap<Array<{ id: string; title: string; status: string; emergencyTemplate?: boolean }>>(apiClient.get('/api/v1/admin/notices', withOperator())),
-  updateLineColor: (lineId: string, color: string, reason: string) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color, reason }, { ...withOperator(), ...idemHeaders('line-color') })),
-  updateLineGeometry: (lineId: string, body: { direction: number; geometry: { type: 'LineString'; coordinates: number[][] }; source: string; notes?: string | null; reason: string }) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, { ...withOperator(), ...idemHeaders('line-geometry') })),
+  updateLineColor: (lineId: string, color: string, reason: string, explicitKey?: string) =>
+    unwrap<MetroMapLine>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color, reason }, { ...withOperator(), ...idemHeaders('line-color', explicitKey) })),
+  updateLineGeometry: (lineId: string, body: UpsertLineGeometryRequest, explicitKey?: string) =>
+    unwrap<MetroMapGeometry>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, { ...withOperator(), ...idemHeaders('line-geometry', explicitKey) })),
   revenueReport: (from: string, to: string) =>
     unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to }))),
   ticketsReport: (from: string, to: string) =>

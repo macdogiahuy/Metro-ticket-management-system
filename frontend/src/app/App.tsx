@@ -36,6 +36,7 @@ const AdminAccountsWorkspace = lazy(() => import('../features/dashboard/AdminWor
 const AdminNetworkWorkspace = lazy(() => import('../features/dashboard/AdminWorkspaces').then(({ AdminNetworkWorkspace }) => ({ default: AdminNetworkWorkspace })));
 const AdminCatalogWorkspace = lazy(() => import('../features/dashboard/AdminWorkspaces').then(({ AdminCatalogWorkspace }) => ({ default: AdminCatalogWorkspace })));
 const AdminOperationsWorkspace = lazy(() => import('../features/dashboard/AdminWorkspaces').then(({ AdminOperationsWorkspace }) => ({ default: AdminOperationsWorkspace })));
+const AdminNoticesWorkspace = lazy(() => import('../features/dashboard/admin/AdminNotices').then(({ AdminNoticesWorkspace }) => ({ default: AdminNoticesWorkspace })));
 const AdminEscalationsWorkspace = lazy(() => import('../features/dashboard/AdminWorkspaces').then(({ AdminEscalationsWorkspace }) => ({ default: AdminEscalationsWorkspace })));
 const WorkspaceRoute = lazy(() => import('../pages/Pages').then(({ WorkspaceRoute }) => ({ default: WorkspaceRoute })));
 
@@ -122,6 +123,7 @@ export default function App() {
         <Route path="eligibility" element={<AdminCatalogWorkspace tab="eligibility" />} />
         <Route path="schedules" element={<AdminOperationsWorkspace mode="schedules" />} />
         <Route path="operations" element={<AdminOperationsWorkspace mode="operations" />} />
+        <Route path="notices" element={<AdminNoticesWorkspace />} />
         <Route path="gate-escalations" element={<AdminEscalationsWorkspace />} />
         <Route path="reports" element={<AdminReportsWorkspace />} />
       </>}
