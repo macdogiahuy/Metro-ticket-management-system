@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo } from 'react';
-import { ConfigProvider } from 'antd';
+import { App as AntApp, ConfigProvider } from 'antd';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { AccessGate, UnauthorizedPage } from './AccessGate';
+import { AppMessageBridge } from '../lib/antd-feedback';
 import type { MetroRole } from './session-store';
 
 const AppShell = lazy(() => import('../layouts/AppShell').then(({ AppShell }) => ({ default: AppShell })));
@@ -18,10 +19,10 @@ const FigmaGuidePage = lazy(() => import('../features/metro/FigmaPublicPages').t
 const FigmaSupportPage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaSupportPage }) => ({ default: FigmaSupportPage })));
 const FigmaLoginPage = lazy(() => import('../features/metro/FigmaPublicPages').then(({ FigmaLoginPage }) => ({ default: FigmaLoginPage })));
 const BookingWizard = lazy(() => import('../features/booking/BookingWizard').then(({ BookingWizard }) => ({ default: BookingWizard })));
-const MyTicketsPage = lazy(() => import('../features/metro/PublicScreens').then(({ MyTicketsPage }) => ({ default: MyTicketsPage })));
+const MyTicketsPage = lazy(() => import('../features/tickets/MyTicketsPage').then(({ MyTicketsPage }) => ({ default: MyTicketsPage })));
 const BookingsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ BookingsWorkspace }) => ({ default: BookingsWorkspace })));
 const ConsentsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ ConsentsWorkspace }) => ({ default: ConsentsWorkspace })));
-const HistoryWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ HistoryWorkspace }) => ({ default: HistoryWorkspace })));
+const HistoryWorkspace = lazy(() => import('../features/tickets/HistoryWorkspace').then(({ HistoryWorkspace }) => ({ default: HistoryWorkspace })));
 const RefundsWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ RefundsWorkspace }) => ({ default: RefundsWorkspace })));
 const TicketChangesWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ TicketChangesWorkspace }) => ({ default: TicketChangesWorkspace })));
 const ProfileWorkspace = lazy(() => import('../features/bookings/PassengerWorkspaces').then(({ ProfileWorkspace }) => ({ default: ProfileWorkspace })));
@@ -75,7 +76,7 @@ export default function App() {
     } };
   }, []);
 
-  return <ConfigProvider theme={theme}><Suspense fallback={<div className="route-loading" role="status">Đang tải Vietnam Metro…</div>}><Routes>
+  return <ConfigProvider theme={theme}><AntApp><AppMessageBridge /><Suspense fallback={<div className="route-loading" role="status">Đang tải Vietnam Metro…</div>}><Routes>
     <Route element={<FigmaPublicShell />}>
       <Route index element={<FigmaHomePage />} />
       <Route path="network" element={<FigmaMapPage />} />
@@ -127,5 +128,5 @@ export default function App() {
       <Route path="*" element={<WorkspaceRoute />} />
     </Route>)}
     <Route path="unauthorized" element={<UnauthorizedPage />} /><Route path="*" element={<NotFoundPage />} />
-  </Routes></Suspense></ConfigProvider>;
+  </Routes></Suspense></AntApp></ConfigProvider>;
 }

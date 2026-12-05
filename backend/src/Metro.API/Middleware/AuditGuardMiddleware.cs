@@ -1,6 +1,5 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
-using Metro.Application.Abstractions.MultiTenancy;
 using Metro.Domain.Entities.Identity;
 using Metro.Infrastructure.Persistence.Context;
 
@@ -28,8 +27,6 @@ public sealed class AuditGuardMiddleware(RequestDelegate next, IServiceScopeFact
         context.Request.Headers["X-Correlation-Id"] = correlationText;
         context.Response.Headers["X-Correlation-Id"] = correlationText;
 
-        var operatorContext = context.RequestServices.GetRequiredService<IOperatorContext>();
-
         await next(context);
 
         if (!isAuditedWrite || context.Response.StatusCode is < 200 or >= 300) return;
@@ -44,12 +41,14 @@ public sealed class AuditGuardMiddleware(RequestDelegate next, IServiceScopeFact
 
             var user = context.User;
             var actor = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? user.FindFirstValue("sub");
-            var operatorId = operatorContext.CurrentOperatorId;
+            // The new scope starts with an empty IOperatorContext, so the write would be rejected by
+            // ApplicationDbContext.ValidateOperatorWrites. The receipt is a global (operator-agnostic)
+            // audit row, so the operator stays null and the correlation id still ties it to the request.
             db.AuditLogs.Add(new AuditLog
             {
                 CorrelationId = correlation,
                 ActorUserId = actor,
-                OperatorId = operatorId,
+                OperatorId = null,
                 DatabaseActor = "hardening-audit-guard",
                 Action = "ADMIN_WRITE_AUDITED",
                 EntityType = "http_request",
@@ -61,7 +60,7 @@ public sealed class AuditGuardMiddleware(RequestDelegate next, IServiceScopeFact
         catch (Exception ex)
         {
             // Audit failure must not change the already-completed response, but must be visible.
-            logger.LogError("Audit guard failed for {Path}: {ErrorType}", PiiRedactor.Redact(path), ex.GetType().Name);
+            logger.LogError(ex, "Audit guard failed for {Path}", PiiRedactor.Redact(path));
         }
     }
 }

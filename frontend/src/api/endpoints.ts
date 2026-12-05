@@ -2,7 +2,7 @@ import apiClient, { createIdempotencyKey, toApiProblem } from '../lib/axios';
 import type {
   FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapResponse,
   MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
-  StationCatalogResponse, TicketPage, TokenResult,
+  StationCatalogResponse, TicketDetail, TicketPage, TokenResult,
 } from './types';
 
 const operatorCode = import.meta.env.VITE_OPERATOR_CODE?.trim() || undefined;
@@ -14,15 +14,19 @@ function withOperator(params: Record<string, string | number | undefined> = {}) 
   return { params: result };
 }
 
+export type ApiError = Error & {
+  status: number;
+  code?: string;
+  problem?: ProblemDetails;
+};
+
 // Normalise every backend failure into one shape for the UI (400/401/403/404/409/422/429/500).
 export async function unwrap<T>(promise: Promise<{ data: T }>): Promise<T> {
   try {
     return (await promise).data;
   } catch (error) {
     const problem: ProblemDetails = toApiProblem(error);
-    const wrapped = new Error(problem.detail || problem.title || 'Không thể kết nối đến hệ thống Metro.') as Error & {
-      status: number; code?: string; problem?: ProblemDetails;
-    };
+    const wrapped = new Error(problem.detail || problem.title || 'Không thể kết nối đến hệ thống Metro.') as ApiError;
     wrapped.status = problem.status ?? 0;
     wrapped.code = problem.code;
     wrapped.problem = problem;
@@ -43,8 +47,13 @@ export const metroApi = {
     unwrap<FareQuoteResponse>(apiClient.get('/api/v1/fares/quote', withOperator(input))),
   serviceStatus: (filters: { lineId?: string; stationId?: string } = {}) =>
     unwrap<ServiceStatusResponse>(apiClient.get('/api/v1/service-status', withOperator(filters))),
-  tickets: (page = 1) =>
-    unwrap<TicketPage>(apiClient.get('/api/v1/tickets', withOperator({ page, pageSize: 20 }))),
+  tickets: (page = 1, signal?: AbortSignal) =>
+    unwrap<TicketPage>(apiClient.get('/api/v1/tickets', { ...withOperator({ page, pageSize: 20 }), signal })),
+  ticketDetail: (id: string, signal?: AbortSignal) =>
+    unwrap<TicketDetail>(apiClient.get(`/api/v1/tickets/${id}`, { ...withOperator(), signal })),
+  // The FE-05 viewer owns and releases its private QR object URL.
+  ticketQrBlob: (id: string, signal?: AbortSignal) =>
+    unwrap<Blob>(apiClient.get(`/api/v1/tickets/${id}/qr`, { ...withOperator(), responseType: 'blob', signal })),
   ticketQr: async (id: string) => {
     const response = await apiClient.get(`/api/v1/tickets/${id}/qr`, { ...withOperator(), responseType: 'blob' });
     return URL.createObjectURL(response.data as Blob);
@@ -56,6 +65,7 @@ export const authApi = {
     unwrap<RegisterResult>(apiClient.post('/api/v1/auth/register', body)),
   verifyEmail: (body: { email: string; code: string }) => unwrap<void>(apiClient.post('/api/v1/auth/verify-email', body)),
   login: (body: { email: string; password: string }) => unwrap<TokenResult>(apiClient.post('/api/v1/auth/login', body)),
+  refresh: (refreshToken: string) => unwrap<TokenResult>(apiClient.post('/api/v1/auth/refresh', { refreshToken })),
   me: (accessToken?: string) => unwrap<MeResult>(apiClient.get('/api/v1/auth/me',
     accessToken ? { headers: { Authorization: `Bearer ${accessToken}` } } : {})),
   logout: (refreshToken: string) => unwrap<void>(apiClient.post('/api/v1/auth/logout', { refreshToken })),
@@ -68,7 +78,7 @@ export const idempotent = {
 
 import type {
   AdminAccountItem, AdminProductItem, BookingResponse, EligibilityEvidenceItem,
-  GateEscalationItem, GateScanResult, GateTicketLookup, OrderHistoryItem, PagedResult,
+  GateEscalationItem, GateScanResult, GateTicketLookup, HistoryFilters, OrderHistoryItem, PagedResult, PaymentHistoryItem,
   PaymentResponse, ProfileResponse, RefundResponse, RevenueReportResponse,
   TicketChangeResponse, TicketReportResponse, TripSuggestionResponse,
 } from './types';
@@ -104,8 +114,8 @@ export const bookingApi = {
   },
   respondConsent: (orderId: string, orderVersion: number, consentId: string, decision: 'ACCEPT' | 'DECLINE' | 'WITHDRAW') =>
     unwrap<BookingResponse>(apiClient.post(`/api/v1/orders/${orderId}/consent`, { orderVersion, consentId, decision }, { ...withOperator(), ...idemHeaders('consent') })),
-  listOrders: (page = 1) =>
-    unwrap<PagedResult<OrderHistoryItem>>(apiClient.get('/api/v1/orders', withOperator({ page, pageSize: 20 }))),
+  listOrders: (page = 1, filters: HistoryFilters = {}, signal?: AbortSignal) =>
+    unwrap<TicketPage<OrderHistoryItem>>(apiClient.get('/api/v1/orders', { ...withOperator({ page, pageSize: 20, ...filters }), signal })),
 };
 
 export const paymentApi = {
@@ -120,8 +130,8 @@ export const paymentApi = {
     );
     return res.payment;
   },
-  listPayments: (page = 1) =>
-    unwrap<PagedResult<PaymentResponse>>(apiClient.get('/api/v1/payments', withOperator({ page, pageSize: 20 }))),
+  listPayments: (page = 1, filters: HistoryFilters = {}, signal?: AbortSignal) =>
+    unwrap<TicketPage<PaymentHistoryItem>>(apiClient.get('/api/v1/payments', { ...withOperator({ page, pageSize: 20, ...filters }), signal })),
   createRefund: (body: { paymentId: string; ticketId: string; reasonType: string; requestedAmountMinor: number; reason?: string }) =>
     unwrap<RefundResponse>(apiClient.post('/api/v1/refunds', body, { ...withOperator(), ...idemHeaders('refund') })),
   getRefund: (id: string) => unwrap<RefundResponse>(apiClient.get(`/api/v1/refunds/${id}`, withOperator())),
@@ -142,13 +152,26 @@ export const profileApi = {
   updateMe: (body: { fullName: string; birthDate?: string; locale?: string; phoneNumber?: string; emailNotifications?: boolean }) =>
     unwrap<ProfileResponse>(apiClient.put('/api/v1/me', body)),
   listMyEligibility: () => unwrap<EligibilityEvidenceItem[] | PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/me/eligibility')),
+  getEligibility: (id: string) => unwrap<EligibilityEvidenceItem>(apiClient.get(`/api/v1/me/eligibility/${id}`)),
   createEligibility: (body: { category: 'STUDENT' | 'ELDERLY'; validFrom?: string; validTo?: string }) =>
     unwrap<EligibilityEvidenceItem>(apiClient.post('/api/v1/me/eligibility', body)),
-  uploadEvidence: (id: string, file: File) => {
+  uploadEvidence: (id: string, files: File | File[], replaceEvidenceId?: string) => {
     const form = new FormData();
-    form.append('file', file);
-    return unwrap<EligibilityEvidenceItem>(apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form));
+    const list = Array.isArray(files) ? files : [files];
+    list.forEach((f) => form.append('files', f));
+    return unwrap<EligibilityEvidenceItem>(
+      apiClient.post(`/api/v1/me/eligibility/${id}/evidence`, form, {
+        params: replaceEvidenceId ? { replaceEvidenceId } : undefined,
+      }),
+    );
   },
+  downloadEvidence: (id: string, evidenceId?: string) =>
+    unwrap<Blob>(
+      apiClient.get(`/api/v1/me/eligibility/${id}/evidence`, {
+        params: evidenceId ? { evidenceId } : undefined,
+        responseType: 'blob',
+      }),
+    ),
 };
 
 export const gateApi = {
@@ -173,7 +196,8 @@ export const gateApi = {
 
 export const adminApi = {
   accounts: (params: { keyword?: string; role?: string; status?: string; page?: number } = {}) =>
-    unwrap<PagedResult<AdminAccountItem>>(apiClient.get('/api/v1/admin/accounts', { params: { pageSize: 20, ...params } })),
+    // Backend expects `search` (AdministrationEndpoints.FindAccounts), not `keyword`.
+    unwrap<PagedResult<AdminAccountItem>>(apiClient.get('/api/v1/admin/accounts', { params: { pageSize: 20, page: params.page, search: params.keyword, role: params.role, status: params.status } })),
   updateRoles: (userId: string, roles: string[], reason: string) =>
     unwrap<void>(apiClient.put(`/api/v1/admin/accounts/${userId}/roles`, { roles, reason })),
   updateStatus: (userId: string, status: 'ACTIVE' | 'LOCKED', reason: string) =>
@@ -202,10 +226,10 @@ export const adminApi = {
     unwrap<void>(apiClient.post(`/api/v1/admin/trips/${tripId}/load`, body, { ...withOperator(), ...idemHeaders('load') })),
   disruptions: () => unwrap<Array<{ id: string; code?: string; title?: string; status: string; severity?: string }>>(apiClient.get('/api/v1/admin/disruptions', withOperator())),
   notices: () => unwrap<Array<{ id: string; title: string; status: string; emergencyTemplate?: boolean }>>(apiClient.get('/api/v1/admin/notices', withOperator())),
-  updateLineColor: (lineId: string, color: string) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color }, withOperator())),
-  updateLineGeometry: (lineId: string, body: { direction: number; coordinates: number[][]; source: string }) =>
-    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, withOperator())),
+  updateLineColor: (lineId: string, color: string, reason: string) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color, reason }, { ...withOperator(), ...idemHeaders('line-color') })),
+  updateLineGeometry: (lineId: string, body: { direction: number; geometry: { type: 'LineString'; coordinates: number[][] }; source: string; notes?: string | null; reason: string }) =>
+    unwrap<void>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, { ...withOperator(), ...idemHeaders('line-geometry') })),
   revenueReport: (from: string, to: string) =>
     unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to }))),
   ticketsReport: (from: string, to: string) =>

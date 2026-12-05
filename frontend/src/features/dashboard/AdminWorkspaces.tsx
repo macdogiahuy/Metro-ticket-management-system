@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Descriptions, Input, Modal, Select, Space, Statistic, Table, Tag, message } from 'antd';
+import { Alert, Button, Card, Descriptions, Input, Modal, Select, Space, Statistic, Table, Tag } from 'antd';
+import { message } from '../../lib/antd-feedback';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { adminApi, gateApi, metroApi, paymentApi } from '../../api/endpoints';
 import { ResourceState } from '../../shared/ui/ResourceState';
@@ -8,10 +9,13 @@ import { createIdempotencyKey } from '../../lib/axios';
 
 const formatVnd = (n?: number | null) => typeof n === 'number' ? `${n.toLocaleString('vi-VN')} ₫` : '—';
 
+/** ISO yyyy-mm-dd for a business day in Vietnam (UTC+7) — never UTC, or 00:00–07:00 reports the previous day. */
+const localDay = (timestamp = Date.now()) => new Date(timestamp + 7 * 3600000).toISOString().slice(0, 10);
+
 /** /admin/reports — Revenue & Ticket Reports + Audit-Purpose CSV Export. */
 export function AdminReportsWorkspace() {
-  const today = new Date().toISOString().slice(0, 10);
-  const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10);
+  const today = localDay();
+  const weekAgo = localDay(Date.now() - 7 * 86400000);
   const [from, setFrom] = useState(weekAgo);
   const [to, setTo] = useState(today);
   const [exportOpen, setExportOpen] = useState(false);
@@ -49,7 +53,7 @@ export function AdminReportsWorkspace() {
 
       {revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> :
         revQ.isError ? <ResourceState status="error" title="Không tải được báo cáo" description={(revQ.error as Error).message} /> : (
-          <Space direction="vertical" size="large" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="large" style={{ width: '100%' }}>
             <div className="vm-kpi-grid">
               <Card><Statistic title="Thực thu (VND)" value={totals?.actualCollectedMinor ?? 0} suffix="₫" /></Card>
               <Card><Statistic title="Hoàn tiền thành công" value={totals?.successfulRefundMinor ?? 0} suffix="₫" /></Card>
@@ -136,6 +140,20 @@ export function AdminAccountsWorkspace({ focusPassenger = false }: { focusPassen
   const [passenger, setPassenger] = useState<Awaited<ReturnType<typeof adminApi.getPassenger>> | null>(null);
 
   const q = useQuery({ queryKey: ['admin', 'accounts', keyword], queryFn: () => adminApi.accounts({ keyword: keyword || undefined }) });
+  const [roleTarget, setRoleTarget] = useState<{ userId: string; email: string; roles: string[] } | null>(null);
+  const [roleChoice, setRoleChoice] = useState<'Passenger' | 'StationStaff' | 'Admin'>('Passenger');
+  const [roleReason, setRoleReason] = useState('');
+  const roleMut = useMutation({
+    mutationFn: () => adminApi.updateRoles(roleTarget!.userId, ['Passenger', roleChoice], roleReason.trim()),
+    onSuccess: () => { message.success('Đã cập nhật vai trò tài khoản.'); setRoleTarget(null); setRoleReason(''); void qc.invalidateQueries({ queryKey: ['admin', 'accounts'] }); },
+    onError: (err: Error) => message.error(err.message),
+  });
+  const openRoles = (account: { userId: string; email: string; roles: string[] }) => {
+    const staffRole = account.roles.find((r) => r === 'Admin' || r === 'StationStaff');
+    setRoleChoice((staffRole as 'Admin' | 'StationStaff' | undefined) ?? 'Passenger');
+    setRoleReason('');
+    setRoleTarget(account);
+  };
   const statusMut = useMutation({
     mutationFn: ({ userId, status }: { userId: string; status: 'ACTIVE' | 'LOCKED' }) =>
       adminApi.updateStatus(userId, status, `Admin toggled status to ${status}`),
@@ -152,7 +170,7 @@ export function AdminAccountsWorkspace({ focusPassenger = false }: { focusPassen
     <section className="page-wrap workspace-page">
       <div className="eyebrow">QUẢN TRỊ · TÀI KHOẢN &amp; HÀNH KHÁCH</div>
       <h1>{focusPassenger ? 'Tra cứu thông tin hành khách (Audit Purpose Gate)' : 'Quản lý Tài khoản &amp; Phân quyền'}</h1>
-      <Space direction="vertical" size="large" style={{ width: '100%' }}>
+      <Space orientation="vertical" size="large" style={{ width: '100%' }}>
         <Card title="Tra cứu PII hành khách (Bắt buộc Audit Purpose)">
           <Space wrap>
             <Input value={piiUserId} onChange={(e) => setPiiUserId(e.target.value)} placeholder="User ID" style={{ width: 260 }} />
@@ -183,6 +201,7 @@ export function AdminAccountsWorkspace({ focusPassenger = false }: { focusPassen
               title: 'Thao tác',
               render: (_, r) => (
                 <Space>
+                  <Button size="small" onClick={() => openRoles(r)}>Phân quyền</Button>
                   <Button size="small" onClick={() => { setPiiUserId(r.userId); }}>Chọn xem PII</Button>
                   <Button size="small" danger={r.status === 'ACTIVE'} onClick={() => statusMut.mutate({ userId: r.userId, status: r.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE' })}>
                     {r.status === 'ACTIVE' ? 'Khóa' : 'Mở khóa'}
@@ -193,6 +212,28 @@ export function AdminAccountsWorkspace({ focusPassenger = false }: { focusPassen
           ]} />
         </Card>
       </Space>
+      <Modal
+        open={Boolean(roleTarget)}
+        title={`Phân quyền · ${roleTarget?.email ?? ''}`}
+        okText="Lưu vai trò"
+        cancelText="Hủy"
+        confirmLoading={roleMut.isPending}
+        okButtonProps={{ disabled: !roleReason.trim() }}
+        onOk={() => roleMut.mutate()}
+        onCancel={() => { if (!roleMut.isPending) { setRoleTarget(null); setRoleReason(''); } }}
+      >
+        <Alert type="info" showIcon style={{ marginBottom: 12 }} title="Luôn giữ vai trò Passenger"
+          description="Nhân viên vẫn dùng được tính năng hành khách cho bản thân (BR-012). Admin và StationStaff không thể cùng tồn tại trên một tài khoản." />
+        <Space orientation="vertical" size="small" style={{ width: '100%' }}>
+          <Select value={roleChoice} onChange={setRoleChoice} style={{ width: '100%' }} options={[
+            { value: 'Passenger', label: 'Passenger (chỉ hành khách)' },
+            { value: 'StationStaff', label: 'StationStaff (nhân viên nhà ga)' },
+            { value: 'Admin', label: 'Admin (quản trị hệ thống)' },
+          ]} />
+          <Input.TextArea rows={3} maxLength={1000} showCount value={roleReason} onChange={(e) => setRoleReason(e.target.value)}
+            placeholder="Lý do thay đổi vai trò (bắt buộc, tối đa 1000 ký tự)" />
+        </Space>
+      </Modal>
     </section>
   );
 }
@@ -202,9 +243,10 @@ export function AdminNetworkWorkspace() {
   const mapQ = useQuery({ queryKey: ['metro', 'map'], queryFn: () => metroApi.map() });
   const [lineId, setLineId] = useState('');
   const [color, setColor] = useState('#009B77');
+  const [colorReason, setColorReason] = useState('');
   const colorMut = useMutation({
-    mutationFn: () => adminApi.updateLineColor(lineId, color),
-    onSuccess: () => message.success('Đã cập nhật màu tuyến #RRGGBB cho VietMap.'),
+    mutationFn: () => adminApi.updateLineColor(lineId, color, colorReason.trim()),
+    onSuccess: () => { message.success('Đã cập nhật màu tuyến #RRGGBB cho VietMap.'); setColorReason(''); void mapQ.refetch(); },
     onError: (err: Error) => message.error(err.message),
   });
 
@@ -216,8 +258,9 @@ export function AdminNetworkWorkspace() {
         <Space wrap>
           <Select value={lineId || undefined} onChange={setLineId} placeholder="Chọn tuyến" style={{ width: 260 }}
             options={(mapQ.data?.lines ?? []).map((l) => ({ value: l.id, label: `${l.code} — ${l.name}` }))} />
-          <Input value={color} onChange={(e) => setColor(e.target.value)} style={{ width: 140 }} />
-          <Button type="primary" loading={colorMut.isPending} disabled={!lineId} onClick={() => colorMut.mutate()}>Lưu màu tuyến</Button>
+          <Input value={color} onChange={(e) => setColor(e.target.value)} style={{ width: 140 }} placeholder="#RRGGBB" />
+          <Input value={colorReason} onChange={(e) => setColorReason(e.target.value)} style={{ width: 260 }} placeholder="Lý do thay đổi (bắt buộc)" maxLength={1000} />
+          <Button type="primary" loading={colorMut.isPending} disabled={!lineId || !colorReason.trim()} onClick={() => colorMut.mutate()}>Lưu màu tuyến</Button>
         </Space>
       </Card>
       <Table rowKey="id" loading={mapQ.isLoading} dataSource={mapQ.data?.lines ?? []} columns={[
@@ -303,7 +346,7 @@ export function AdminOperationsWorkspace({ mode }: { mode: 'schedules' | 'operat
           { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag>{v}</Tag> },
         ]} />
       ) : (
-        <Space direction="vertical" size="large" style={{ width: '100%' }}>
+        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
           <Card title="Theo dõi tải trọng chuyến (GET /api/v1/admin/trip-load)">
             <Table rowKey="plannedTripId" loading={loadQ.isLoading} dataSource={loadQ.data ?? []} columns={[
               { title: 'Chuyến', render: (_, r) => r.tripCode || r.plannedTripId },
@@ -376,14 +419,14 @@ export function AdminEscalationsWorkspace() {
           ]} />
         </Card>
         <Card title="Duyệt hoàn tiền theo ID (Chỉ hỗ trợ Approve)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Space.Compact style={{ width: '100%' }}>
               <Input value={refundId} onChange={(e) => setRefundId(e.target.value)} placeholder="Nhập Refund Request ID" />
               <Button loading={getRefMut.isPending} onClick={() => getRefMut.mutate()}>Tải</Button>
             </Space.Compact>
             {refundData && (
               <>
-                <Alert type="info" showIcon message={`${refundData.requestCode || refundData.id} · ${refundData.status}`}
+                <Alert type="info" showIcon title={`${refundData.requestCode || refundData.id} · ${refundData.status}`}
                   description={`Yêu cầu hoàn: ${formatVnd(refundData.requestedAmountMinor)} · Lý do: ${refundData.reasonType}`} />
                 <Input type="number" value={refundAmt} onChange={(e) => setRefundAmt(e.target.value)} placeholder="Số tiền duyệt (VND)" />
                 <Input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Lý do duyệt (decisionReason *)" />

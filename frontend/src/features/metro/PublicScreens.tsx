@@ -6,6 +6,8 @@ import { useMetroResource } from '../../hooks/useMetroResource';
 import { useSessionStore } from '../../app/session-store';
 import { ResourceState } from '../../shared/ui/ResourceState';
 
+export { MyTicketsPage } from '../tickets/MyTicketsPage';
+
 function Page({ title, eyebrow, description, children }: { title: string; eyebrow: string; description: string; children: React.ReactNode }) {
   return <section className="page-wrap metro-screen"><header className="metro-screen-header"><div className="eyebrow">{eyebrow}</div><h1>{title}</h1><p className="lead">{description}</p></header>{children}</section>;
 }
@@ -216,20 +218,6 @@ export function AuthPage() {
     {message && <ResourceState status="success" title={message} />}
     <button type="button" className="button button-secondary" onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setError(''); setMessage(''); }}>
       {mode === 'login' ? 'Chưa có tài khoản? Đăng ký' : 'Đã có tài khoản? Đăng nhập'}</button>
-  </section>;
-}
-
-export function MyTicketsPage() {
-  const tickets = useMetroResource(() => metroApi.tickets(1), []);
-  const [qr, setQr] = useState<Record<string, string>>({});
-  const loadQr = async (id: string) => { const url = await metroApi.ticketQr(id); setQr((current) => ({ ...current, [id]: url })); };
-  return <section className="page-wrap workspace-page"><div className="eyebrow">VÉ CỦA TÔI</div><h1>Vé điện tử</h1>
-    <Status resource={tickets} />
-    <div className="metro-station-grid">{tickets.data?.items.map((t) => <article key={t.id} className="metro-card">
-      <h2>{t.ticketCode ?? t.id}</h2><p>{t.productName ?? '—'} · {t.status ?? '—'}</p>
-      <button type="button" className="button button-secondary" onClick={() => void loadQr(t.id)}>Xem QR</button>
-      {qr[t.id] && <img className="metro-qr" src={qr[t.id]} alt={`QR của vé ${t.ticketCode ?? t.id}`} />}
-    </article>)}</div>
   </section>;
 }
 

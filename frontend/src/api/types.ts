@@ -51,11 +51,16 @@ export type ServiceStatusResponse = { operatorCode?: string; overallStatus: stri
 
 export type TokenResult = { accessToken: string; refreshToken: string; expiresAt: string };
 export type RegisterResult = { userId: string; devVerificationCode?: string };
-export type MeResult = { userId: string; email: string; fullName: string; roles: string[]; profileStatus: string };
+export type MeResult = { userId: string; email: string; fullName: string; roles: string[]; profileStatus: string; operatorMember?: boolean };
 
-export type TicketItem = { id: string; ticketCode?: string; status?: string; productName?: string;
-  validFrom?: string; validUntil?: string; originStationId?: string; destinationStationId?: string };
-export type TicketPage = { items: TicketItem[]; page: number; pageSize: number; total: number };
+export type TicketItem = { id: string; code: string; productType: string; status: string;
+  issuanceStatus: string; effectiveFrom: string | null; endExclusive: string | null; serviceDate: string | null;
+  originStationId: string | null; destinationStationId: string | null; qrAvailable: boolean; eligibilityGroup: string | null };
+export type TicketPage<T = TicketItem> = { items: T[]; page: number; pageSize: number; total: number };
+export type TicketDetail = { ticket: TicketItem; tripSuggestions: Array<{
+  plannedTripId: string | null; departureAt: string | null; status: string; updatedAt: string; isReservation: boolean;
+}> };
+export type HistoryFilters = { fromDate?: string; toDate?: string };
 
 // Extended DTOs for Booking, Payment, Refund, Ticket Change, Profile, Eligibility, Gate & Admin
 export type BookingResponse = {
@@ -73,9 +78,17 @@ export type TripSuggestionResponse = {
   notice?: string; holdsCapacity?: boolean;
 };
 export type OrderHistoryItem = {
-  id: string; code?: string; orderCode?: string; version?: number; status: string;
-  totalMinor: number; currency?: string; createdAt: string; paidAt?: string | null;
-  issuedAt?: string | null; beneficiaryName?: string | null; productType?: string | null;
+  id: string; code: string; version: number; status: string;
+  totalMinor: number; currency: string; createdAt: string; paidAt: string | null; freeConfirmedAt: string | null;
+  issuedAt: string | null; beneficiaryName: string | null; productType: string;
+  versions: Array<{ version: number; status: string; productType: string; serviceDate: string | null;
+    totalMinor: number; eligibilityGroup: string | null }>;
+};
+export type PaymentHistoryItem = {
+  id: string; orderId: string; orderVersion: number | null; code: string;
+  amountMinor: number; currency: string; status: string; reconciliationStatus: string;
+  initiatedAt: string; succeededAt: string | null;
+  refunds: Array<{ id: string; amountMinor: number; status: string }>;
 };
 export type PaymentResponse = {
   id: string; orderId: string; paymentCode?: string; provider?: string; status: string;
@@ -98,13 +111,23 @@ export type ProfileResponse = {
   userId?: string; email: string; fullName: string; birthDate?: string | null;
   locale?: string; phoneNumber?: string | null; emailNotifications?: boolean;
   citizenIdLast4?: string | null; bankCode?: string | null; bankAccountLast4?: string | null;
-  bankHolderName?: string | null; status: string; identityFieldsLocked?: boolean;
+  bankHolderName?: string | null; status: string; updatedAt?: string; identityFieldsLocked?: boolean;
+};
+export type EligibilityAttachmentItem = {
+  id: string; fileName: string; contentType: string; size: number;
+  uploadedAt?: string; purgedAt?: string | null; replacedAt?: string | null;
+};
+export type EligibilityDecisionItem = {
+  id?: string; status: string; reason?: string | null; actorUserId?: string;
+  occurredAt: string; validFrom?: string | null; validTo?: string | null;
 };
 export type EligibilityEvidenceItem = {
   id: string; category: string; status: string; validFrom?: string | null; validTo?: string | null;
-  decisionReason?: string | null; evidenceHold?: boolean;
-  attachments?: Array<{ id: string; fileName: string; contentType: string; sizeBytes: number }>;
-  decisions?: Array<{ decision: string; reason?: string; decidedAt: string }>;
+  fileName?: string | null; contentType?: string | null; size?: number | null;
+  decisionReason?: string | null; decidedAt?: string | null; createdAt?: string; updatedAt?: string;
+  evidenceHold?: boolean;
+  attachments?: EligibilityAttachmentItem[];
+  decisions?: EligibilityDecisionItem[];
 };
 export type GateScanResult = {
   requestId: string; decision: 'Allow' | 'Deny' | 'Pending' | string;
