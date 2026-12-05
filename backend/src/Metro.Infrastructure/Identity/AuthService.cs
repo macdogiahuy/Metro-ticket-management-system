@@ -155,10 +155,15 @@ public sealed class AuthService(
         var user = await users.FindByIdAsync(userId)
             ?? throw new AuthException("USER_NOT_FOUND", StatusCodes.Status404NotFound, "Account not found.");
         var profile = await db.UserProfiles.AsNoTracking().FirstOrDefaultAsync(x => x.UserId == userId, cancellationToken);
+        // IgnoreQueryFilters: this runs before any operator is resolved, so the tenant filter would
+        // otherwise hide the caller's own membership and report every account as operator-less.
+        var operatorMember = await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
+            .AnyAsync(x => x.UserId == userId && x.Status == "ACTIVE", cancellationToken);
         return new MeResult(user.Id, user.Email ?? string.Empty,
             profile?.FullName ?? string.Empty,
             (await users.GetRolesAsync(user)).ToArray(),
-            profile?.Status ?? "PENDING");
+            profile?.Status ?? "PENDING",
+            operatorMember);
     }
 
     private async Task<TokenResult> IssueTokensAsync(IdentityUser user, CancellationToken cancellationToken)
