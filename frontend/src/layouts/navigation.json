@@ -15,6 +15,6 @@
     ["Vé & bảng giá", "/admin/products"], ["Lịch & chuyến tàu", "/admin/schedules"],
     ["Thông tin hành khách", "/admin/passengers"], ["Duyệt hồ sơ ưu tiên", "/admin/eligibility-reviews"],
     ["Phiên bản chính sách giá", "/admin/fares"], ["Chính sách ưu tiên", "/admin/eligibility"],
-    ["Vận hành & tình trạng", "/admin/operations"], ["Xử lý tại cổng", "/admin/gate-escalations"], ["Báo cáo", "/admin/reports"]
+    ["Vận hành & tình trạng", "/admin/operations"], ["Thông báo dịch vụ", "/admin/notices"], ["Xử lý tại cổng", "/admin/gate-escalations"], ["Báo cáo", "/admin/reports"]
   ]
 }
