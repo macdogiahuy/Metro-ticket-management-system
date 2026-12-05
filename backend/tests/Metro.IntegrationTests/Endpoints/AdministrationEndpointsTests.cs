@@ -170,6 +170,43 @@ public sealed class AdministrationEndpointsTests(MetroWebApplicationFactory fact
 
     [PostgreSqlFact]
     [Trait("Category", "PostgreSQL")]
+    public async Task Reissuing_the_same_roles_repairs_an_account_left_without_operator_membership()
+    {
+        var admin = await CreateAccountAsync("Admin");
+        var target = await CreateAccountAsync("StationStaff");
+        using var client = Client(admin);
+
+        // Legacy drift observed in real data: the Identity role exists but the membership row is gone,
+        // so the account holds "StationStaff" and gets OPERATOR_FORBIDDEN everywhere.
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var membership = await db.OperatorAccounts.IgnoreQueryFilters().SingleAsync(x => x.UserId == target.Id);
+            scope.ServiceProvider.GetRequiredService<IOperatorContext>().CurrentOperatorId = membership.OperatorId;
+            db.OperatorAccounts.Remove(membership);
+            await db.SaveChangesAsync();
+        }
+
+        // Re-issuing the identical role set must repair the drift instead of being a silent no-op.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/v1/admin/accounts/{target.Id}/roles",
+            new { roles = new[] { "StationStaff" }, reason = "Repair missing operator membership" })).StatusCode);
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var membership = await db.OperatorAccounts.IgnoreQueryFilters().SingleAsync(x => x.UserId == target.Id);
+            Assert.Equal("STAFF", membership.AccountType);
+            Assert.Equal("ACTIVE", membership.Status);
+        }
+
+        // A genuinely consistent account still stays a true no-op (no extra audit row).
+        var auditCount = (await AuditsAsync(admin.Id, "ACCOUNT_ROLES_CHANGED")).Length;
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsJsonAsync($"/api/v1/admin/accounts/{target.Id}/roles",
+            new { roles = new[] { "StationStaff" }, reason = "Replay" })).StatusCode);
+        Assert.Equal(auditCount, (await AuditsAsync(admin.Id, "ACCOUNT_ROLES_CHANGED")).Length);
+    }
+
+    [PostgreSqlFact]
+    [Trait("Category", "PostgreSQL")]
     public async Task Locking_an_account_also_locks_its_operator_membership()
     {
         var admin = await CreateAccountAsync("Admin");

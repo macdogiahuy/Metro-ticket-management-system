@@ -66,7 +66,11 @@ public sealed class AdministrationService(ApplicationDbContext db, UserManager<I
             var user = await UserAsync(userId, ct);
             if (!user.EmailConfirmed) throw Error("EMAIL_NOT_VERIFIED", 409, "Verify email before assigning roles.");
             var previous = (await users.GetRolesAsync(user)).Order().ToArray();
-            if (previous.SequenceEqual(desired)) return;
+            var rolesChanged = !previous.SequenceEqual(desired);
+            // Re-issuing the same role must still repair an account left inconsistent by earlier data
+            // (role granted, operator membership missing). Treating it as a pure no-op is what made the
+            // broken accounts impossible to fix from the admin screen.
+            if (!rolesChanged && await IsOperatorMembershipConsistentAsync(actorId, userId, desired, ct)) return;
             var added = desired.Except(previous).ToArray();
             if (added.Any(x => x is "Admin" or "StationStaff") &&
                 !await db.UserProfiles.AnyAsync(x => x.UserId == userId && x.Status == "ACTIVE", ct))
@@ -86,6 +90,39 @@ public sealed class AdministrationService(ApplicationDbContext db, UserManager<I
     }
 
     /// <summary>
+    /// Read-only twin of <see cref="SyncOperatorMembershipAsync"/>: true when the membership already matches
+    /// the roles, so a repeated request can stay a true no-op.
+    /// </summary>
+    private async Task<bool> IsOperatorMembershipConsistentAsync(string actorId, string userId, string[] desired, CancellationToken ct)
+    {
+        var accountType = ExpectedAccountType(desired);
+        var rows = await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.UserId == userId).ToArrayAsync(ct);
+        if (accountType is null) return rows.All(a => a.AccountType == "PASSENGER" && !a.MfaRequired);
+
+        var target = await ResolveOperatorAsync(actorId, userId, ct);
+        return target is { } operatorId && rows.Any(a =>
+            a.OperatorId == operatorId && a.AccountType == accountType && a.Status == "ACTIVE" && a.MfaRequired);
+    }
+
+    private static string? ExpectedAccountType(string[] desired) =>
+        desired.Contains("Admin") ? "ADMIN" : desired.Contains("StationStaff") ? "STAFF" : null;
+
+    /// <summary>
+    /// Attach the membership to the operator the acting administrator belongs to, falling back to the
+    /// operator this account already had so a role change never silently moves it between tenants.
+    /// </summary>
+    private async Task<Guid?> ResolveOperatorAsync(string actorId, string userId, CancellationToken ct)
+    {
+        var operatorId = await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.UserId == actorId && a.Status == "ACTIVE")
+            .OrderBy(a => a.Id).Select(a => (Guid?)a.OperatorId).FirstOrDefaultAsync(ct);
+        return operatorId ?? await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
+            .Where(a => a.UserId == userId)
+            .OrderBy(a => a.Id).Select(a => (Guid?)a.OperatorId).FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>
     /// An Identity role alone does not authorize operator-scoped work: every /api/v1/admin domain service
     /// resolves the actor through metro.operator_accounts and throws OPERATOR_FORBIDDEN when no ACTIVE row
     /// exists. Roles and membership must therefore move together, otherwise an account holds "Admin" yet
@@ -94,15 +131,8 @@ public sealed class AdministrationService(ApplicationDbContext db, UserManager<I
     /// </summary>
     private async Task SyncOperatorMembershipAsync(string actorId, string userId, string[] desired, CancellationToken ct)
     {
-        var accountType = desired.Contains("Admin") ? "ADMIN" : desired.Contains("StationStaff") ? "STAFF" : null;
-        // Attach the membership to the operator the acting administrator belongs to, falling back to the
-        // operator this account already had so a role change never silently moves an account between tenants.
-        var operatorId = await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
-            .Where(a => a.UserId == actorId && a.Status == "ACTIVE")
-            .OrderBy(a => a.Id).Select(a => (Guid?)a.OperatorId).FirstOrDefaultAsync(ct);
-        operatorId ??= await db.OperatorAccounts.IgnoreQueryFilters().AsNoTracking()
-            .Where(a => a.UserId == userId)
-            .OrderBy(a => a.Id).Select(a => (Guid?)a.OperatorId).FirstOrDefaultAsync(ct);
+        var accountType = ExpectedAccountType(desired);
+        var operatorId = await ResolveOperatorAsync(actorId, userId, ct);
 
         var memberships = await db.OperatorAccounts.IgnoreQueryFilters()
             .Where(a => a.UserId == userId).OrderBy(a => a.Id).ToArrayAsync(ct);
