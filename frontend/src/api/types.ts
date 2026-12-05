@@ -58,7 +58,7 @@ export type ServiceStatusResponse = { operatorCode?: string; overallStatus: stri
 
 export type TokenResult = { accessToken: string; refreshToken: string; expiresAt: string };
 export type RegisterResult = { userId: string; devVerificationCode?: string };
-export type MeResult = { userId: string; email: string; fullName: string; roles: string[]; profileStatus: string };
+export type MeResult = { userId: string; email: string; fullName: string; roles: string[]; profileStatus: string; operatorMember?: boolean };
 
 export type TicketItem = { id: string; code: string; productType: string; status: string;
   issuanceStatus: string; effectiveFrom: string | null; endExclusive: string | null; serviceDate: string | null;

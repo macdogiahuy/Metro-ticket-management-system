@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Input, Modal, Select, Space, Statistic, Table, Tag, message } from 'antd';
+import { Alert, Button, Card, Input, Modal, Select, Space, Statistic, Table, Tag } from 'antd';
+import { message } from '../../lib/antd-feedback';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { adminApi, gateApi, metroApi, paymentApi } from '../../api/endpoints';
 import { ResourceState } from '../../shared/ui/ResourceState';
@@ -50,7 +51,7 @@ export function AdminReportsWorkspace() {
 
       {revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> :
         revQ.isError ? <ResourceState status="error" title="Không tải được báo cáo" description={(revQ.error as Error).message} /> : (
-          <Space direction="vertical" size="large" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="large" style={{ width: '100%' }}>
             <div className="vm-kpi-grid">
               <Card><Statistic title="Thực thu (VND)" value={totals?.actualCollectedMinor ?? 0} suffix="₫" /></Card>
               <Card><Statistic title="Hoàn tiền thành công" value={totals?.successfulRefundMinor ?? 0} suffix="₫" /></Card>
@@ -188,7 +189,7 @@ export function AdminEscalationsWorkspace() {
           ]} />
         </Card>
         <Card title="Duyệt hoàn tiền theo ID (Chỉ hỗ trợ Approve)">
-          <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Space.Compact style={{ width: '100%' }}>
               <Input value={refundId} onChange={(e) => setRefundId(e.target.value)} placeholder="Nhập Refund Request ID" />
               <Button loading={getRefMut.isPending} onClick={() => getRefMut.mutate()}>Tải</Button>

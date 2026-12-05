@@ -9,6 +9,12 @@ export type SessionUser = {
   fullName: string;
   roles: MetroRole[];
   profileStatus: string;
+  /**
+   * ACTIVE operator membership. Roles alone do not grant admin/staff data access: the backend resolves
+   * every operator-scoped service through metro.operator_accounts, so an account can hold "Admin" and
+   * still get 403 everywhere. Undefined means "not reported" and must not be treated as false.
+   */
+  operatorMember?: boolean;
 };
 
 type SessionTokens = {
