@@ -78,7 +78,8 @@ export const idempotent = {
 
 import type {
   BookingResponse, EligibilityEvidenceItem,
-  GateEscalationItem, GateScanResult, GateTicketLookup, HistoryFilters, OrderHistoryItem, PagedResult, PaymentHistoryItem,
+  GateEscalationItem, GateQrAccessRequest, GateQrChallengeRequest, GateQrReceipt, GateScanResult, GateTicketLookup,
+  HistoryFilters, OrderHistoryItem, PagedResult, PaymentHistoryItem,
   PaymentResponse, ProfileResponse, RefundResponse, RevenueReportResponse,
   TicketChangeResponse, TicketReportResponse, TripSuggestionResponse,
 } from './types';
@@ -184,14 +185,14 @@ export const gateApi = {
     unwrap<GateTicketLookup>(apiClient.post('/api/v1/gate/lookup', body, withOperator())),
   escalations: (page = 1) =>
     unwrap<PagedResult<GateEscalationItem>>(apiClient.get('/api/v1/gate/escalations', withOperator({ page, pageSize: 20 }))),
-  createQrChallenge: (ticketId: string) =>
-    unwrap<{ challengeId: string; expiresAt?: string }>(apiClient.post(`/api/v1/gate/tickets/${ticketId}/qr-challenges`, {}, { ...withOperator(), ...idemHeaders('qr-chal') })),
-  requestQrSupport: (ticketId: string, body: Record<string, unknown>) =>
-    unwrap<{ requestId: string; status: string }>(apiClient.post(`/api/v1/gate/tickets/${ticketId}/qr-support`, body, { ...withOperator(), ...idemHeaders('qr-sup') })),
-  getQrImage: async (requestId: string) => {
-    const res = await apiClient.get(`/api/v1/gate/qr-requests/${requestId}/image`, { ...withOperator(), responseType: 'blob' });
-    return URL.createObjectURL(res.data as Blob);
-  },
+  createQrChallenge: (ticketId: string, body: GateQrChallengeRequest) =>
+    unwrap<GateQrReceipt>(apiClient.post(`/api/v1/gate/tickets/${ticketId}/qr-challenges`, body, { ...withOperator(), ...idemHeaders('qr-chal', body.requestId) })),
+  requestQrSupport: (ticketId: string, body: GateQrAccessRequest) =>
+    unwrap<GateQrReceipt>(apiClient.post(`/api/v1/gate/tickets/${ticketId}/qr-support`, body, { ...withOperator(), ...idemHeaders('qr-sup', body.requestId) })),
+  getQrReceipt: (requestId: string) =>
+    unwrap<GateQrReceipt>(apiClient.get(`/api/v1/gate/qr-requests/${requestId}`, withOperator())),
+  getQrImage: (requestId: string, signal: AbortSignal) =>
+    unwrap<Blob>(apiClient.get(`/api/v1/gate/qr-requests/${requestId}/image`, { ...withOperator(), responseType: 'blob', signal })),
 };
 
 export const adminApi = {

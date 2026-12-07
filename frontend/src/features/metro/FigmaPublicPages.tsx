@@ -165,8 +165,8 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
   const [stationOptions, setStationOptions] = useState<StationCatalogItem[]>([]);
   const [from, setFrom] = useState(searchParams.get('origin') || '');
   const [to, setTo] = useState(searchParams.get('destination') || '');
-  const [date, setDate] = useState(() => searchParams.get('date') || new Date().toISOString().slice(0, 10));
-  const [productCode, setProductCode] = useState(() => searchParams.get('product') || import.meta.env.VITE_PRODUCT_CODE_SINGLE || 'SINGLE_TRIP');
+  const [date, setDate] = useState(() => searchParams.get('date') || vietnamToday());
+  const [productCode, setProductCode] = useState(() => searchParams.get('product') || SINGLE_PRODUCT_CODE);
   const [eligibilityGroup, setEligibilityGroup] = useState(() => searchParams.get('group') || 'ORDINARY');
   const [result, setResult] = useState<JourneyOption | null>(null);
   const [quote, setQuote] = useState<FareQuoteResponse | null>(null);
@@ -205,18 +205,14 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
       const best = journeys.options[0] || null;
       setResult(best);
       onResults?.(journeys.options);
-      try {
-        const q = await metroApi.fareQuote({
-          productCode,
-          originStationId: productCode === 'SINGLE_TRIP' ? from : undefined,
-          destinationStationId: productCode === 'SINGLE_TRIP' ? to : undefined,
-          travelDate: productCode === 'SINGLE_TRIP' ? date : undefined,
-          eligibilityGroup,
-        });
-        setQuote(q);
-      } catch {
-        // Journey options can still display even when fare quote product code isn't published yet.
-      }
+      const q = await metroApi.fareQuote({
+        productCode,
+        originStationId: productCode === SINGLE_PRODUCT_CODE ? from : undefined,
+        destinationStationId: productCode === SINGLE_PRODUCT_CODE ? to : undefined,
+        travelDate: productCode === SINGLE_PRODUCT_CODE ? date : undefined,
+        eligibilityGroup,
+      });
+      setQuote(q);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -226,8 +222,8 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
 
   const fromStation = stationOptions.find((s) => s.id === from);
   const toStation = stationOptions.find((s) => s.id === to);
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const maxDateStr = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const todayStr = vietnamToday();
+  const maxDateStr = vietnamTodayPlusDays(7);
 
   return (
     <div className={`journey-widget ${compact ? 'compact' : ''}`}>
@@ -271,10 +267,10 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
           <div className="input-like">
             <Icon name="ticket" size={18} />
             <select value={productCode} onChange={(e) => setProductCode(e.target.value)}>
-              <option value="SINGLE_TRIP">Vé lượt</option>
-              <option value="DAY">Vé ngày</option>
-              <option value="WEEK">Vé tuần</option>
-              <option value="MONTH">Vé tháng</option>
+              <option value={SINGLE_PRODUCT_CODE}>Vé lượt</option>
+              <option value={PASS_DAY_PRODUCT_CODE || 'DAY'}>Vé ngày</option>
+              <option value={PASS_WEEK_PRODUCT_CODE || 'WEEK'}>Vé tuần</option>
+              <option value={PASS_MONTHLY_PRODUCT_CODE || 'MONTH'}>Vé tháng</option>
             </select>
           </div>
         </label>
@@ -679,11 +675,33 @@ export function FigmaRoutesPage() {
   );
 }
 
-const ticketTypes = [
-  { name: 'Vé lượt', productCode: import.meta.env.VITE_PRODUCT_CODE_SINGLE || 'SINGLE_TRIP', unit: 'theo hành trình', icon: 'ticket', note: 'Linh hoạt theo từng lượt đi', features: ['Sử dụng cho một lượt đi', 'Giá theo quãng đường', 'Mã QR trực tuyến an toàn'] },
-  { name: 'Vé ngày', productCode: import.meta.env.VITE_PRODUCT_CODE_DAY || 'DAY', unit: 'trong ngày', icon: 'calendar', note: 'Tối ưu cho khách di chuyển nhiều chặng', features: ['Đi không giới hạn theo chính sách', 'Hiệu lực theo ngày', 'Mã QR trực tuyến tiện lợi'], popular: true },
-  { name: 'Vé tuần', productCode: import.meta.env.VITE_PRODUCT_CODE_WEEK || 'WEEK', unit: '7 ngày', icon: 'card', note: 'Thuận tiện cho tuần công tác & học tập', features: ['Đi lại linh hoạt 7 ngày', 'Quản lý trong Ví vé của tôi', 'Thanh toán MoMo nhanh chóng'] },
-  { name: 'Vé tháng', productCode: import.meta.env.VITE_PRODUCT_CODE_MONTH || 'MONTH', unit: '30 ngày', icon: 'user', note: 'Tiết kiệm cho hành khách thường xuyên & HSSV/NCT', features: ['Hỗ trợ áp dụng hồ sơ ưu tiên', 'Quản lý lịch sử giao dịch', 'Tự động tính ưu đãi hợp lệ'] },
+/** Published single-journey ticket product code (VITE_PRODUCT_CODE_SINGLE, fallback SINGLE_TRIP). */
+const SINGLE_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_SINGLE || 'SINGLE_TRIP';
+/** Pass ticket product codes from env; empty string means not configured/published. */
+const PASS_DAY_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_DAY || '';
+const PASS_WEEK_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_WEEK || '';
+const PASS_MONTHLY_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_MONTHLY || '';
+/** Local calendar date in Vietnam (UTC+7), never UTC. */
+const toVietnamDate = (timestamp: number) => new Date(timestamp + 7 * 3600000).toISOString().slice(0, 10);
+const vietnamToday = () => toVietnamDate(Date.now());
+const vietnamTodayPlusDays = (days: number) => toVietnamDate(Date.now() + days * 86400000);
+
+interface TicketTypeDef {
+  name: string;
+  productCode: string;
+  unit: string;
+  icon: string;
+  note: string;
+  features: string[];
+  popular?: boolean;
+  available: boolean;
+}
+
+const ticketTypes: TicketTypeDef[] = [
+  { name: 'Vé lượt', productCode: SINGLE_PRODUCT_CODE, unit: 'theo hành trình', icon: 'ticket', note: 'Linh tự chọn theo từng lượt đi', features: ['Sử dụng cho một lượt đi', 'Giá theo quãng đường', 'Mã QR trực tuyến an toàn'], available: true },
+  { name: 'Vé ngày', productCode: PASS_DAY_PRODUCT_CODE, unit: 'trong ngày', icon: 'calendar', note: 'Tối ưu cho khách di chuyển nhiều chặng', features: ['Đi không giới hạn theo chính sách', 'Hiệu lực theo ngày', 'Mã QR trực tuyến tiện lợi'], popular: true, available: Boolean(PASS_DAY_PRODUCT_CODE) },
+  { name: 'Vé tuần', productCode: PASS_WEEK_PRODUCT_CODE, unit: '7 ngày', icon: 'card', note: 'Thuận tiện cho tuần công tác & học tập', features: ['Đi lại linh hoạt 7 ngày', 'Quản lý trong Ví vé của tôi', 'Thanh toán MoMo nhanh chóng'], available: Boolean(PASS_WEEK_PRODUCT_CODE) },
+  { name: 'Vé tháng', productCode: PASS_MONTHLY_PRODUCT_CODE, unit: '30 ngày', icon: 'user', note: 'Tiết kiệm cho hành khách thường xuyên & HSSV/NCT', features: ['Hỗ trợ áp dụng hồ sơ ưu tiên', 'Quản lý lịch sử giao dịch', 'Tự động tính ưu đãi hợp lệ'], available: Boolean(PASS_MONTHLY_PRODUCT_CODE) },
 ];
 
 /** /fare & /tickets — Exact Figma Make TicketsPage wired to real FareQuote, Orders, MoMo Payment & QR. */
@@ -701,7 +719,7 @@ export function FigmaTicketsPage() {
   const [stationsOperator, setStationsOperator] = useState('');
   const [origin, setOrigin] = useState('');
   const [destination, setDestination] = useState('');
-  const [serviceDate, setServiceDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [serviceDate, setServiceDate] = useState(() => vietnamToday());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [qrUrl, setQrUrl] = useState('');
@@ -755,7 +773,11 @@ export function FigmaTicketsPage() {
   }, [payment?.id, payment?.status, payment?.waitExpiresAt]);
 
   const quoteTicket = async (index = selected) => {
-    const isSingle = ticketTypes[index].productCode === 'SINGLE_TRIP';
+    const ticketType = ticketTypes[index];
+    if (!ticketType.available) {
+      throw new Error('Loại vé này chưa được công bố trong hệ thống hiện tại.');
+    }
+    const isSingle = ticketType.productCode === SINGLE_PRODUCT_CODE;
     if (isSingle && (!origin || !destination || origin === destination)) {
       throw new Error('Vui lòng chọn hai ga khác nhau cho Vé lượt.');
     }
@@ -777,7 +799,12 @@ export function FigmaTicketsPage() {
     setOrder(null);
     setPayment(null);
     setError('');
-    if (!origin && ticketTypes[index].productCode === 'SINGLE_TRIP') return;
+    const ticketType = ticketTypes[index];
+    if (!ticketType.available) {
+      setError('Loại vé này chưa được công bố trong hệ thống hiện tại.');
+      return;
+    }
+    if (!origin && ticketTypes[index].productCode === SINGLE_PRODUCT_CODE) return;
     setBusy(true);
     try { await quoteTicket(index); } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
   };
@@ -786,7 +813,7 @@ export function FigmaTicketsPage() {
     setBusy(true);
     setError('');
     try {
-      const isSingle = ticketTypes[selected].productCode === 'SINGLE_TRIP';
+      const isSingle = ticketTypes[selected].productCode === SINGLE_PRODUCT_CODE;
       if (step === 1) {
         await quoteTicket(selected);
         setStep(2);
@@ -864,9 +891,9 @@ export function FigmaTicketsPage() {
     );
   }
 
-  const todayStr = new Date().toISOString().slice(0, 10);
-  const maxDateStr = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
-  const isSingle = ticketTypes[selected].productCode === 'SINGLE_TRIP';
+  const todayStr = vietnamToday();
+  const maxDateStr = vietnamTodayPlusDays(7);
+  const isSingle = ticketTypes[selected].productCode === SINGLE_PRODUCT_CODE;
 
   return (
     <main className="page tickets-page">

@@ -146,6 +146,19 @@ export type GateTicketLookup = {
   effectiveFrom?: string | null; expiresAt?: string | null;
   openJourneyId?: string | null; pairedJourneyId?: string | null; passengerName?: string | null;
 };
+export type GateQrChallengeRequest = {
+  requestId: string; operationId: string; action: 'DISPLAY' | 'REPLACE';
+  fullName: string; birthDate: string; reason: string;
+};
+export type GateQrAccessRequest = GateQrChallengeRequest & (
+  | { verificationMethod: 'EMAIL'; challengeId: string; emailCode: string }
+  | { verificationMethod: 'DOCUMENT'; noEmailAccess: boolean; documentMatchesProfile: boolean; evidenceReference: string }
+);
+export type GateQrReceipt = {
+  requestId: string; operationId: string; ticketId: string;
+  status: 'QUEUED' | 'Pending' | 'DENIED' | 'READY'; code: string;
+  challengeId?: string | null; expiresAt?: string | null; deliveryStatus?: string | null;
+};
 export type GateEscalationItem = {
   requestId: string; sourceRequestId: string; actorUserId?: string;
   createdAt: string; reason?: string; evidenceReference?: string; status?: string;
