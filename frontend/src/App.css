@@ -64,7 +64,7 @@
 .admin-reports-page .reports-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-4); }
 .admin-reports-page .report-title { max-width: none; margin: var(--space-2) 0 0; font-size: clamp(30px, 3vw, 42px); }
 .admin-reports-page .report-subtitle { margin: var(--space-2) 0 0; color: var(--color-text-muted); }
-.admin-reports-page .reports-filters { display: grid; grid-template-columns: minmax(135px, 1fr) minmax(135px, 1fr) minmax(170px, 1.2fr) minmax(170px, 1.2fr) auto; align-items: end; gap: var(--space-3); padding: var(--space-4); margin-bottom: var(--space-3); background: var(--color-surface-paper); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.admin-reports-page .reports-filters { display: grid; grid-template-columns: repeat(3, minmax(150px, 1fr)); align-items: end; gap: var(--space-3); padding: var(--space-4); margin-bottom: var(--space-3); background: var(--color-surface-paper); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
 .admin-reports-page .report-filter { display: grid; min-width: 0; gap: var(--space-1); color: var(--color-text-muted); font-size: 12px; }
 .admin-reports-page .report-filter .ant-select { width: 100%; }
 .admin-reports-page .report-filter-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

@@ -40,7 +40,21 @@ public sealed record RevenueReportResponse(
     string Timezone,
     DateTimeOffset DataAsOf,
     RevenueTotals Totals,
+    IReadOnlyList<RevenueByLineRow> LineRows,
+    PassengerUsageTotals PassengerUsage,
     IReadOnlyList<DailyRevenueRow> Rows);
+
+public sealed record RevenueByLineRow(
+    Guid? LineId,
+    long PaymentCount,
+    long ActualCollectedMinor,
+    long ValidPaidOrderValueMinor,
+    long IncorrectOrExcessCollectedMinor,
+    long SuccessfulRefundMinor,
+    long PendingRefundMinor,
+    long NetCashflowMinor);
+
+public sealed record PassengerUsageTotals(long ValidEntryCount, long ValidExitCount, long UniquePassengerAccountCount);
 
 public sealed record TicketReportTotals(
     long ReadyTicketCount,

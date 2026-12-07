@@ -177,6 +177,12 @@ export type RevenueReportResponse = {
     incorrectOrExcessCollectedMinor: number; successfulRefundMinor: number;
     pendingRefundMinor: number; netCashflowMinor: number; paymentCount: number;
   };
+  lineRows: Array<{
+    lineId: string | null; paymentCount: number; actualCollectedMinor: number;
+    validPaidOrderValueMinor: number; incorrectOrExcessCollectedMinor: number;
+    successfulRefundMinor: number; pendingRefundMinor: number; netCashflowMinor: number;
+  }>;
+  passengerUsage: { validEntryCount: number; validExitCount: number; uniquePassengerAccountCount: number };
   rows: Array<{
     businessDate: string; paymentCount: number; actualCollectedMinor: number;
     validPaidOrderValueMinor: number; incorrectOrExcessCollectedMinor: number;

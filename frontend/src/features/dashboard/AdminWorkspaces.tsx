@@ -20,7 +20,7 @@ const formatReportDate = (value?: string, year = false) => {
 
 /** /admin/reports — Revenue & Ticket Reports + Audit-Purpose CSV Export. */
 export function AdminReportsWorkspace() {
-  const [draft, setDraft] = useState(() => ({ from: todayLocal(Date.now() - 7 * 86400000), to: todayLocal(), lineId: '', ticketProductId: '' }));
+  const [draft, setDraft] = useState(() => ({ from: todayLocal(Date.now() - 7 * 86400000), to: todayLocal(), lineId: '', ticketProductId: '', paymentStatus: '', ticketStatus: '', issuanceStatus: '' }));
   const [applied, setApplied] = useState(draft);
   const [activeReport, setActiveReport] = useState<'revenue' | 'tickets'>('revenue');
   const [ticketPage, setTicketPage] = useState(1);
@@ -30,19 +30,21 @@ export function AdminReportsWorkspace() {
   const linesQ = useQuery({ queryKey: ['admin', 'reports', 'lines'], queryFn: catalogAdminApi.lines });
   const productsQ = useQuery({ queryKey: ['admin', 'reports', 'products'], queryFn: catalogAdminApi.products });
   const reportFilters = { lineId: applied.lineId || undefined, ticketProductId: applied.ticketProductId || undefined };
+  const revenueFilters = { ...reportFilters, paymentStatus: applied.paymentStatus || undefined };
+  const ticketFilters = { ...reportFilters, ticketStatus: applied.ticketStatus || undefined, issuanceStatus: applied.issuanceStatus || undefined };
   const revQ = useQuery({
     queryKey: ['admin', 'reports', 'revenue', applied],
-    queryFn: () => adminApi.revenueReport(applied.from, applied.to, reportFilters),
+    queryFn: () => adminApi.revenueReport(applied.from, applied.to, revenueFilters),
   });
   const tktQ = useQuery({
     queryKey: ['admin', 'reports', 'tickets', applied, ticketPage],
-    queryFn: () => adminApi.ticketsReport(applied.from, applied.to, { ...reportFilters, page: ticketPage, pageSize: 20 }),
+    queryFn: () => adminApi.ticketsReport(applied.from, applied.to, { ...ticketFilters, page: ticketPage, pageSize: 20 }),
   });
 
   const dayCount = (Date.parse(`${draft.to}T00:00:00Z`) - Date.parse(`${draft.from}T00:00:00Z`)) / 86400000 + 1;
   const dateRangeValid = Boolean(draft.from && draft.to) && dayCount >= 1 && dayCount <= 31;
   const dateError = !draft.from || !draft.to ? 'Vui lòng chọn đủ ngày bắt đầu và ngày kết thúc.' : !dateRangeValid ? 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc và khoảng ngày tối đa 31 ngày.' : '';
-  const filtersChanged = draft.from !== applied.from || draft.to !== applied.to || draft.lineId !== applied.lineId || draft.ticketProductId !== applied.ticketProductId;
+  const filtersChanged = Object.keys(draft).some(key => draft[key as keyof typeof draft] !== applied[key as keyof typeof applied]);
   const applyFilters = () => {
     if (!dateRangeValid) return;
     setTicketPage(1);
@@ -50,7 +52,7 @@ export function AdminReportsWorkspace() {
   };
 
   const exportMut = useMutation({
-    mutationFn: () => adminApi.exportRevenueCsv(applied.from, applied.to, exportPurpose.trim(), reportFilters),
+    mutationFn: () => adminApi.exportRevenueCsv(applied.from, applied.to, exportPurpose.trim(), revenueFilters),
     onSuccess: (url) => {
       const a = document.createElement('a');
       a.href = url;
@@ -92,7 +94,7 @@ export function AdminReportsWorkspace() {
   return (
     <section className="page-wrap workspace-page admin-reports-page">
       <header className="reports-heading">
-        <div><div className="eyebrow">QUẢN TRỊ · BÁO CÁO DOANH THU &amp; VÉ (UTC+7)</div><h1 className="report-title">Báo cáo doanh thu &amp; vé</h1><p className="report-subtitle">Tổng hợp theo khoảng ngày và tuyến · Tối đa 31 ngày mỗi lần xem</p></div>
+        <div><div className="eyebrow">QUẢN TRỊ · BÁO CÁO DOANH THU &amp; VÉ (UTC+7)</div><h1 className="report-title">Báo cáo doanh thu &amp; vé</h1><p className="report-subtitle">Tổng hợp theo khoảng ngày và tuyến · Tối đa 31 ngày mỗi lần xem · Tuyến dựa trên gợi ý lưu cùng đơn</p></div>
       </header>
 
       <div className="reports-filters" aria-label="Bộ lọc báo cáo">
@@ -100,7 +102,11 @@ export function AdminReportsWorkspace() {
         <label className="report-filter"><span>Đến ngày</span><Input aria-label="Đến ngày" type="date" value={draft.to} onChange={e => setDraft(v => ({ ...v, to: e.target.value }))} /></label>
         <label className="report-filter"><span>Tuyến</span><Select aria-label="Tuyến" value={draft.lineId || undefined} placeholder="Tất cả tuyến" allowClear loading={linesQ.isLoading} options={(linesQ.data ?? []).map(line => ({ value: line.id, label: `${line.code} · ${line.name}` }))} onChange={value => setDraft(v => ({ ...v, lineId: value ?? '' }))} /></label>
         <label className="report-filter"><span>Sản phẩm vé</span><Select aria-label="Sản phẩm vé" value={draft.ticketProductId || undefined} placeholder="Tất cả sản phẩm" allowClear loading={productsQ.isLoading} options={(productsQ.data ?? []).map(product => ({ value: product.id, label: `${product.code} · ${product.name}` }))} onChange={value => setDraft(v => ({ ...v, ticketProductId: value ?? '' }))} /></label>
-        <div className="report-filter-actions"><Button onClick={() => setDraft({ from: todayLocal(Date.now() - 7 * 86400000), to: todayLocal(), lineId: '', ticketProductId: '' })}>Đặt lại</Button><Button type="primary" disabled={!dateRangeValid} onClick={applyFilters}>Áp dụng</Button>{activeReport === 'revenue' && <Button type="primary" disabled={!dateRangeValid || filtersChanged} onClick={() => setExportOpen(true)}>Xuất CSV</Button>}</div>
+        {activeReport === 'revenue' ? <label className="report-filter"><span>Trạng thái thanh toán</span><Select aria-label="Trạng thái thanh toán" value={draft.paymentStatus || undefined} placeholder="Tất cả trạng thái" allowClear options={[{ value: 'SUCCEEDED', label: 'Đã thanh toán' }, { value: 'PARTIALLY_REFUNDED', label: 'Hoàn một phần' }, { value: 'REFUNDED', label: 'Đã hoàn' }]} onChange={value => setDraft(v => ({ ...v, paymentStatus: value ?? '' }))} /></label> : <>
+          <label className="report-filter"><span>Trạng thái vé</span><Select aria-label="Trạng thái vé" value={draft.ticketStatus || undefined} placeholder="Tất cả trạng thái" allowClear options={['ISSUED', 'ACTIVE', 'IN_USE', 'USED', 'EXPIRED', 'REFUND_PENDING', 'REFUNDED', 'REVOKED'].map(value => ({ value, label: value }))} onChange={value => setDraft(v => ({ ...v, ticketStatus: value ?? '' }))} /></label>
+          <label className="report-filter"><span>Trạng thái phát hành</span><Select aria-label="Trạng thái phát hành" value={draft.issuanceStatus || undefined} placeholder="Tất cả trạng thái" allowClear options={['PENDING', 'READY', 'NEEDS_SUPPORT', 'CANCELLED'].map(value => ({ value, label: value }))} onChange={value => setDraft(v => ({ ...v, issuanceStatus: value ?? '' }))} /></label>
+        </>}
+        <div className="report-filter-actions"><Button onClick={() => setDraft({ from: todayLocal(Date.now() - 7 * 86400000), to: todayLocal(), lineId: '', ticketProductId: '', paymentStatus: '', ticketStatus: '', issuanceStatus: '' })}>Đặt lại</Button><Button type="primary" disabled={!dateRangeValid} onClick={applyFilters}>Áp dụng</Button>{activeReport === 'revenue' && <Button type="primary" disabled={!dateRangeValid || filtersChanged} onClick={() => setExportOpen(true)}>Xuất CSV</Button>}</div>
         <div className="report-filter-hint">{filtersChanged ? 'Bấm Áp dụng để tải lại báo cáo trước khi xuất CSV.' : 'Xuất CSV yêu cầu nhập mục đích để ghi nhận audit.'}</div>
       </div>
       {dateError && <Alert className="report-date-error" type="error" showIcon message={dateError} />}
@@ -109,13 +115,23 @@ export function AdminReportsWorkspace() {
       <Tabs activeKey={activeReport} onChange={key => setActiveReport(key as 'revenue' | 'tickets')} items={[{ key: 'revenue', label: 'Doanh thu' }, { key: 'tickets', label: 'Báo cáo vé' }]} />
 
       {activeReport === 'revenue' && (revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> : revQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo doanh thu" description={(revQ.error as Error).message} /><Button className="report-retry" onClick={() => void revQ.refetch()}>Thử lại</Button></div> : revenueData ? <>
-        <div className="vm-kpi-grid">
+        <div className="vm-kpi-grid report-kpi-grid">
           <Card><Statistic title="Thực thu (VND)" value={totals?.actualCollectedMinor ?? 0} suffix="₫" /></Card>
-          <Card><Statistic title="Hoàn tiền thành công" value={totals?.successfulRefundMinor ?? 0} suffix="₫" /></Card>
+          <Card><Statistic title="Giá trị đơn hợp lệ" value={totals?.validPaidOrderValueMinor ?? 0} suffix="₫" /></Card>
+          <Card><Statistic title="Thu thừa / sai lệch" value={totals?.incorrectOrExcessCollectedMinor ?? 0} suffix="₫" /></Card>
+          <Card><Statistic title="Hoàn thành công" value={totals?.successfulRefundMinor ?? 0} suffix="₫" /></Card>
+          <Card><Statistic title="Hoàn đang chờ" value={totals?.pendingRefundMinor ?? 0} suffix="₫" /></Card>
           <Card><Statistic title="Dòng tiền ròng" value={totals?.netCashflowMinor ?? 0} suffix="₫" /></Card>
-          <Card title="Vé sẵn sàng (READY)" loading={tktQ.isLoading}>{tktQ.isError ? <span className="report-kpi-error">Không tải được báo cáo vé</span> : <Statistic value={tktTotals?.readyTicketCount ?? 0} />}</Card>
+          <Card><Statistic title="Số giao dịch" value={totals?.paymentCount ?? 0} /></Card>
         </div>
-        {revenueData.rows.length === 0 ? <ResourceState className="report-empty" status="empty" title="Chưa có dữ liệu doanh thu" description="Khoảng ngày hoặc bộ lọc này chưa có giao dịch phù hợp." /> : <>
+        <div className="vm-kpi-grid report-passenger-grid" aria-label="Lượt sử dụng vé">
+          <Card><Statistic title="Lượt vào hợp lệ" value={revenueData.passengerUsage.validEntryCount} /></Card>
+          <Card><Statistic title="Lượt ra hợp lệ" value={revenueData.passengerUsage.validExitCount} /></Card>
+          <Card><Statistic title="Tài khoản người đi duy nhất" value={revenueData.passengerUsage.uniquePassengerAccountCount} /></Card>
+        </div>
+        <div className="report-panel-note">Tài khoản duy nhất được đếm theo accountId có lượt vào hợp lệ; số này không khẳng định số người thực tế duy nhất.</div>
+        {revenueData.rows.length === 0 && revenueData.lineRows.length === 0 && revenueData.passengerUsage.validEntryCount === 0 && revenueData.passengerUsage.validExitCount === 0 ? <ResourceState className="report-empty" status="empty" title="Chưa có dữ liệu báo cáo" description="Khoảng ngày hoặc bộ lọc này chưa có giao dịch, vé hoặc lượt sử dụng phù hợp." /> : <>
+          {revenueData.rows.length > 0 && <>
           <Card className="report-panel" title="Biểu đồ dòng tiền theo ngày (UTC+7)" extra={<span className="report-panel-note">Đơn vị: VND · Cập nhật {revenueData.dataAsOf ? new Date(revenueData.dataAsOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}</span>}>
             <div className="report-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={revenueData.rows} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" /><XAxis dataKey="businessDate" tickFormatter={value => formatReportDate(String(value))} /><YAxis tickFormatter={value => Number(value).toLocaleString('vi-VN')} /><Tooltip labelFormatter={value => formatReportDate(String(value), true)} formatter={value => [formatVnd(Number(value)), 'Dòng tiền ròng']} /><Bar dataKey="netCashflowMinor" name="Dòng tiền ròng" fill="var(--color-brand)" radius={[5, 5, 0, 0]} />
@@ -124,6 +140,19 @@ export function AdminReportsWorkspace() {
           <Card className="report-panel" title="Chi tiết doanh thu theo ngày">
             <Table rowKey="businessDate" size="small" scroll={{ x: 850 }} dataSource={revenueData.rows} columns={revenueColumns} pagination={false} />
           </Card>
+          </>}
+          {revenueData.lineRows.length > 0 && <Card className="report-panel" title="Doanh thu theo tuyến">
+            <Table rowKey={row => row.lineId ?? 'unknown-line'} size="small" scroll={{ x: 850 }} dataSource={revenueData.lineRows} columns={[
+              { title: 'Tuyến', dataIndex: 'lineId', key: 'lineId', render: (value: string | null) => value ? lineNames.get(value) ?? value : 'Chưa xác định tuyến' },
+              { title: 'Số thanh toán', dataIndex: 'paymentCount', key: 'paymentCount', align: 'right' as const },
+              { title: 'Thực thu', dataIndex: 'actualCollectedMinor', key: 'actualCollectedMinor', align: 'right' as const, render: (value: number) => formatVnd(value) },
+              { title: 'Đơn hợp lệ', dataIndex: 'validPaidOrderValueMinor', key: 'validPaidOrderValueMinor', align: 'right' as const, render: (value: number) => formatVnd(value) },
+              { title: 'Thu thừa / sai lệch', dataIndex: 'incorrectOrExcessCollectedMinor', key: 'incorrectOrExcessCollectedMinor', align: 'right' as const, render: (value: number) => formatVnd(value) },
+              { title: 'Hoàn thành công', dataIndex: 'successfulRefundMinor', key: 'successfulRefundMinor', align: 'right' as const, render: (value: number) => formatVnd(value) },
+              { title: 'Hoàn đang chờ', dataIndex: 'pendingRefundMinor', key: 'pendingRefundMinor', align: 'right' as const, render: (value: number) => formatVnd(value) },
+              { title: 'Dòng tiền ròng', dataIndex: 'netCashflowMinor', key: 'netCashflowMinor', align: 'right' as const, render: (value: number) => formatVnd(value) },
+            ]} pagination={false} />
+          </Card>}
         </>}
       </> : <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." />)}
 
