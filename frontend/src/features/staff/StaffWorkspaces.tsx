@@ -221,6 +221,7 @@ export function GateScannerWorkspace() {
                         { value: 'CLOSE_JOURNEY', label: 'Đóng hành trình' },
                         { value: 'SUPPLY_ENTRY_AND_EXIT', label: 'Bổ sung lượt vào và ra' },
                       ] : []),
+                    { value: 'CLOSE_SUPPORT', label: 'Đóng hỗ trợ' },
                   ]} />
                   <Input value={resEvidence} disabled={locked} maxLength={1000} onChange={(e) => setResEvidence(e.target.value)} placeholder="Mã bằng chứng nội bộ (CCTV / Biên bản)" />
                   <Input.TextArea value={resReason} disabled={locked} maxLength={1000} onChange={(e) => setResReason(e.target.value)} placeholder="Lý do xử lý (≤ 1000 ký tự)" rows={2} />
