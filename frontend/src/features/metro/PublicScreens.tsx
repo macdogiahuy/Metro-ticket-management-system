@@ -152,7 +152,7 @@ export function JourneyPlannerPage() {
         <b>Phương án {option.optionIndex}</b><span>{option.estimatedDurationMinutes} phút · {option.segmentCount} chặng · {option.transferCount} chuyển tuyến</span>
         <small>{option.legs.map((l) => `${l.lineCode}: ${l.fromStationName} → ${l.toStationName}`).join(' | ')}</small>
       </article>)}
-      {quote ? <p><b>Giá từ Backend:</b> {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: quote.currency }).format(quote.totalAmountMinor / 100)}</p>
+      {quote ? <p><b>Giá từ Backend:</b> {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: quote.currency }).format(quote.totalAmountMinor)}</p>
         : <ResourceState status="empty" title="Chưa có báo giá" description={productCode ? 'Không có sản phẩm vé phù hợp cho hành trình này.' : 'Chưa cấu hình VITE_PRODUCT_CODE_SINGLE; không tự tính giá vé.'} />}
       {quote?.fallbackToOrdinary && <p className="metro-note">Hồ sơ ưu đãi chưa hợp lệ; hệ thống dùng giá vé thường.</p>}
     </div>}
@@ -166,7 +166,7 @@ export function ServiceStatusPage() {
     {status.data && <div className="metro-station-grid">
       <div className="metro-card"><h2>Tổng thể</h2><p>{status.data.overallStatus} · cập nhật {status.data.dataAsOf}</p><p>ETA: {status.data.etaAvailable ? 'có' : 'không'}</p></div>
       <div className="metro-card"><h2>Sự cố</h2>{status.data.activeIncidents.length === 0 ? <ResourceState status="empty" title="Không có sự cố" /> :
-        status.data.activeIncidents.map((i) => <p key={i.id}>{i.code}: {i.title} ({i.status})</p>)}</div>
+        status.data.activeIncidents.map((i) => <p key={i.id}>{i.code}: {i.summary} ({i.status})</p>)}</div>
       <div className="metro-card"><h2>Thông báo</h2>{status.data.notices.length === 0 ? <ResourceState status="empty" title="Không có thông báo" /> :
         status.data.notices.map((n) => <article key={n.id}><h3>{n.title}</h3><p>{n.content}</p></article>)}</div>
     </div>}
