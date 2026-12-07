@@ -103,6 +103,26 @@ describe('FE-07 administration', () => {
     });
   });
 
+  it('renders the revenue chart and daily table from the report API response', async () => {
+    data['api/v1/reports/revenue'] = {
+      from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z',
+      totals: { actualCollectedMinor: 50000, validPaidOrderValueMinor: 50000, incorrectOrExcessCollectedMinor: 0, successfulRefundMinor: 0, pendingRefundMinor: 0, netCashflowMinor: 50000, paymentCount: 1 },
+      rows: [{ businessDate: '2026-12-07', paymentCount: 1, actualCollectedMinor: 50000, validPaidOrderValueMinor: 50000, incorrectOrExcessCollectedMinor: 0, successfulRefundMinor: 0, pendingRefundMinor: 0, netCashflowMinor: 50000 }],
+    };
+    data['api/v1/reports/tickets'] = {
+      from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z',
+      totals: { readyTicketCount: 2, pendingIssuanceTicketCount: 0, freeOrderCount: 0, paidOrderCount: 1 }, page: 1, pageSize: 20, totalRows: 0, rows: [],
+    };
+
+    const view = mount(<AdminReportsWorkspace />);
+
+    expect(await screen.findByText('Chi tiết doanh thu theo ngày')).toBeInTheDocument();
+    expect(screen.getAllByText('50.000 ₫').length).toBeGreaterThan(0);
+    expect(screen.getByText('07/12/2026')).toBeInTheDocument();
+    expect(view.container.querySelector('.report-chart')).not.toBeNull();
+    expect(requests.some(request => request.path === 'api/v1/reports/revenue')).toBe(true);
+  });
+
   it('searches and paginates accounts using backend search, and requires an explicit reason for roles', async () => {
     mount(<AdminAccountsWorkspace />);
     await screen.findByText('Hành khách A');

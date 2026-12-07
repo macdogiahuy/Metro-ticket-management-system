@@ -66,6 +66,8 @@ export function AdminReportsWorkspace() {
 
   const totals = revQ.data?.totals;
   const tktTotals = tktQ.data?.totals;
+  const revenueData = revQ.data;
+  const ticketData = tktQ.data;
   const lineNames = new Map((linesQ.data ?? []).map(line => [line.id, `${line.code} · ${line.name}`]));
   const productNames = new Map((productsQ.data ?? []).map(product => [product.id, `${product.code} · ${product.name}`]));
   const revenueColumns = [
@@ -106,36 +108,36 @@ export function AdminReportsWorkspace() {
 
       <Tabs activeKey={activeReport} onChange={key => setActiveReport(key as 'revenue' | 'tickets')} items={[{ key: 'revenue', label: 'Doanh thu' }, { key: 'tickets', label: 'Báo cáo vé' }]} />
 
-      {activeReport === 'revenue' && (revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> : revQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo doanh thu" description={(revQ.error as Error).message} /><Button className="report-retry" onClick={() => void revQ.refetch()}>Thử lại</Button></div> : <>
+      {activeReport === 'revenue' && (revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> : revQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo doanh thu" description={(revQ.error as Error).message} /><Button className="report-retry" onClick={() => void revQ.refetch()}>Thử lại</Button></div> : revenueData ? <>
         <div className="vm-kpi-grid">
           <Card><Statistic title="Thực thu (VND)" value={totals?.actualCollectedMinor ?? 0} suffix="₫" /></Card>
           <Card><Statistic title="Hoàn tiền thành công" value={totals?.successfulRefundMinor ?? 0} suffix="₫" /></Card>
           <Card><Statistic title="Dòng tiền ròng" value={totals?.netCashflowMinor ?? 0} suffix="₫" /></Card>
           <Card title="Vé sẵn sàng (READY)" loading={tktQ.isLoading}>{tktQ.isError ? <span className="report-kpi-error">Không tải được báo cáo vé</span> : <Statistic value={tktTotals?.readyTicketCount ?? 0} />}</Card>
         </div>
-        {revQ.data.rows.length === 0 ? <ResourceState className="report-empty" status="empty" title="Chưa có dữ liệu doanh thu" description="Khoảng ngày hoặc bộ lọc này chưa có giao dịch phù hợp." /> : <>
-          <Card className="report-panel" title="Biểu đồ dòng tiền theo ngày (UTC+7)" extra={<span className="report-panel-note">Đơn vị: VND · Cập nhật {revQ.data.dataAsOf ? new Date(revQ.data.dataAsOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}</span>}>
-            <div className="report-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={revQ.data.rows} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
+        {revenueData.rows.length === 0 ? <ResourceState className="report-empty" status="empty" title="Chưa có dữ liệu doanh thu" description="Khoảng ngày hoặc bộ lọc này chưa có giao dịch phù hợp." /> : <>
+          <Card className="report-panel" title="Biểu đồ dòng tiền theo ngày (UTC+7)" extra={<span className="report-panel-note">Đơn vị: VND · Cập nhật {revenueData.dataAsOf ? new Date(revenueData.dataAsOf).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '—'}</span>}>
+            <div className="report-chart"><ResponsiveContainer width="100%" height="100%"><BarChart data={revenueData.rows} margin={{ top: 8, right: 12, left: 8, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" /><XAxis dataKey="businessDate" tickFormatter={value => formatReportDate(String(value))} /><YAxis tickFormatter={value => Number(value).toLocaleString('vi-VN')} /><Tooltip labelFormatter={value => formatReportDate(String(value), true)} formatter={value => [formatVnd(Number(value)), 'Dòng tiền ròng']} /><Bar dataKey="netCashflowMinor" name="Dòng tiền ròng" fill="var(--color-brand)" radius={[5, 5, 0, 0]} />
             </BarChart></ResponsiveContainer></div>
           </Card>
           <Card className="report-panel" title="Chi tiết doanh thu theo ngày">
-            <Table rowKey="businessDate" size="small" scroll={{ x: 850 }} dataSource={revQ.data.rows} columns={revenueColumns} pagination={false} />
+            <Table rowKey="businessDate" size="small" scroll={{ x: 850 }} dataSource={revenueData.rows} columns={revenueColumns} pagination={false} />
           </Card>
         </>}
-      </>)}
+      </> : <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." />)}
 
-      {activeReport === 'tickets' && (tktQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo vé..." /> : tktQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo vé" description={(tktQ.error as Error).message} /><Button className="report-retry" onClick={() => void tktQ.refetch()}>Thử lại</Button></div> : <>
+      {activeReport === 'tickets' && (tktQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo vé..." /> : tktQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo vé" description={(tktQ.error as Error).message} /><Button className="report-retry" onClick={() => void tktQ.refetch()}>Thử lại</Button></div> : ticketData ? <>
         <div className="vm-kpi-grid report-ticket-kpis">
           <Card><Statistic title="Vé sẵn sàng (READY)" value={tktTotals?.readyTicketCount ?? 0} /></Card>
           <Card><Statistic title="Chờ phát hành / cần hỗ trợ" value={tktTotals?.pendingIssuanceTicketCount ?? 0} /></Card>
           <Card><Statistic title="Đơn miễn phí" value={tktTotals?.freeOrderCount ?? 0} /></Card>
           <Card><Statistic title="Đơn đã thanh toán" value={tktTotals?.paidOrderCount ?? 0} /></Card>
         </div>
-        {tktQ.data.totalRows === 0 ? <ResourceState className="report-empty" status="empty" title="Chưa có dữ liệu vé" description="Khoảng ngày hoặc bộ lọc này chưa có vé phù hợp." /> : <Card className="report-panel" title="Chi tiết vé đã phát hành">
-          <Table rowKey="ticketId" size="small" scroll={{ x: 950 }} dataSource={tktQ.data.rows} columns={ticketColumns} pagination={{ current: tktQ.data.page, pageSize: tktQ.data.pageSize, total: tktQ.data.totalRows, showSizeChanger: false, onChange: page => setTicketPage(page) }} />
+        {ticketData.totalRows === 0 ? <ResourceState className="report-empty" status="empty" title="Chưa có dữ liệu vé" description="Khoảng ngày hoặc bộ lọc này chưa có vé phù hợp." /> : <Card className="report-panel" title="Chi tiết vé đã phát hành">
+          <Table rowKey="ticketId" size="small" scroll={{ x: 950 }} dataSource={ticketData.rows} columns={ticketColumns} pagination={{ current: ticketData.page, pageSize: ticketData.pageSize, total: ticketData.totalRows, showSizeChanger: false, onChange: page => setTicketPage(page) }} />
         </Card>}
-      </>)}
+      </> : <ResourceState status="loading" title="Đang tải báo cáo vé..." />)}
 
       <Modal title="Xuất báo cáo doanh thu CSV" open={exportOpen} onCancel={() => setExportOpen(false)}
         onOk={() => exportMut.mutate()} okButtonProps={{ loading: exportMut.isPending, disabled: exportPurpose.trim().length < 3 || !dateRangeValid || filtersChanged }}>
