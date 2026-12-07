@@ -123,6 +123,50 @@ describe('FE-07 administration', () => {
     expect(requests.some(request => request.path === 'api/v1/reports/revenue')).toBe(true);
   });
 
+  it('applies the selected line and ticket product to revenue and ticket reports', async () => {
+    data['api/v1/reports/revenue'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, rows: [] };
+    data['api/v1/reports/tickets'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, page: 1, pageSize: 20, totalRows: 0, rows: [] };
+    mount(<AdminReportsWorkspace />);
+    await screen.findByText('Chưa có dữ liệu doanh thu');
+
+    await choose('Tuyến', 'L1 · Tuyến số 1');
+    await choose('Sản phẩm vé', 'SINGLE · Vé lượt');
+    fireEvent.click(button('Áp dụng'));
+
+    await waitFor(() => {
+      const revenueRequest = requests.filter(request => request.path === 'api/v1/reports/revenue').at(-1);
+      const ticketRequest = requests.filter(request => request.path === 'api/v1/reports/tickets').at(-1);
+      expect(revenueRequest?.params).toMatchObject({ lineId: 'line-1', ticketProductId: 'product-1' });
+      expect(ticketRequest?.params).toMatchObject({ lineId: 'line-1', ticketProductId: 'product-1', page: 1, pageSize: 20 });
+    });
+  });
+
+  it('exports revenue CSV only after an audit purpose is entered', async () => {
+    data['api/v1/reports/revenue'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, rows: [] };
+    data['api/v1/reports/tickets'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, page: 1, pageSize: 20, totalRows: 0, rows: [] };
+    data['api/v1/reports/revenue/export'] = new Blob(['businessDate,netCashflowMinor\n2026-12-07,50000'], { type: 'text/csv' });
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report-csv');
+    const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const downloadClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
+      mount(<AdminReportsWorkspace />);
+      await screen.findByText('Chưa có dữ liệu doanh thu');
+      fireEvent.click(button('Xuất CSV'));
+      fill('Mục đích xuất CSV', 'Đối soát doanh thu');
+      fireEvent.click(button('OK'));
+
+      await waitFor(() => {
+        const exportRequest = requests.find(request => request.path === 'api/v1/reports/revenue/export');
+        expect(exportRequest?.params).toMatchObject({ from: '2026-11-30', to: '2026-12-07', purpose: 'Đối soát doanh thu' });
+      });
+      expect(createObjectUrl).toHaveBeenCalled();
+    } finally {
+      createObjectUrl.mockRestore();
+      revokeObjectUrl.mockRestore();
+      downloadClick.mockRestore();
+    }
+  });
+
   it('searches and paginates accounts using backend search, and requires an explicit reason for roles', async () => {
     mount(<AdminAccountsWorkspace />);
     await screen.findByText('Hành khách A');
