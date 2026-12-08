@@ -4,7 +4,8 @@ This scenario audits the three guarded workspaces through the real login form. I
 
 ## Preconditions
 
-- Start the local FE at `http://127.0.0.1:5173` and the local BE at the configured development URL.
+- Start the local FE at `http://localhost:5173` and the local BE at the configured development URL.
+- Configure `VITE_API_BASE_URL` to the running local BE before starting Vite. The browser origin used by `FE09_BASE_URL` must also be listed in BE `Frontend:AllowedOrigins` (the local default is `http://localhost:5173`). Keep these addresses aligned; a CORS-blocked login is not an authentication failure.
 - Prepare three non-production, email-verified QA accounts:
   - Passenger: role `Passenger` for `/app/tickets`.
   - Station staff: role `StationStaff` for `/staff/gate`.

@@ -8,12 +8,12 @@ export function PublicLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
   const links = [['/network', 'Bản đồ Metro'], ['/journeys', 'Tuyến đường'], ['/fare', 'Giá vé'], ['/service-status', 'Tình trạng']];
   return <div className="public-layout"><a className="skip-link" href="#public-main">Bỏ qua điều hướng</a>
-    <header className="public-header"><Link className="brand" to="/" aria-label="Vietnam Metro - trang chủ"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link>
+    <header className="public-header"><Link className="brand" to="/"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link>
       <button className="public-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="public-navigation" onClick={() => setMenuOpen(!menuOpen)}><span aria-hidden="true">☰</span><span>Menu</span></button>
       <nav className="public-nav" id="public-navigation" data-open={menuOpen} aria-label="Điều hướng chính">{links.map(([to, label]) => <NavLink key={to} to={to} aria-label={label} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}</nav>
       <div className="public-actions"><NavLink to="/login">Đăng nhập</NavLink></div>
     </header><main id="public-main" className="public-main" tabIndex={-1}><Outlet /></main>
-    <footer className="public-footer"><Link className="brand brand-on-dark" to="/" aria-label="Vietnam Metro - trang chủ"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link><span>Kết nối Việt Nam — Kết nối mọi hành trình</span><NavLink to="/service-status">Cập nhật vận hành</NavLink></footer>
+    <footer className="public-footer"><Link className="brand brand-on-dark" to="/"><span className="brand-mark"><img src="/metro-brand-mark.svg" alt="" aria-hidden="true" /></span><span className="brand-name">VIETNAM <b>METRO</b></span></Link><span>Kết nối Việt Nam — Kết nối mọi hành trình</span><NavLink to="/service-status">Cập nhật vận hành</NavLink></footer>
   </div>;
 }
 

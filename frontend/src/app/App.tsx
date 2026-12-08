@@ -66,7 +66,7 @@ export default function App() {
     return { token: {
       colorPrimary: token('--color-brand'), colorSuccess: token('--color-success'), colorWarning: token('--color-warning'),
       colorError: token('--color-danger'), colorInfo: token('--color-info'), colorText: token('--color-text'),
-      colorTextSecondary: token('--color-text-muted'), colorBorder: token('--color-border'),
+      colorTextSecondary: token('--color-text-muted'), colorTextDescription: token('--color-text-muted'), colorTextTertiary: token('--color-text-muted'), colorTextPlaceholder: token('--color-text-muted'), colorBorder: token('--color-border'),
       colorBgContainer: token('--color-surface'), colorBgLayout: token('--color-bg'),
       borderRadius: Number.parseFloat(token('--radius-md')), controlHeight: Number.parseFloat(token('--control-height')),
       fontFamily: token('--font-sans'),

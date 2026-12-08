@@ -18,7 +18,7 @@
   --color-surface: #fffef7;
   --color-surface-muted: #f3f0dc;
   --color-text: #312d35;
-  --color-text-muted: #827d71;
+  --color-text-muted: #706a5e;
   --color-border: #e5dfc9;
   --color-success: #267762;
   --color-warning: #bd8b36;
@@ -138,7 +138,7 @@ button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
 ::selection { color: var(--color-brand-contrast); background: var(--color-brand); }
-:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--color-focus) !important; outline-offset: 3px !important; }
 
 .metro-cta-gradient {
   background: var(--gradient-sunset) !important;

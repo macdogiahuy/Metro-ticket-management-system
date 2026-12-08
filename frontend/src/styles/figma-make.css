@@ -756,10 +756,10 @@ body {
     linear-gradient(90deg,var(--figma-palette-rgba-255-244-232-0035) 1px,transparent 1px);
 }
 .map-watermark { color:var(--figma-palette-rgba-255-244-232-0025); }
-.map-station span { color:var(--figma-palette-fff4e8); text-shadow:0 1px 4px var(--figma-palette-1e1618); }
+.map-station span { color:var(--white); text-shadow:0 1px 4px var(--figma-palette-1e1618); }
 .schematic-line { box-shadow:0 0 16px currentColor; }
 .red-line { background:var(--figma-palette-e15c3b); color:var(--figma-palette-e15c3b); }
-.green-line { background:var(--figma-palette-66a28e); color:var(--figma-palette-66a28e); }
+.green-line { background:var(--green); color:var(--green); }
 .map-legend { color:var(--navy); background:var(--figma-palette-rgba-255-244-232-0880); backdrop-filter:blur(12px); }
 .panel-cover {
   background:
