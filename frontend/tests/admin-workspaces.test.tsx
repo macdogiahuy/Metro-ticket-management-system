@@ -98,11 +98,10 @@ describe('FE-07 administration', () => {
     const view = mount(<AdminReportsWorkspace />);
     const dates = view.container.querySelectorAll('input[type="date"]');
     expect(dates[0]).toHaveValue(weekAgo); expect(dates[1]).toHaveValue(today);
-    await waitFor(() => {
-      for (const path of ['api/v1/reports/revenue', 'api/v1/reports/tickets']) {
-        expect(requests.find(r => r.path === path)).toMatchObject({ params: { from: weekAgo, to: today } });
-      }
-    });
+    await waitFor(() => expect(requests.find(r => r.path === 'api/v1/reports/revenue')).toMatchObject({ params: { from: weekAgo, to: today } }));
+    expect(requests.some(r => r.path === 'api/v1/reports/tickets')).toBe(false);
+    fireEvent.click(screen.getByRole('tab', { name: 'Báo cáo vé' }));
+    await waitFor(() => expect(requests.find(r => r.path === 'api/v1/reports/tickets')).toMatchObject({ params: { from: weekAgo, to: today } }));
   });
 
   it('renders the revenue chart and daily table from the report API response', async () => {
@@ -138,8 +137,12 @@ describe('FE-07 administration', () => {
 
     await waitFor(() => {
       const revenueRequest = requests.filter(request => request.path === 'api/v1/reports/revenue').at(-1);
-      const ticketRequest = requests.filter(request => request.path === 'api/v1/reports/tickets').at(-1);
       expect(revenueRequest?.params).toMatchObject({ lineId: 'line-1', ticketProductId: 'product-1' });
+    });
+    expect(requests.some(request => request.path === 'api/v1/reports/tickets')).toBe(false);
+    fireEvent.click(screen.getByRole('tab', { name: 'Báo cáo vé' }));
+    await waitFor(() => {
+      const ticketRequest = requests.filter(request => request.path === 'api/v1/reports/tickets').at(-1);
       expect(ticketRequest?.params).toMatchObject({ lineId: 'line-1', ticketProductId: 'product-1', page: 1, pageSize: 20 });
     });
   });

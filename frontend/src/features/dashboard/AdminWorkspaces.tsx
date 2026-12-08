@@ -35,10 +35,12 @@ export function AdminReportsWorkspace() {
   const revQ = useQuery({
     queryKey: ['admin', 'reports', 'revenue', applied],
     queryFn: () => adminApi.revenueReport(applied.from, applied.to, revenueFilters),
+    enabled: activeReport === 'revenue',
   });
   const tktQ = useQuery({
     queryKey: ['admin', 'reports', 'tickets', applied, ticketPage],
     queryFn: () => adminApi.ticketsReport(applied.from, applied.to, { ...ticketFilters, page: ticketPage, pageSize: 20 }),
+    enabled: activeReport === 'tickets',
   });
 
   const dayCount = (Date.parse(`${draft.to}T00:00:00Z`) - Date.parse(`${draft.from}T00:00:00Z`)) / 86400000 + 1;
