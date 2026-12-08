@@ -174,6 +174,7 @@ describe('FE-07 administration', () => {
   });
 
   it('exports revenue CSV only after an audit purpose is entered', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
     data['api/v1/reports/revenue'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, lineRows: [], passengerUsage: { validEntryCount: 0, validExitCount: 0, uniquePassengerAccountCount: 0 }, rows: [] };
     data['api/v1/reports/tickets'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, page: 1, pageSize: 20, totalRows: 0, rows: [] };
     data['api/v1/reports/revenue/export'] = new Blob(['businessDate,netCashflowMinor\n2026-12-07,50000'], { type: 'text/csv' });
