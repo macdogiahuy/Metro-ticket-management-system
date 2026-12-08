@@ -276,7 +276,7 @@ export function BookingsWorkspace() {
                 {order.isFreeChild ? (
                   <Button type="primary" loading={freeMut.isPending} onClick={() => freeMut.mutate()}>Cấp vé miễn phí Trẻ &lt;6</Button>
                 ) : (
-                  <Button loading={payMut.isPending} onClick={() => payMut.mutate()} style={{ background: '#a50064', color: '#fff', borderColor: '#a50064' }}>
+                  <Button loading={payMut.isPending} onClick={() => payMut.mutate()} className="payment-momo-button">
                     Thanh toán MoMo
                   </Button>
                 )}
@@ -317,7 +317,7 @@ export function ConsentsWorkspace() {
       <div className="eyebrow">HÀNH KHÁCH · MUA HỘ VÉ</div>
       <h1>Lời mời nhận vé (Consent Inbox)</h1>
       {q.isLoading ? <ResourceState status="loading" title="Đang tải lời mời..." /> :
-        q.isError ? <ResourceState status="error" title="Không tải được danh sách" description={(q.error as Error).message} /> :
+        q.isError ? <ResourceState status="error" title="Không tải được danh sách" description={(q.error as Error).message} onRetry={() => void q.refetch()} /> :
         rows.length === 0 ? <ResourceState status="empty" title="Chưa có lời mời nhận vé" description="Khi có người mua vé hộ cho bạn, lời mời sẽ hiển thị tại đây để bạn Đồng ý hoặc Từ chối." /> : (
           <Table rowKey="id" dataSource={rows} pagination={false} columns={[
             { title: 'Mã đơn', render: (_, r) => r.orderCode || r.id },
@@ -376,7 +376,7 @@ export function RefundsWorkspace() {
         <Card title="Gửi yêu cầu hoàn tiền (POST /api/v1/refunds)">
           <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Input value={paymentId} onChange={(e) => setPaymentId(e.target.value)} placeholder="Payment ID (giao dịch SUCCEEDED / PARTIALLY_REFUNDED)" />
-            <Input value={ticketId} onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID (tối đa 1 yêu cầu đang mở/vé)" />
+            <Input value={ticketId} aria-label="Mã vé cần hoàn tiền" onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID (tối đa 1 yêu cầu đang mở/vé)" />
             <Select value={reasonType} onChange={setReasonType} style={{ width: '100%' }} options={[
               { value: 'SERVICE_DISRUPTION', label: 'Sự cố vận hành (SERVICE_DISRUPTION)' },
               { value: 'SYSTEM_ERROR', label: 'Lỗi hệ thống (SYSTEM_ERROR)' },
@@ -426,7 +426,7 @@ export function TicketChangesWorkspace() {
       <h1>Yêu cầu đổi vé (Tối đa 1 lần / vé chưa sử dụng)</h1>
       <Card style={{ maxWidth: 640 }}>
         <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-          <Input value={ticketId} onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID (trạng thái ISSUED / ACTIVE, chưa quét cổng)" />
+          <Input value={ticketId} aria-label="Mã vé cần đổi" onChange={(e) => setTicketId(e.target.value)} placeholder="Ticket ID (trạng thái ISSUED / ACTIVE, chưa quét cổng)" />
           <Input type="date" value={requestedServiceDate} onChange={(e) => setRequestedServiceDate(e.target.value)} />
           <Select value={reasonType} onChange={setReasonType} style={{ width: '100%' }} options={[
             { value: 'SERVICE_DISRUPTION', label: 'Sự cố vận hành (SERVICE_DISRUPTION)' },
@@ -538,7 +538,7 @@ export function ProfileWorkspace() {
             <Descriptions.Item label="Ngân hàng (chỉ đọc)">{bankSummary}</Descriptions.Item>
             <Descriptions.Item label="Trạng thái ưu đãi">
               <Space wrap size="small">
-                {eligQ.isLoading ? <span>Đang kiểm tra...</span> : eligQ.isError ? <span>Không tải được</span>
+                {eligQ.isLoading ? <span role="status">Đang kiểm tra...</span> : eligQ.isError ? <span role="alert">Không tải được hồ sơ ưu tiên. <Button type="link" size="small" onClick={() => void eligQ.refetch()}>Thử lại</Button></span>
                   : activeElig ? <><Tag color={statusColor(activeElig.status)}>{ELIG_STATUS[activeElig.status] ?? activeElig.status}</Tag><span>{ELIG_CAT[activeElig.category] ?? activeElig.category}{activeElig.validTo ? ` · đến ${activeElig.validTo}` : ''}</span></>
                   : <Tag>Chưa đăng ký ưu đãi</Tag>}
                 <Button type="link" size="small" style={{ padding: 0 }} onClick={() => navigate('/app/eligibility')}>Quản lý ưu đãi</Button>
@@ -668,7 +668,7 @@ export function EligibilityWorkspace() {
         </Card>
         {actionMsg && <div className={`fe-alert ${actionMsg.kind === 'error' ? 'fe-alert-error' : 'fe-alert-success'}`} role={actionMsg.kind === 'error' ? 'alert' : 'status'}>{actionMsg.text}</div>}
         {q.isLoading ? <ResourceState status="loading" title="Đang tải hồ sơ ưu tiên..." /> :
-          q.isError ? <div><ResourceState status="error" title="Không tải được hồ sơ ưu tiên" description={(q.error as Error).message} /><Button style={{ marginTop: 'var(--space-3)' }} onClick={() => void q.refetch()}>Thử lại</Button></div> :
+          q.isError ? <ResourceState status="error" title="Không tải được hồ sơ ưu tiên" description={(q.error as Error).message} onRetry={() => void q.refetch()} /> :
           items.length === 0 ? <ResourceState status="empty" title="Chưa có hồ sơ ưu tiên" description="Tạo yêu cầu phía trên và tải lên 1–3 tệp minh chứng (JPG, PNG hoặc PDF ≤ 5 MiB)." /> : (
             <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
               {items.map((r) => {

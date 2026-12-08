@@ -30,7 +30,7 @@ export function errorText(error: unknown) {
   return `${e.status === 401 ? 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại. ' : e.status === 403 ? 'Bạn không có quyền thực hiện thao tác này. ' : ''}${e.message || 'Không thể kết nối hệ thống.'}${e.code ? ` (${e.code})` : ''}${detail ? ` ${detail}` : ''}`;
 }
 export function QueryError({ query }: { query: { isError: boolean; error: unknown; refetch: () => unknown } }) {
-  return query.isError ? <Alert type="error" showIcon title="Không tải được dữ liệu" description={errorText(query.error)} action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} /> : null;
+  return query.isError ? <Alert role="alert" type="error" showIcon title="Không tải được dữ liệu" description={errorText(query.error)} action={<Button onClick={() => void query.refetch()}>Thử lại</Button>} /> : null;
 }
 export function useAdminData(enabled = true) {
   const lines = useQuery({ queryKey: ['admin', 'lines'], queryFn: admin.lines, enabled });

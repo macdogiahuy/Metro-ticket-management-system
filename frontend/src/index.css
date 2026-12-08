@@ -18,12 +18,13 @@
   --color-surface: #fffef7;
   --color-surface-muted: #f3f0dc;
   --color-text: #312d35;
-  --color-text-muted: #827d71;
+  --color-text-muted: #706a5e;
   --color-border: #e5dfc9;
   --color-success: #267762;
   --color-warning: #bd8b36;
   --color-danger: #b52e3b;
   --color-info: #527b91;
+  --color-momo-brand: #a50064;
   --color-focus: #a13b2e;
   --color-brand-deep: #751a13;
   --color-brand-mid: #a72718;
@@ -115,6 +116,19 @@
   --public-shadow-image: 0 20px 40px rgba(52, 30, 20, .14);
   --public-shadow-card-hover: 0 10px 24px rgba(50, 35, 26, .08);
   --public-shadow-menu: 0 12px 30px rgba(24, 28, 38, .14);
+  --shadow-public-home-decoration: 0 8px 14px rgba(40, 12, 13, .18);
+  --shadow-neon-panel: 0 10px 30px rgba(0, 0, 0, .35);
+  --neon-border: rgba(127, 127, 127, .25);
+  --neon-border-muted: rgba(127, 127, 127, .35);
+  --neon-panel: rgba(20, 20, 24, .92);
+  --neon-text: #f5f5f5;
+  --neon-neutral: rgba(148, 163, 184, .25);
+  --neon-success-dark: #166534;
+  --neon-danger-dark: #7f1d1d;
+  --neon-danger-soft: #fca5a5;
+  --neon-success: #22c55e;
+  --neon-danger: #ef4444;
+  --neon-text-muted: #a1a1aa;
 }
 
 * { box-sizing: border-box; }
@@ -124,7 +138,7 @@ button, input, textarea, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; }
 ::selection { color: var(--color-brand-contrast); background: var(--color-brand); }
-:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--color-focus) !important; outline-offset: 3px !important; }
 
 .metro-cta-gradient {
   background: var(--gradient-sunset) !important;

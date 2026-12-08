@@ -161,12 +161,12 @@ export function GateScannerWorkspace() {
             <Select value={stationId || undefined} onChange={setStationId} placeholder="Chọn nhà ga *" aria-label="Nhà ga"
               loading={stationsRes.isPending} disabled={locked} options={stationOptions} />
             <div className="vm-two-col-tight">
-              <Input value={deviceCode} disabled={locked} maxLength={80} onChange={(e) => setDeviceCode(e.target.value)} placeholder="Mã thiết bị (≤80)" />
+              <Input value={deviceCode} aria-label="Mã thiết bị" disabled={locked} maxLength={80} onChange={(e) => setDeviceCode(e.target.value)} placeholder="Mã thiết bị (≤80)" />
               <Select value={action} disabled={locked} onChange={setAction} aria-label="Cổng vào hoặc ra" options={[{ value: 'ENTRY', label: 'Cổng vào (ENTRY)' }, { value: 'EXIT', label: 'Cổng ra (EXIT)' }]} />
             </div>
             {action === 'ENTRY' && (
               <div className="vm-two-col-tight">
-                <Input value={plannedTripId} disabled={locked} onChange={(e) => setPlannedTripId(e.target.value)} placeholder="Planned Trip ID (ENTRY)" />
+                <Input value={plannedTripId} aria-label="Mã chuyến dự kiến cho cổng vào" disabled={locked} onChange={(e) => setPlannedTripId(e.target.value)} placeholder="Planned Trip ID (ENTRY)" />
                 <Select value={direction} disabled={locked} onChange={setDirection} aria-label="Chiều chuyến" options={[{ value: 0, label: 'Chiều đi (0)' }, { value: 1, label: 'Chiều về (1)' }]} />
               </div>
             )}
@@ -178,11 +178,11 @@ export function GateScannerWorkspace() {
               <span>Chế độ cặp Người giám hộ + Trẻ &lt; 6 tuổi (2 mã QR + xác nhận đi cùng)</span>
             </label>
             <Space.Compact style={{ width: '100%' }}>
-              <Input value={qrToken1} disabled={locked} maxLength={512} autoComplete="off" onChange={(e) => setQrToken1(e.target.value)} onPressEnter={submitScan} placeholder="Mã QR vé chính (hoặc quét bằng máy đọc)" />
+              <Input value={qrToken1} aria-label="Mã QR vé chính" disabled={locked} maxLength={512} autoComplete="off" onChange={(e) => setQrToken1(e.target.value)} onPressEnter={submitScan} placeholder="Mã QR vé chính (hoặc quét bằng máy đọc)" />
               <Button disabled={locked || Boolean(cameraTarget)} onClick={() => setCameraTarget(1)}>Camera vé chính</Button>
             </Space.Compact>
             {pairMode && <Space.Compact style={{ width: '100%' }}>
-              <Input value={qrToken2} disabled={locked} maxLength={512} autoComplete="off" onChange={(e) => setQrToken2(e.target.value)} onPressEnter={submitScan} placeholder="Mã QR vé Trẻ < 6 tuổi" />
+              <Input value={qrToken2} aria-label="Mã QR vé trẻ dưới 6 tuổi" disabled={locked} maxLength={512} autoComplete="off" onChange={(e) => setQrToken2(e.target.value)} onPressEnter={submitScan} placeholder="Mã QR vé Trẻ < 6 tuổi" />
               <Button disabled={locked || Boolean(cameraTarget)} onClick={() => setCameraTarget(2)}>Camera vé trẻ</Button>
             </Space.Compact>}
             {cameraTarget && <GateCamera onRead={readCamera} onClose={closeCamera} />}
@@ -223,8 +223,8 @@ export function GateScannerWorkspace() {
                       ] : []),
                     { value: 'CLOSE_SUPPORT', label: 'Đóng hỗ trợ' },
                   ]} />
-                  <Input value={resEvidence} disabled={locked} maxLength={1000} onChange={(e) => setResEvidence(e.target.value)} placeholder="Mã bằng chứng nội bộ (CCTV / Biên bản)" />
-                  <Input.TextArea value={resReason} disabled={locked} maxLength={1000} onChange={(e) => setResReason(e.target.value)} placeholder="Lý do xử lý (≤ 1000 ký tự)" rows={2} />
+                  <Input value={resEvidence} aria-label="Mã bằng chứng xử lý ngoại lệ" disabled={locked} maxLength={1000} onChange={(e) => setResEvidence(e.target.value)} placeholder="Mã bằng chứng nội bộ (CCTV / Biên bản)" />
+                  <Input.TextArea value={resReason} aria-label="Lý do xử lý ngoại lệ" disabled={locked} maxLength={1000} onChange={(e) => setResReason(e.target.value)} placeholder="Lý do xử lý (≤ 1000 ký tự)" rows={2} />
                   {resAction !== 'ESCALATE' && <label className="vm-checkbox">
                     <input type="checkbox" checked={identityVerified} disabled={locked} onChange={(e) => setIdentityVerified(e.target.checked)} />
                     <span>Đã xác minh danh tính hành khách</span>
@@ -235,10 +235,10 @@ export function GateScannerWorkspace() {
                   </label>}
                   {resAction === 'SUPPLY_ENTRY_AND_EXIT' && <>
                     <label>Thời điểm vào theo bằng chứng (UTC+7)
-                      <Input type="datetime-local" value={provenEnteredAt} disabled={locked} onChange={(e) => setProvenEnteredAt(e.target.value)} />
+                      <Input type="datetime-local" value={provenEnteredAt} aria-label="Thời điểm vào theo bằng chứng" disabled={locked} onChange={(e) => setProvenEnteredAt(e.target.value)} />
                     </label>
                     <Select value={entryStationId || undefined} disabled={locked} onChange={setEntryStationId} placeholder="Ga vào theo bằng chứng" aria-label="Ga vào theo bằng chứng" options={stationOptions} />
-                    <Input value={entryTripId} disabled={locked} onChange={(e) => setEntryTripId(e.target.value)} placeholder="Mã chuyến vào theo bằng chứng" />
+                    <Input value={entryTripId} aria-label="Mã chuyến vào theo bằng chứng" disabled={locked} onChange={(e) => setEntryTripId(e.target.value)} placeholder="Mã chuyến vào theo bằng chứng" />
                     <Select value={entryDirection} disabled={locked} onChange={setEntryDirection} aria-label="Chiều chuyến vào theo bằng chứng" options={[{ value: 0, label: 'Chiều đi (0)' }, { value: 1, label: 'Chiều về (1)' }]} />
                   </>}
                   <Button type="primary" danger disabled={!canResolve || locked || Boolean(cameraTarget)} loading={resolveMut.isPending}
@@ -300,10 +300,10 @@ export function StaffLookupWorkspace() {
               { value: 'ticketCode', label: 'Tra cứu theo Mã vé (ticketCode)' },
               { value: 'phone', label: 'Tra cứu theo SĐT 9–10 số (phone)' },
             ]} />
-            <Input value={queryVal} disabled={lookupMut.isPending}
+            <Input value={queryVal} aria-label={mode === 'ticketCode' ? 'Mã vé cần tra cứu' : 'Số điện thoại hành khách cần tra cứu'} disabled={lookupMut.isPending}
               onChange={(e) => { setQueryVal(e.target.value); lookupMut.reset(); }}
               placeholder={mode === 'ticketCode' ? 'Nhập mã vé…' : 'Nhập số điện thoại…'} />
-            <Input value={reason} disabled={lookupMut.isPending} maxLength={1000}
+            <Input value={reason} aria-label="Lý do kiểm toán tra cứu vé" disabled={lookupMut.isPending} maxLength={1000}
               onChange={(e) => { setReason(e.target.value); lookupMut.reset(); }} placeholder="Lý do kiểm toán (bắt buộc)" />
             <Button type="primary" loading={lookupMut.isPending} disabled={!queryVal.trim() || !reason.trim()} onClick={() => lookupMut.mutate()}>
               Tra cứu (không hiển thị QR)
@@ -327,7 +327,7 @@ export function StaffLookupWorkspace() {
         <Card title="2. Duyệt yêu cầu đổi vé theo Request ID (Chỉ hỗ trợ Duyệt)">
           <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Space.Compact style={{ width: '100%' }}>
-              <Input value={changeId} onChange={(e) => setChangeId(e.target.value)} placeholder="Nhập Ticket Change Request ID" />
+              <Input value={changeId} aria-label="Mã yêu cầu đổi vé" onChange={(e) => setChangeId(e.target.value)} placeholder="Nhập Ticket Change Request ID" />
               <Button loading={getChangeMut.isPending} onClick={() => getChangeMut.mutate()}>Tải</Button>
             </Space.Compact>
             {changeReq && (
@@ -338,7 +338,7 @@ export function StaffLookupWorkspace() {
                   <Descriptions.Item label="Ngày mới">{changeReq.requestedServiceDate}</Descriptions.Item>
                   <Descriptions.Item label="Lý do">{changeReq.reasonType}</Descriptions.Item>
                 </Descriptions>
-                <Input value={changeReason} onChange={(e) => setChangeReason(e.target.value)} placeholder="Lý do duyệt (decisionReason *)" />
+                <Input value={changeReason} aria-label="Lý do duyệt yêu cầu đổi vé" onChange={(e) => setChangeReason(e.target.value)} placeholder="Lý do duyệt (decisionReason *)" />
                 <Button type="primary" loading={approveChangeMut.isPending} disabled={!changeReason.trim()} onClick={() => approveChangeMut.mutate()}>
                   Duyệt &amp; Áp dụng đổi vé
                 </Button>
@@ -455,7 +455,7 @@ export function StaffQrSupportWorkspace() {
       <h1>Hiển thị và cấp lại mã QR</h1>
       <Card style={{ maxWidth: 680 }}>
         <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-          <Input value={ticketId} disabled={locked} onChange={(e) => edit(setTicketId, e.target.value)} placeholder="Ticket ID *" />
+          <Input value={ticketId} aria-label="Mã vé cần hỗ trợ QR" disabled={locked} onChange={(e) => edit(setTicketId, e.target.value)} placeholder="Ticket ID *" />
           <div className="vm-two-col-tight">
             <Select value={action} disabled={locked} aria-label="Thao tác với QR" onChange={(value) => edit(setAction, value)} options={[
               { value: 'DISPLAY', label: 'Hiển thị QR hiện tại' },
@@ -467,15 +467,15 @@ export function StaffQrSupportWorkspace() {
             ]} />
           </div>
           <div className="vm-two-col-tight">
-            <Input value={fullName} disabled={locked} maxLength={200} onChange={(e) => edit(setFullName, e.target.value)} placeholder="Họ tên hành khách *" />
+            <Input value={fullName} aria-label="Họ tên hành khách" disabled={locked} maxLength={200} onChange={(e) => edit(setFullName, e.target.value)} placeholder="Họ tên hành khách *" />
             <Input type="date" aria-label="Ngày sinh hành khách" value={birthDate} disabled={locked} onChange={(e) => edit(setBirthDate, e.target.value)} />
           </div>
-          <Input value={reason} disabled={locked} maxLength={1000} onChange={(e) => edit(setReason, e.target.value)} placeholder="Lý do hỗ trợ QR *" />
+          <Input value={reason} aria-label="Lý do hỗ trợ QR" disabled={locked} maxLength={1000} onChange={(e) => edit(setReason, e.target.value)} placeholder="Lý do hỗ trợ QR *" />
           {method === 'EMAIL' ? (
             <>
               <Space wrap>
                 <Button loading={chalMut.isPending} disabled={!hasIdentity || locked || ready} onClick={startChallenge}>Gửi OTP tới email khách</Button>
-                <Input value={emailCode} disabled={!challenge?.challengeId || locked || ready} onChange={(e) => setEmailCode(e.target.value)}
+                <Input value={emailCode} aria-label="Mã OTP xác minh của hành khách" disabled={!challenge?.challengeId || locked || ready} onChange={(e) => setEmailCode(e.target.value)}
                   inputMode="numeric" autoComplete="off" maxLength={6} placeholder="Nhập OTP 6 số khách cung cấp" style={{ width: 240 }} />
               </Space>
               {challenge?.status === 'QUEUED' && !ready && <Alert
@@ -494,7 +494,7 @@ export function StaffQrSupportWorkspace() {
                 <input type="checkbox" checked={documentMatchesProfile} disabled={locked || ready} onChange={(e) => setDocumentMatchesProfile(e.target.checked)} />
                 <span>Đã đối chiếu giấy tờ với hồ sơ</span>
               </label>
-              <Input value={evidenceRef} disabled={locked || ready} maxLength={1000}
+              <Input value={evidenceRef} aria-label="Mã tham chiếu bằng chứng nội bộ" disabled={locked || ready} maxLength={1000}
                 onChange={(e) => setEvidenceRef(e.target.value)} placeholder="Mã tham chiếu bằng chứng nội bộ" />
             </>
           )}

@@ -11,7 +11,7 @@ type ShellKind = 'passenger' | 'staff' | 'admin';
 const shellTitle: Record<ShellKind, string> = { passenger: 'Hành khách', staff: 'Nhân viên nhà ga', admin: 'Quản trị hệ thống' };
 const navigationIcons: Record<string, typeof TeamOutlined> = { '/app/bookings': CreditCardOutlined, '/app/tickets': WalletOutlined, '/app/consents': SafetyCertificateOutlined, '/app/payments': CreditCardOutlined, '/app/orders': FileSearchOutlined, '/app/refunds': AuditOutlined, '/app/ticket-changes': AuditOutlined, '/app/profile': IdcardOutlined, '/app/eligibility': SafetyCertificateOutlined, '/staff/gate': SafetyCertificateOutlined, '/staff/lookup': FileSearchOutlined, '/staff/gate/qr-support': AlertOutlined, '/admin/accounts': TeamOutlined, '/admin/passengers': IdcardOutlined, '/admin/eligibility-reviews': AuditOutlined, '/admin/products': ShopOutlined, '/admin/fares': WalletOutlined, '/admin/eligibility': SafetyCertificateOutlined, '/admin/network': ApartmentOutlined, '/admin/schedules': CalendarOutlined, '/admin/operations': AlertOutlined, '/admin/notices': AlertOutlined, '/admin/gate-escalations': AlertOutlined, '/admin/reports': FileSearchOutlined, '/journeys': ApartmentOutlined };
 function Brand() {
-  return <Link className="brand" to="/" aria-label="Vietnam Metro - trang chủ"><Logo /></Link>;
+  return <Link className="brand" to="/"><Logo /></Link>;
 }
 
 function Navigation({ kind, close }: { kind: ShellKind; close?: () => void }) {

@@ -9,7 +9,7 @@ import { ResourceState } from '../../shared/ui/ResourceState';
 import { createIdempotencyKey } from '../../lib/axios';
 import { AdminSchedulesWorkspace } from './admin/AdminSchedules';
 import { AdminOperationsWorkspace as AdminLiveOperationsWorkspace } from './admin/AdminOperations';
-import { todayLocal } from './admin/AdminCommon';
+import { QueryError, todayLocal } from './admin/AdminCommon';
 
 const formatVnd = (n?: number | null) => typeof n === 'number' ? `${n.toLocaleString('vi-VN')} ₫` : '—';
 const formatReportDate = (value?: string, year = false) => {
@@ -99,7 +99,7 @@ export function AdminReportsWorkspace() {
         <div><div className="eyebrow">QUẢN TRỊ · BÁO CÁO DOANH THU &amp; VÉ (UTC+7)</div><h1 className="report-title">Báo cáo doanh thu &amp; vé</h1><p className="report-subtitle">Tổng hợp theo khoảng ngày và tuyến · Tối đa 31 ngày mỗi lần xem · Tuyến dựa trên gợi ý lưu cùng đơn</p></div>
       </header>
 
-      <div className="reports-filters" aria-label="Bộ lọc báo cáo">
+      <div className="reports-filters" role="group" aria-label="Bộ lọc báo cáo">
         <label className="report-filter"><span>Từ ngày</span><Input aria-label="Từ ngày" type="date" value={draft.from} onChange={e => setDraft(v => ({ ...v, from: e.target.value }))} /></label>
         <label className="report-filter"><span>Đến ngày</span><Input aria-label="Đến ngày" type="date" value={draft.to} onChange={e => setDraft(v => ({ ...v, to: e.target.value }))} /></label>
         <label className="report-filter"><span>Tuyến</span><Select aria-label="Tuyến" value={draft.lineId || undefined} placeholder="Tất cả tuyến" allowClear loading={linesQ.isLoading} options={(linesQ.data ?? []).map(line => ({ value: line.id, label: `${line.code} · ${line.name}` }))} onChange={value => setDraft(v => ({ ...v, lineId: value ?? '' }))} /></label>
@@ -112,11 +112,12 @@ export function AdminReportsWorkspace() {
         <div className="report-filter-hint">{filtersChanged ? 'Bấm Áp dụng để tải lại báo cáo trước khi xuất CSV.' : 'Xuất CSV yêu cầu nhập mục đích để ghi nhận audit.'}</div>
       </div>
       {dateError && <Alert className="report-date-error" type="error" showIcon message={dateError} />}
-      {(linesQ.isError || productsQ.isError) && <Alert className="report-date-error" type="warning" showIcon message="Không tải được danh sách tuyến hoặc sản phẩm vé; hãy thử tải lại trang để dùng các bộ lọc này." />}
+      {(linesQ.isError || productsQ.isError) && <Alert className="report-date-error" type="warning" showIcon message="Không tải được danh sách tuyến hoặc sản phẩm vé."
+        action={<Space><Button onClick={() => void linesQ.refetch()}>Tải tuyến</Button><Button onClick={() => void productsQ.refetch()}>Tải sản phẩm</Button></Space>} />}
 
       <Tabs activeKey={activeReport} onChange={key => setActiveReport(key as 'revenue' | 'tickets')} items={[{ key: 'revenue', label: 'Doanh thu' }, { key: 'tickets', label: 'Báo cáo vé' }]} />
 
-      {activeReport === 'revenue' && (revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> : revQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo doanh thu" description={(revQ.error as Error).message} /><Button className="report-retry" onClick={() => void revQ.refetch()}>Thử lại</Button></div> : revenueData ? <>
+      {activeReport === 'revenue' && (revQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." /> : revQ.isError ? <ResourceState status="error" title="Không tải được báo cáo doanh thu" description={(revQ.error as Error).message} onRetry={() => void revQ.refetch()} /> : revenueData ? <>
         <div className="vm-kpi-grid report-kpi-grid">
           <Card><Statistic title="Thực thu (VND)" value={totals?.actualCollectedMinor ?? 0} suffix="₫" /></Card>
           <Card><Statistic title="Giá trị đơn hợp lệ" value={totals?.validPaidOrderValueMinor ?? 0} suffix="₫" /></Card>
@@ -158,7 +159,7 @@ export function AdminReportsWorkspace() {
         </>}
       </> : <ResourceState status="loading" title="Đang tải báo cáo doanh thu..." />)}
 
-      {activeReport === 'tickets' && (tktQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo vé..." /> : tktQ.isError ? <div><ResourceState status="error" title="Không tải được báo cáo vé" description={(tktQ.error as Error).message} /><Button className="report-retry" onClick={() => void tktQ.refetch()}>Thử lại</Button></div> : ticketData ? <>
+      {activeReport === 'tickets' && (tktQ.isLoading ? <ResourceState status="loading" title="Đang tải báo cáo vé..." /> : tktQ.isError ? <ResourceState status="error" title="Không tải được báo cáo vé" description={(tktQ.error as Error).message} onRetry={() => void tktQ.refetch()} /> : ticketData ? <>
         <div className="vm-kpi-grid report-ticket-kpis">
           <Card><Statistic title="Vé sẵn sàng (READY)" value={tktTotals?.readyTicketCount ?? 0} /></Card>
           <Card><Statistic title="Chờ phát hành / cần hỗ trợ" value={tktTotals?.pendingIssuanceTicketCount ?? 0} /></Card>
@@ -198,14 +199,15 @@ export function AdminEligibilityReviewsWorkspace() {
       <div className="eyebrow">QUẢN TRỊ · XÁC THỰC ƯU TIÊN</div>
       <h1>Hàng đợi duyệt hồ sơ HSSV / Người cao tuổi</h1>
       <Space wrap style={{ marginBottom: 16 }}>
-        <Select value={status} onChange={setStatus} style={{ width: 200 }} options={[
+        <Select value={status} aria-label="Lọc hàng đợi theo trạng thái hồ sơ" onChange={setStatus} style={{ width: 200 }} options={[
           { value: 'PENDING', label: 'PENDING' }, { value: 'NEEDS_INFO', label: 'NEEDS_INFO' },
           { value: 'VERIFIED', label: 'VERIFIED' }, { value: 'REJECTED', label: 'REJECTED' },
         ]} />
-        <Input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Lý do quyết định (≤1000 ký tự)" style={{ width: 340 }} />
+        <Input value={reason} aria-label="Lý do quyết định duyệt hồ sơ" onChange={(e) => setReason(e.target.value)} placeholder="Lý do quyết định (≤1000 ký tự)" style={{ width: 340 }} />
       </Space>
-      {q.isLoading ? <ResourceState status="loading" title="Đang tải hàng đợi..." /> : (
-        <Table rowKey="id" dataSource={q.data?.items ?? []} columns={[
+      {q.isLoading ? <ResourceState status="loading" title="Đang tải hàng đợi..." /> : q.isError ?
+        <ResourceState status="error" title="Không tải được hàng đợi" description={(q.error as Error).message} onRetry={() => void q.refetch()} /> : (
+        <Table rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} columns={[
           { title: 'ID', dataIndex: 'id' },
           { title: 'Nhóm', dataIndex: 'category' },
           { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag>{v}</Tag> },
@@ -275,10 +277,12 @@ export function AdminEscalationsWorkspace() {
       <h1>Hàng đợi Escalation cổng &amp; Duyệt hoàn tiền</h1>
       <div className="vm-two-col">
         <Card title="Escalations cổng (GET /api/v1/gate/escalations)">
-          <Select value={stationId || undefined} onChange={setStationId} placeholder="Chọn ga áp dụng CLOSE_SUPPORT"
+          <QueryError query={escQ} /><QueryError query={stationsQ} />
+          <Select value={stationId || undefined} onChange={setStationId} placeholder="Chọn ga áp dụng CLOSE_SUPPORT" aria-label="Ga áp dụng thao tác đóng hỗ trợ"
+            loading={stationsQ.isLoading}
             style={{ width: '100%', marginBottom: 12 }}
             options={(stationsQ.data?.stations ?? []).map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))} />
-          <Table rowKey="requestId" loading={escQ.isLoading} dataSource={escQ.data?.items ?? []} columns={[
+          <Table rowKey="requestId" loading={escQ.isFetching} dataSource={escQ.data?.items ?? []} columns={[
             { title: 'Source Request', dataIndex: 'sourceRequestId' },
             { title: 'Lý do', dataIndex: 'reason' },
             { title: 'Thao tác', render: (_, r) => <Button size="small" onClick={() => closeMut.mutate(r.sourceRequestId)}>CLOSE_SUPPORT</Button> },
@@ -287,15 +291,15 @@ export function AdminEscalationsWorkspace() {
         <Card title="Duyệt hoàn tiền theo ID (Chỉ hỗ trợ Approve)">
           <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
             <Space.Compact style={{ width: '100%' }}>
-              <Input value={refundId} onChange={(e) => setRefundId(e.target.value)} placeholder="Nhập Refund Request ID" />
+              <Input value={refundId} aria-label="Mã yêu cầu hoàn tiền" onChange={(e) => setRefundId(e.target.value)} placeholder="Nhập Refund Request ID" />
               <Button loading={getRefMut.isPending} onClick={() => getRefMut.mutate()}>Tải</Button>
             </Space.Compact>
             {refundData && (
               <>
                 <Alert type="info" showIcon title={`${refundData.requestCode || refundData.id} · ${refundData.status}`}
                   description={`Yêu cầu hoàn: ${formatVnd(refundData.requestedAmountMinor)} · Lý do: ${refundData.reasonType}`} />
-                <Input type="number" value={refundAmt} onChange={(e) => setRefundAmt(e.target.value)} placeholder="Số tiền duyệt (VND)" />
-                <Input value={refundReason} onChange={(e) => setRefundReason(e.target.value)} placeholder="Lý do duyệt (decisionReason *)" />
+                <Input type="number" value={refundAmt} aria-label="Số tiền hoàn được duyệt bằng VND" onChange={(e) => setRefundAmt(e.target.value)} placeholder="Số tiền duyệt (VND)" />
+                <Input value={refundReason} aria-label="Lý do duyệt hoàn tiền" onChange={(e) => setRefundReason(e.target.value)} placeholder="Lý do duyệt (decisionReason *)" />
                 <Button type="primary" loading={approveRefMut.isPending} disabled={!refundReason.trim()} onClick={() => approveRefMut.mutate()}>
                   Duyệt hoàn tiền
                 </Button>

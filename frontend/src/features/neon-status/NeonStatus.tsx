@@ -72,11 +72,11 @@ export function NeonStatus() {
         width: 320,
         padding: 16,
         borderRadius: 12,
-        border: '1px solid rgba(127, 127, 127, 0.25)',
-        background: 'rgba(20, 20, 24, 0.92)',
-        color: '#f5f5f5',
+        border: '1px solid var(--neon-border)',
+        background: 'var(--neon-panel)',
+        color: 'var(--neon-text)',
         font: '13px/1.45 system-ui, "Segoe UI", Roboto, sans-serif',
-        boxShadow: '0 10px 30px rgba(0, 0, 0, 0.35)',
+        boxShadow: 'var(--shadow-neon-panel)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -87,7 +87,7 @@ export function NeonStatus() {
             borderRadius: 999,
             fontSize: 11,
             fontWeight: 600,
-            background: loading ? 'rgba(148, 163, 184, 0.25)' : healthy ? '#166534' : '#7f1d1d',
+            background: loading ? 'var(--neon-neutral)' : healthy ? 'var(--neon-success-dark)' : 'var(--neon-danger-dark)',
           }}
         >
           {loading ? 'đang kiểm tra' : healthy ? 'healthy' : 'unhealthy'}
@@ -95,7 +95,7 @@ export function NeonStatus() {
       </div>
 
       {error ? (
-        <p style={{ margin: '10px 0 0', color: '#fca5a5' }}>{error}</p>
+        <p style={{ margin: '10px 0 0', color: 'var(--neon-danger-soft)' }}>{error}</p>
       ) : (
         <ul style={{ listStyle: 'none', margin: '10px 0 0', padding: 0 }}>
           {Object.entries(health?.services ?? {}).map(([name, probe]) => (
@@ -110,12 +110,12 @@ export function NeonStatus() {
                     width: 8,
                     height: 8,
                     borderRadius: '50%',
-                    background: probe.status === 'healthy' ? '#22c55e' : '#ef4444',
+                    background: probe.status === 'healthy' ? 'var(--neon-success)' : 'var(--neon-danger)',
                   }}
                 />
                 {serviceLabels[name] ?? name}
               </span>
-              <span style={{ color: '#a1a1aa', paddingLeft: 16 }}>
+              <span style={{ color: 'var(--neon-text-muted)', paddingLeft: 16 }}>
                 {probe.latencyMs} ms · {probe.detail}
               </span>
             </li>
@@ -132,7 +132,7 @@ export function NeonStatus() {
           width: '100%',
           padding: '6px 10px',
           borderRadius: 8,
-          border: '1px solid rgba(127, 127, 127, 0.35)',
+          border: '1px solid var(--neon-border-muted)',
           background: 'transparent',
           color: 'inherit',
           cursor: loading ? 'progress' : 'pointer',
