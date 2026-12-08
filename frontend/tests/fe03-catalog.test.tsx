@@ -290,7 +290,7 @@ describe('FE-03 UC07–UC10 screens', () => {
     await waitFor(() => expect(stationsSpy).toHaveBeenCalledWith(expect.objectContaining({ status: 'ACTIVE' })));
   });
 
-  it('UC08 Journeys: renders 1-based options, legs/transfers, tied-option choice & CTA to /fare without creating orders', async () => {
+  it('UC08 Journeys: renders 1-based options, re-quotes on tied-option choice & links to /fare without creating orders', async () => {
     const tiedJourney: JourneySearchResponse = {
       ...sampleJourney,
       options: [
@@ -300,7 +300,9 @@ describe('FE-03 UC07–UC10 screens', () => {
     };
     vi.spyOn(metroApi, 'stations').mockResolvedValue({ ...sampleStations, stations: sampleStations.stations.slice(0, 2) });
     vi.spyOn(metroApi, 'journeys').mockResolvedValue(tiedJourney);
-    vi.spyOn(metroApi, 'fareQuote').mockResolvedValue(sampleQuote);
+    const quoteSpy = vi.spyOn(metroApi, 'fareQuote')
+      .mockResolvedValueOnce(sampleQuote)
+      .mockResolvedValueOnce({ ...sampleQuote, totalAmountMinor: 11500 });
     const createOrderSpy = vi.spyOn(bookingApi, 'createOrder');
     const createPaymentSpy = vi.spyOn(paymentApi, 'createPayment');
 
@@ -318,16 +320,23 @@ describe('FE-03 UC07–UC10 screens', () => {
     expect(await screen.findByText('Phương án 1')).toBeTruthy();
     expect(screen.getByText('Phương án 2')).toBeTruthy();
     expect(screen.getByText(/KHÔNG GIỮ CHỖ · CHƯA TẠO ĐƠN/i)).toBeTruthy();
+    expect(screen.getByText(/Giá tham khảo \(Phương án 1\)/)).toBeTruthy();
+    expect(screen.getByText(/Chọn phương án này để tra cứu giá tham khảo/)).toBeTruthy();
     expect(screen.getAllByText(/Chuyển tuyến tại/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Qua ga: Ga Cát Linh → Ga Trung Chuyển C/i).length).toBeGreaterThan(0);
+    expect(quoteSpy).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Chọn phương án này' }));
+    expect(await screen.findByText(/Giá tham khảo \(Phương án 2\)/)).toBeTruthy();
+    expect(await screen.findByText(/11\.500/)).toBeTruthy();
+    expect(quoteSpy).toHaveBeenCalledTimes(2);
+    expect(quoteSpy).toHaveBeenLastCalledWith(expect.objectContaining({ originStationId: 'st-a', destinationStationId: 'st-b' }));
     expect(screen.getByRole('button', { name: 'Đã chọn phương án' }).getAttribute('aria-pressed')).toBe('true');
 
     expect(createOrderSpy).not.toHaveBeenCalled();
     expect(createPaymentSpy).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Tiếp tục mua vé/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Tiếp tục mua vé/i })[1]);
     expect(await screen.findByTestId('location-echo')).toHaveTextContent('/fare?origin=st-a&destination=st-b');
   });
 
@@ -349,7 +358,10 @@ describe('FE-03 UC07–UC10 screens', () => {
   });
 
   it('UC09 Fare Quote: displays breakdown, policy version, fallback/verification notices, pass availability, and BR-021 child rules', async () => {
+    vi.stubEnv('VITE_PRODUCT_CODE_SINGLE', 'SINGLE_TRIP');
     vi.stubEnv('VITE_PRODUCT_CODE_DAY', 'DAY');
+    vi.stubEnv('VITE_PRODUCT_CODE_WEEK', '');
+    vi.stubEnv('VITE_PRODUCT_CODE_WEEKLY', '');
     vi.spyOn(metroApi, 'stations').mockResolvedValue({ ...sampleStations, stations: sampleStations.stations.slice(0, 2) });
     const quoteSpy = vi.spyOn(metroApi, 'fareQuote')
       .mockResolvedValueOnce(sampleQuote)

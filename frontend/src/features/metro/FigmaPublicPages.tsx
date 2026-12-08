@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi, bookingApi, metroApi, paymentApi } from '../../api/endpoints';
@@ -12,7 +12,7 @@ import { ApiState, Icon, Logo, PageHero, SectionHead, type IconName } from '../.
 import {
   ELIGIBILITY_LABELS, EXPIRY_RULE_LABELS, LINE_TOKEN_COLORS, PRICING_SOURCE_LABELS,
   formatCatalogError, formatCatalogTime, formatVnd, getCatalogTicketTypes, getStatusMeta, getVietnamDateIso, orderedStopsForDirection,
-  type EligibilityGroupCode,
+  type CatalogProductType, type EligibilityGroupCode,
 } from './catalogHelpers';
 
 const navItems: { label: string; to: string; match: string[] }[] = [
@@ -181,6 +181,8 @@ export type JourneySearchSnapshot = {
   dataAsOf: string;
   date: string;
   productCode: string;
+  productType: CatalogProductType;
+  productAvailable: boolean;
   eligibilityGroup: EligibilityGroupCode;
   quote: FareQuoteResponse | null;
   quoteError: string;
@@ -203,6 +205,7 @@ export function JourneyForm({
   const [productIdx, setProductIdx] = useState(() => resolveTicketIndex(searchParams.get('product')));
   const [eligibilityGroup, setEligibilityGroup] = useState<EligibilityGroupCode>(() => resolveEligibilityGroup(searchParams.get('group')));
   const [result, setResult] = useState<JourneyOption | null>(null);
+  const [optionsCount, setOptionsCount] = useState(0);
   const [quote, setQuote] = useState<FareQuoteResponse | null>(null);
   const [quoteError, setQuoteError] = useState('');
   const [searching, setSearching] = useState(false);
@@ -237,12 +240,16 @@ export function JourneyForm({
     setSearching(true);
     setError('');
     setResult(null);
+    setOptionsCount(0);
     setQuote(null);
     setQuoteError('');
     try {
       const journeys = await metroApi.journeys(effectiveFrom, effectiveTo);
       const best = journeys.options[0] || null;
+      const quoteOriginId = best?.legs[0]?.fromStationId || effectiveFrom;
+      const quoteDestId = best?.legs.at(-1)?.toStationId || effectiveTo;
       setResult(best);
+      setOptionsCount(journeys.options.length);
       let nextQuote: FareQuoteResponse | null = null;
       let nextQuoteError = '';
       if (!selectedSpec.available) {
@@ -252,8 +259,8 @@ export function JourneyForm({
         try {
           nextQuote = await metroApi.fareQuote({
             productCode: selectedSpec.productCode,
-            originStationId: isSingle ? effectiveFrom : undefined,
-            destinationStationId: isSingle ? effectiveTo : undefined,
+            originStationId: isSingle ? quoteOriginId : undefined,
+            destinationStationId: isSingle ? quoteDestId : undefined,
             travelDate: isSingle ? date : undefined,
             eligibilityGroup,
           });
@@ -270,6 +277,8 @@ export function JourneyForm({
         dataAsOf: journeys.dataAsOf,
         date,
         productCode: selectedSpec.productCode,
+        productType: selectedSpec.productType,
+        productAvailable: selectedSpec.available,
         eligibilityGroup,
         quote: nextQuote,
         quoteError: nextQuoteError,
@@ -359,7 +368,12 @@ export function JourneyForm({
         <div className="quick-result">
           <div className="result-route">
             <span className="line-badge">{result.optionIndex}</span>
-            <div><b>{fromStation?.name} → {toStation?.name}</b><small>Phương án {result.optionIndex} · Gợi ý chuyến — không giữ chỗ</small></div>
+            <div>
+              <b>{fromStation?.name} → {toStation?.name}</b>
+              <small>
+                Phương án {result.optionIndex}{optionsCount > 1 ? ` / ${optionsCount} gợi ý tối ưu` : ''} · giá theo cặp ga đi–đến (không giữ chỗ)
+              </small>
+            </div>
           </div>
           <div><small>Thời gian</small><b>{result.estimatedDurationMinutes} phút</b></div>
           <div><small>Chặng</small><b>{result.segmentCount} chặng</b></div>
@@ -655,19 +669,56 @@ export function FigmaPlannerPage() {
   const [snapshot, setSnapshot] = useState<JourneySearchSnapshot | null>(null);
   const [searched, setSearched] = useState(false);
   const [selectedOptionIdx, setSelectedOptionIdx] = useState(1);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const quoteReqRef = useRef(0);
 
   const handleResults = (_options: JourneyOption[], next: JourneySearchSnapshot) => {
+    quoteReqRef.current += 1;
+    setQuoteLoading(false);
     setSnapshot(next);
     setSearched(true);
     setSelectedOptionIdx(next.options[0]?.optionIndex ?? 1);
   };
 
+  const selectOption = async (opt: JourneyOption) => {
+    setSelectedOptionIdx(opt.optionIndex);
+    if (!snapshot) return;
+    const reqId = ++quoteReqRef.current;
+    if (!snapshot.productAvailable) {
+      setQuoteLoading(false);
+      setSnapshot((cur) => (cur ? { ...cur, quote: null, quoteError: 'Loại vé này chưa được công bố trong hệ thống hiện tại.' } : cur));
+      return;
+    }
+    const isSingle = snapshot.productType === 'SINGLE_TRIP';
+    const optOriginId = opt.legs[0]?.fromStationId || snapshot.origin.id;
+    const optDestId = opt.legs.at(-1)?.toStationId || snapshot.destination.id;
+    setQuoteLoading(true);
+    try {
+      const nextQuote = await metroApi.fareQuote({
+        productCode: snapshot.productCode,
+        originStationId: isSingle ? optOriginId : undefined,
+        destinationStationId: isSingle ? optDestId : undefined,
+        travelDate: isSingle ? snapshot.date : undefined,
+        eligibilityGroup: snapshot.eligibilityGroup,
+      });
+      if (quoteReqRef.current === reqId) {
+        setSnapshot((cur) => (cur ? { ...cur, quote: nextQuote, quoteError: '' } : cur));
+      }
+    } catch (qErr) {
+      if (quoteReqRef.current === reqId) {
+        setSnapshot((cur) => (cur ? { ...cur, quote: null, quoteError: formatCatalogError(qErr, 'Chưa thể tra cứu giá tham khảo.') } : cur));
+      }
+    } finally {
+      if (quoteReqRef.current === reqId) setQuoteLoading(false);
+    }
+  };
+
   const options = snapshot?.options ?? [];
-  const goToFare = () => {
+  const goToFare = (opt: JourneyOption) => {
     if (!snapshot) return;
     const params = new URLSearchParams({
-      origin: snapshot.origin.id,
-      destination: snapshot.destination.id,
+      origin: opt.legs[0]?.fromStationId || snapshot.origin.id,
+      destination: opt.legs.at(-1)?.toStationId || snapshot.destination.id,
       date: snapshot.date,
       product: snapshot.productCode,
       group: snapshot.eligibilityGroup,
@@ -691,7 +742,9 @@ export function FigmaPlannerPage() {
               <span className="demo-pill">KHÔNG GIỮ CHỖ · CHƯA TẠO ĐƠN</span>
             </div>
             {options.length > 1 && (
-              <p className="fe-catalog-meta">Có {options.length} phương án tối ưu tương đương — chọn phương án bạn muốn trước khi chuyển sang mua vé.</p>
+              <p className="fe-catalog-meta">
+                Có {options.length} phương án tối ưu tương đương — chọn phương án để cập nhật giá tham khảo (BE-06 <code>/api/v1/fares/quote</code> tính giá theo cặp ga đi–đến của hành trình tối ưu).
+              </p>
             )}
             {snapshot.quote?.fallbackToOrdinary && (
               <div className="fe-alert fe-alert-error" role="status">
@@ -751,17 +804,21 @@ export function FigmaPlannerPage() {
                   </div>
                   <div className="fe-option-actions">
                     <span className="fe-catalog-meta">
-                      {snapshot.quote
-                        ? <>Giá tham khảo: <b>{snapshot.quote.isFreeTicket ? 'Miễn phí (0 ₫)' : formatVnd(snapshot.quote.totalAmountMinor, snapshot.quote.currency)}</b> · chưa tạo đơn</>
-                        : 'Tra cứu hành trình chưa tạo đơn đặt vé'}
+                      {!isSelected
+                        ? 'Chọn phương án này để tra cứu giá tham khảo'
+                        : quoteLoading
+                          ? 'Đang cập nhật giá tham khảo...'
+                          : snapshot.quote
+                            ? <>Giá tham khảo (Phương án {opt.optionIndex}): <b>{snapshot.quote.isFreeTicket ? 'Miễn phí (0 ₫)' : formatVnd(snapshot.quote.totalAmountMinor, snapshot.quote.currency)}</b> · theo cặp ga đi–đến, chưa tạo đơn</>
+                            : 'Tra cứu hành trình chưa tạo đơn đặt vé'}
                     </span>
                     <div className="fe-stop-actions">
                       {options.length > 1 && (
-                        <button type="button" className="fe-link-btn" aria-pressed={isSelected} onClick={() => setSelectedOptionIdx(opt.optionIndex)}>
+                        <button type="button" className="fe-link-btn" aria-pressed={isSelected} disabled={quoteLoading && isSelected} onClick={() => void selectOption(opt)}>
                           {isSelected ? 'Đã chọn phương án' : 'Chọn phương án này'}
                         </button>
                       )}
-                      <button type="button" className="btn btn-small btn-primary" onClick={goToFare}>
+                      <button type="button" className="btn btn-small btn-primary" onClick={() => goToFare(opt)}>
                         Tiếp tục mua vé <Icon name="arrow" size={16} />
                       </button>
                     </div>
