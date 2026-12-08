@@ -226,25 +226,34 @@ export type AdminProductItem = {
   durationValue?: number | null; durationUnit?: string | null;
 };
 export type RevenueReportResponse = {
-  timezone?: string; dataAsOf?: string;
+  from: string; to: string; timezone: string; dataAsOf: string;
   totals: {
     actualCollectedMinor: number; validPaidOrderValueMinor: number;
     incorrectOrExcessCollectedMinor: number; successfulRefundMinor: number;
     pendingRefundMinor: number; netCashflowMinor: number; paymentCount: number;
   };
+  lineRows: Array<{
+    lineId: string | null; paymentCount: number; actualCollectedMinor: number;
+    validPaidOrderValueMinor: number; incorrectOrExcessCollectedMinor: number;
+    successfulRefundMinor: number; pendingRefundMinor: number; netCashflowMinor: number;
+  }>;
+  passengerUsage: { validEntryCount: number; validExitCount: number; uniquePassengerAccountCount: number };
   rows: Array<{
-    date: string; actualCollectedMinor: number; validPaidOrderValueMinor: number;
-    successfulRefundMinor: number; netCashflowMinor: number; paymentCount: number;
+    businessDate: string; paymentCount: number; actualCollectedMinor: number;
+    validPaidOrderValueMinor: number; incorrectOrExcessCollectedMinor: number;
+    successfulRefundMinor: number; pendingRefundMinor: number; netCashflowMinor: number;
   }>;
 };
 export type TicketReportResponse = {
+  from: string; to: string; timezone: string; dataAsOf: string;
   totals: {
     readyTicketCount: number; pendingIssuanceTicketCount: number;
     freeOrderCount: number; paidOrderCount: number;
   };
+  page: number; pageSize: number; totalRows: number;
   rows: Array<{
-    ticketCode: string; issuedAt?: string; ticketProductId?: string;
-    lineId?: string; ticketStatus: string; issuanceStatus: string; isFreeOrder?: boolean;
+    ticketId: string; ticketCode: string; issuedAt: string; ticketProductId: string;
+    lineId: string | null; ticketStatus: string; issuanceStatus: string; isFreeOrder: boolean;
   }>;
 };
 export type PagedResult<T> = { items: T[]; page?: number; pageSize?: number; total?: number; totalCount?: number };

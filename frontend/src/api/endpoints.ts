@@ -207,12 +207,12 @@ export const adminApi = {
     unwrap<MetroMapLine>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/color`, { color, reason }, { ...withOperator(), ...idemHeaders('line-color', explicitKey) })),
   updateLineGeometry: (lineId: string, body: UpsertLineGeometryRequest, explicitKey?: string) =>
     unwrap<MetroMapGeometry>(apiClient.put(`/api/v1/admin/metro/lines/${lineId}/geometry`, body, { ...withOperator(), ...idemHeaders('line-geometry', explicitKey) })),
-  revenueReport: (from: string, to: string) =>
-    unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to }))),
-  ticketsReport: (from: string, to: string) =>
-    unwrap<TicketReportResponse>(apiClient.get('/api/v1/reports/tickets', withOperator({ from, to }))),
-  exportRevenueCsv: async (from: string, to: string, purpose: string) => {
-    const res = await apiClient.get('/api/v1/reports/revenue/export', { ...withOperator({ from, to, purpose }), responseType: 'blob' });
+  revenueReport: (from: string, to: string, filters: { lineId?: string; ticketProductId?: string; paymentStatus?: string } = {}) =>
+    unwrap<RevenueReportResponse>(apiClient.get('/api/v1/reports/revenue', withOperator({ from, to, ...filters }))),
+  ticketsReport: (from: string, to: string, filters: { lineId?: string; ticketProductId?: string; ticketStatus?: string; issuanceStatus?: string; page?: number; pageSize?: number } = {}) =>
+    unwrap<TicketReportResponse>(apiClient.get('/api/v1/reports/tickets', withOperator({ from, to, ...filters }))),
+  exportRevenueCsv: async (from: string, to: string, purpose: string, filters: { lineId?: string; ticketProductId?: string; paymentStatus?: string } = {}) => {
+    const res = await apiClient.get('/api/v1/reports/revenue/export', { ...withOperator({ from, to, purpose, ...filters }), responseType: 'blob' });
     return URL.createObjectURL(res.data as Blob);
   },
 };

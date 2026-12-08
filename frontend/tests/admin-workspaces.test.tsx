@@ -63,7 +63,9 @@ beforeEach(() => {
     const request: Request = { method: config.method!, path, params: config.params ?? {}, body: config.data ? JSON.parse(config.data) : {}, key: config.headers.get('Idempotency-Key') as string | undefined };
     requests.push(request);
     const error = failure?.(request);
-    const response = { data: error ?? (request.method === 'get' ? data[path] : { id: 'saved' }), status: error?.status ?? 200, statusText: 'OK', headers: {}, config };
+    const payload = data[path];
+    const responseData = typeof payload === 'function' ? (payload as (request: Request) => unknown)(request) : payload;
+    const response = { data: error ?? (request.method === 'get' ? responseData : { id: 'saved' }), status: error?.status ?? 200, statusText: 'OK', headers: {}, config };
     if (error) throw new AxiosError('Request failed', undefined, config, undefined, response);
     if (request.method === 'get' && !(path in data)) throw new Error(`Unexpected GET ${path}`);
     return response;
@@ -91,16 +93,111 @@ describe('FE-07 administration', () => {
     ['2027-01-01T00:30:00Z', '2027-01-01', '2026-12-25'],
   ])('uses Vietnam dates for report requests at %s', async (now, today, weekAgo) => {
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(now));
-    data['api/v1/reports/revenue'] = { totals: {}, rows: [] };
+    data['api/v1/reports/revenue'] = { totals: {}, lineRows: [], passengerUsage: { validEntryCount: 0, validExitCount: 0, uniquePassengerAccountCount: 0 }, rows: [] };
     data['api/v1/reports/tickets'] = { totals: {} };
     const view = mount(<AdminReportsWorkspace />);
     const dates = view.container.querySelectorAll('input[type="date"]');
     expect(dates[0]).toHaveValue(weekAgo); expect(dates[1]).toHaveValue(today);
+    await waitFor(() => expect(requests.find(r => r.path === 'api/v1/reports/revenue')).toMatchObject({ params: { from: weekAgo, to: today } }));
+    expect(requests.some(r => r.path === 'api/v1/reports/tickets')).toBe(false);
+    fireEvent.click(screen.getByRole('tab', { name: 'Báo cáo vé' }));
+    await waitFor(() => expect(requests.find(r => r.path === 'api/v1/reports/tickets')).toMatchObject({ params: { from: weekAgo, to: today } }));
+  });
+
+  it('renders the revenue chart and daily table from the report API response', async () => {
+    data['api/v1/reports/revenue'] = {
+      from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z',
+      totals: { actualCollectedMinor: 50000, validPaidOrderValueMinor: 50000, incorrectOrExcessCollectedMinor: 0, successfulRefundMinor: 0, pendingRefundMinor: 0, netCashflowMinor: 50000, paymentCount: 1 },
+      lineRows: [], passengerUsage: { validEntryCount: 0, validExitCount: 0, uniquePassengerAccountCount: 0 },
+      rows: [{ businessDate: '2026-12-07', paymentCount: 1, actualCollectedMinor: 50000, validPaidOrderValueMinor: 50000, incorrectOrExcessCollectedMinor: 0, successfulRefundMinor: 0, pendingRefundMinor: 0, netCashflowMinor: 50000 }],
+    };
+    data['api/v1/reports/tickets'] = {
+      from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z',
+      totals: { readyTicketCount: 2, pendingIssuanceTicketCount: 0, freeOrderCount: 0, paidOrderCount: 1 }, page: 1, pageSize: 20, totalRows: 0, rows: [],
+    };
+
+    const view = mount(<AdminReportsWorkspace />);
+
+    expect(await screen.findByText('Chi tiết doanh thu theo ngày')).toBeInTheDocument();
+    expect(screen.getAllByText('50.000 ₫').length).toBeGreaterThan(0);
+    expect(screen.getByText('07/12/2026')).toBeInTheDocument();
+    expect(view.container.querySelector('.report-chart')).not.toBeNull();
+    expect(requests.some(request => request.path === 'api/v1/reports/revenue')).toBe(true);
+  });
+
+  it('applies the selected line and ticket product to revenue and ticket reports', async () => {
+    data['api/v1/reports/revenue'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, lineRows: [], passengerUsage: { validEntryCount: 0, validExitCount: 0, uniquePassengerAccountCount: 0 }, rows: [] };
+    data['api/v1/reports/tickets'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, page: 1, pageSize: 20, totalRows: 0, rows: [] };
+    mount(<AdminReportsWorkspace />);
+    await screen.findByText('Chưa có dữ liệu báo cáo');
+
+    await choose('Tuyến', 'L1 · Tuyến số 1');
+    await choose('Sản phẩm vé', 'SINGLE · Vé lượt');
+    fireEvent.click(button('Áp dụng'));
+
     await waitFor(() => {
-      for (const path of ['api/v1/reports/revenue', 'api/v1/reports/tickets']) {
-        expect(requests.find(r => r.path === path)).toMatchObject({ params: { from: weekAgo, to: today } });
-      }
+      const revenueRequest = requests.filter(request => request.path === 'api/v1/reports/revenue').at(-1);
+      expect(revenueRequest?.params).toMatchObject({ lineId: 'line-1', ticketProductId: 'product-1' });
     });
+    expect(requests.some(request => request.path === 'api/v1/reports/tickets')).toBe(false);
+    fireEvent.click(screen.getByRole('tab', { name: 'Báo cáo vé' }));
+    await waitFor(() => {
+      const ticketRequest = requests.filter(request => request.path === 'api/v1/reports/tickets').at(-1);
+      expect(ticketRequest?.params).toMatchObject({ lineId: 'line-1', ticketProductId: 'product-1', page: 1, pageSize: 20 });
+    });
+  });
+
+  it('requests the next ticket page and renders the matching server page', async () => {
+    data['api/v1/reports/revenue'] = { totals: {}, lineRows: [], passengerUsage: { validEntryCount: 0, validExitCount: 0, uniquePassengerAccountCount: 0 }, rows: [] };
+    data['api/v1/reports/tickets'] = (request: Request) => {
+      const page = Number(request.params.page ?? 1);
+      return {
+        from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z',
+        totals: { readyTicketCount: 21, pendingIssuanceTicketCount: 0, freeOrderCount: 0, paidOrderCount: 21 },
+        page, pageSize: 20, totalRows: 21,
+        rows: [{ ticketId: `ticket-${page}`, ticketCode: `TICKET-PAGE-${page}`, issuedAt: '2026-12-07T02:00:00Z', ticketProductId: 'product-1', lineId: 'line-1', ticketStatus: 'ACTIVE', issuanceStatus: 'READY', isFreeOrder: false }],
+      };
+    };
+
+    mount(<AdminReportsWorkspace />);
+    await screen.findByText('Chưa có dữ liệu báo cáo');
+    fireEvent.click(screen.getByRole('tab', { name: 'Báo cáo vé' }));
+
+    expect(await screen.findByText('TICKET-PAGE-1')).toBeInTheDocument();
+    await waitFor(() => expect(requests.filter(r => r.path === 'api/v1/reports/tickets').at(-1)?.params).toMatchObject({ page: 1, pageSize: 20 }));
+
+    fireEvent.click(within(screen.getByTitle('2')).getByText('2'));
+
+    expect(await screen.findByText('TICKET-PAGE-2')).toBeInTheDocument();
+    expect(screen.queryByText('TICKET-PAGE-1')).not.toBeInTheDocument();
+    await waitFor(() => expect(requests.filter(r => r.path === 'api/v1/reports/tickets').at(-1)?.params).toMatchObject({ page: 2, pageSize: 20 }));
+  });
+
+  it('exports revenue CSV only after an audit purpose is entered', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-07T05:00:00Z'));
+    data['api/v1/reports/revenue'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, lineRows: [], passengerUsage: { validEntryCount: 0, validExitCount: 0, uniquePassengerAccountCount: 0 }, rows: [] };
+    data['api/v1/reports/tickets'] = { from: '2026-11-30', to: '2026-12-07', timezone: 'Asia/Ho_Chi_Minh', dataAsOf: '2026-12-07T08:00:00Z', totals: {}, page: 1, pageSize: 20, totalRows: 0, rows: [] };
+    data['api/v1/reports/revenue/export'] = new Blob(['businessDate,netCashflowMinor\n2026-12-07,50000'], { type: 'text/csv' });
+    const createObjectUrl = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:report-csv');
+    const revokeObjectUrl = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const downloadClick = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    try {
+      mount(<AdminReportsWorkspace />);
+      await screen.findByText('Chưa có dữ liệu báo cáo');
+      fireEvent.click(button('Xuất CSV'));
+      fill('Mục đích xuất CSV', 'Đối soát doanh thu');
+      fireEvent.click(button('OK'));
+
+      await waitFor(() => {
+        const exportRequest = requests.find(request => request.path === 'api/v1/reports/revenue/export');
+        expect(exportRequest?.params).toMatchObject({ from: '2026-11-30', to: '2026-12-07', purpose: 'Đối soát doanh thu' });
+      });
+      expect(createObjectUrl).toHaveBeenCalled();
+    } finally {
+      createObjectUrl.mockRestore();
+      revokeObjectUrl.mockRestore();
+      downloadClick.mockRestore();
+    }
   });
 
   it('searches and paginates accounts using backend search, and requires an explicit reason for roles', async () => {

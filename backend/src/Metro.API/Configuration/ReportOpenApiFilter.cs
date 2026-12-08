@@ -20,7 +20,8 @@ public sealed class ReportOpenApiFilter : IOperationFilter
         operation.Description = shared + (isTickets
             ? "Tickets are selected by issuedAt. READY counts as ready; PENDING and NEEDS_SUPPORT count as pending; CANCELLED counts as neither. A missing job is returned as UNAVAILABLE. Totals cover all filtered rows before pagination. freeOrderCount and paidOrderCount count distinct orders represented by filtered tickets, using free_confirmed_at to distinguish free orders. " +
               "lineId selects the latest suggestion for the ticket order/version computed by ticket issuedAt; it is not a reserved or actual journey. Sort is issuedAt descending then ticketId ascending."
-            : "Payments are selected by succeeded_at and current status SUCCEEDED, PARTIALLY_REFUNDED, or REFUNDED, including UNRECONCILED. " +
+            : "The response includes daily revenue rows, revenue totals grouped by historical line (lineRows), and passenger usage totals (passengerUsage). Valid entry/exit counts use non-cancelled JourneyUsage timestamps; unique passenger accounts are distinct ticket holder account IDs among valid entries and do not claim to represent unique real people. Passenger usage is scoped by the date of each entry/exit and the ticket product/line filters. " +
+              "Payments are selected by succeeded_at and current status SUCCEEDED, PARTIALLY_REFUNDED, or REFUNDED, including UNRECONCILED. " +
               "Valid paid value is min(amount, frozen order-version total); excess is max(0, amount minus frozen total). " +
               "Successful refunds use refund succeeded_at. Pending refunds are requests created in the range whose current request status is unresolved; they are not a historical end-of-period balance. " +
               "Net cashflow is collected minus successful refunds. paymentStatus filters collection events only, not refunds. " +

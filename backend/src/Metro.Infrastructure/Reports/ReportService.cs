@@ -5,6 +5,7 @@ using System.Text.Json;
 using Metro.Application.Abstractions.Reports;
 using Metro.Domain.Entities.Finance;
 using Metro.Domain.Entities.Identity;
+using Metro.Domain.Entities.Ticketing;
 using Metro.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
@@ -58,7 +59,7 @@ public sealed class ReportService(
             join order in db.Orders.AsNoTracking() on new { ticket.OperatorId, OrderId = ticket.OrderId } equals new { order.OperatorId, OrderId = (Guid?)order.Id } into orders
             from order in orders.DefaultIfEmpty()
             select new TicketSource(ticket.Id, ticket.TicketCode, ticket.IssuedAt, ticket.TicketProductId,
-                ticket.OrderId, ticket.OrderVersion, ticket.Status, order != null && order.FreeConfirmedAt != null))
+                ticket.OrderId, ticket.OrderVersion, ticket.Status, order != null && order.FreeConfirmedAt != null, ticket.HolderUserId))
             .ToListAsync(cancellationToken);
 
         var jobs = await db.Database.SqlQuery<TicketJob>($"""
@@ -142,6 +143,27 @@ public sealed class ReportService(
         var dailyPayments = filteredPayments.GroupBy(p => ToLocalDate(p.SucceededAt));
         var dailyRefunds = successfulRefunds.GroupBy(p => ToLocalDate(p.OccurredAt)).ToDictionary(g => g.Key, g => g.Sum(x => x.AmountMinor));
         var dailyPending = pendingRefunds.GroupBy(p => ToLocalDate(p.OccurredAt)).ToDictionary(g => g.Key, g => g.Sum(x => x.AmountMinor));
+        var paymentLineById = await PaymentLinesAsync(filteredPayments, cancellationToken);
+        var refundLineByPaymentId = await PaymentLinesAsync(successfulRefunds.Concat(pendingRefunds)
+            .Select(x => x.PaymentId).Distinct().ToArray(), cancellationToken);
+        var lineIds = filteredPayments.Select(p => paymentLineById.GetValueOrDefault(p.Id))
+            .Concat(successfulRefunds.Select(p => refundLineByPaymentId.GetValueOrDefault(p.PaymentId)))
+            .Concat(pendingRefunds.Select(p => refundLineByPaymentId.GetValueOrDefault(p.PaymentId)))
+            .Distinct().ToList();
+        var lineRows = lineIds.Select(lineId =>
+        {
+            var payments = filteredPayments.Where(p => paymentLineById.GetValueOrDefault(p.Id) == lineId).ToList();
+            var successful = successfulRefunds.Where(p => refundLineByPaymentId.GetValueOrDefault(p.PaymentId) == lineId).ToList();
+            var pending = pendingRefunds.Where(p => refundLineByPaymentId.GetValueOrDefault(p.PaymentId) == lineId).ToList();
+            var collected = payments.Sum(x => x.AmountMinor);
+            var refunded = successful.Sum(x => x.AmountMinor);
+            return new RevenueByLineRow(lineId, payments.Count, collected,
+                payments.Sum(x => RevenueRules.ValidPaidOrderValue(x.AmountMinor, x.FrozenOrderTotalMinor)),
+                payments.Sum(x => RevenueRules.ExcessCollected(x.AmountMinor, x.FrozenOrderTotalMinor)),
+                refunded, pending.Sum(x => x.AmountMinor), RevenueRules.NetCashflow(collected, refunded));
+        }).OrderByDescending(x => x.ActualCollectedMinor).ToList();
+
+        var passengerUsage = await GetPassengerUsageAsync(range, query, cancellationToken);
         var days = dailyPayments.Select(g => g.Key).Union(dailyRefunds.Keys).Union(dailyPending.Keys).OrderBy(x => x).ToList();
         var rows = days.Select(day =>
         {
@@ -157,7 +179,34 @@ public sealed class ReportService(
         var totals = new RevenueTotals(rows.Sum(x => x.ActualCollectedMinor), rows.Sum(x => x.ValidPaidOrderValueMinor),
             rows.Sum(x => x.IncorrectOrExcessCollectedMinor), rows.Sum(x => x.SuccessfulRefundMinor),
             rows.Sum(x => x.PendingRefundMinor), rows.Sum(x => x.NetCashflowMinor), rows.Sum(x => x.PaymentCount));
-        return new RevenueReportResponse(range.From, range.To, Timezone, timeProvider.GetUtcNow(), totals, rows);
+        return new RevenueReportResponse(range.From, range.To, Timezone, timeProvider.GetUtcNow(), totals, lineRows, passengerUsage, rows);
+    }
+
+    private async Task<PassengerUsageTotals> GetPassengerUsageAsync(DateRange range, ReportQuery query, CancellationToken cancellationToken)
+    {
+        var journeys = await db.Journeys.AsNoTracking()
+            .Where(x => x.Status != JourneyStatus.Cancelled &&
+                ((x.EnteredAt >= range.Start && x.EnteredAt < range.EndExclusive) ||
+                 (x.ExitedAt >= range.Start && x.ExitedAt < range.EndExclusive)))
+            .Select(x => new JourneyUsageSource(x.TicketId, x.EnteredAt, x.ExitedAt))
+            .ToListAsync(cancellationToken);
+        if (journeys.Count == 0) return new PassengerUsageTotals(0, 0, 0);
+
+        var ticketIds = journeys.Select(x => x.TicketId).Distinct().ToArray();
+        var ticketSources = await db.Tickets.AsNoTracking().Where(x => ticketIds.Contains(x.Id))
+            .Select(x => new TicketSource(x.Id, x.TicketCode, x.IssuedAt, x.TicketProductId, x.OrderId,
+                x.OrderVersion, x.Status, false, x.HolderUserId))
+            .ToListAsync(cancellationToken);
+        var lineByTicket = await TicketLinesAsync(ticketSources, range.EndExclusive, cancellationToken);
+        var selectedTickets = ticketSources.Where(x =>
+            (query.TicketProductId == null || x.TicketProductId == query.TicketProductId) &&
+            (query.LineId == null || lineByTicket.GetValueOrDefault(x.Id) == query.LineId)).ToDictionary(x => x.Id);
+        var scopedJourneys = journeys.Where(x => selectedTickets.ContainsKey(x.TicketId)).ToList();
+        var entries = scopedJourneys.Where(x => x.EnteredAt >= range.Start && x.EnteredAt < range.EndExclusive).ToList();
+        var exits = scopedJourneys.Where(x => x.ExitedAt >= range.Start && x.ExitedAt < range.EndExclusive).ToList();
+        var uniqueAccounts = entries.Select(x => selectedTickets[x.TicketId].HolderUserId)
+            .Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).LongCount();
+        return new PassengerUsageTotals(entries.Count, exits.Count, uniqueAccounts);
     }
 
     private async Task<List<RefundSource>> RefundsAsync(DateRange range, ReportQuery query, bool successful, CancellationToken cancellationToken)
@@ -319,7 +368,8 @@ public sealed class ReportService(
     private sealed record PaymentSource(Guid Id, Guid OrderId, int OrderVersion, DateTimeOffset SucceededAt, long AmountMinor, long FrozenOrderTotalMinor, Guid TicketProductId);
     private sealed record PaymentLineCandidate(Guid PaymentId, Guid? LineId, DateTimeOffset ComputedAt, Guid SuggestionId);
     private sealed record RefundSource(long AmountMinor, DateTimeOffset OccurredAt, Guid PaymentId);
-    private sealed record TicketSource(Guid Id, string Code, DateTime IssuedAt, Guid TicketProductId, Guid? OrderId, int? OrderVersion, string TicketStatus, bool IsFreeOrder);
+    private sealed record TicketSource(Guid Id, string Code, DateTime IssuedAt, Guid TicketProductId, Guid? OrderId, int? OrderVersion, string TicketStatus, bool IsFreeOrder, string? HolderUserId);
+    private sealed record JourneyUsageSource(Guid TicketId, DateTimeOffset? EnteredAt, DateTimeOffset? ExitedAt);
     private sealed record TicketWithLine(TicketSource Source, string IssuanceStatus, Guid? LineId);
     private sealed record TicketOrderKey(Guid TicketId, Guid OrderId, int OrderVersion, DateTimeOffset IssuedAt);
     private sealed record TicketSuggestion(Guid OrderId, int OrderVersion, Guid? LineId, DateTimeOffset ComputedAt, Guid Id);
