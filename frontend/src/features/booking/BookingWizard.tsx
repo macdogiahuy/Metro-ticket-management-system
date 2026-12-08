@@ -469,7 +469,7 @@ export function BookingWizard({ onRequireAuth }: Props) {
   ];
 
   return (
-    <div style={{ maxWidth: 1000, margin: '0 auto', padding: '24px 16px' }}>
+    <div className="booking-wizard" style={{ maxWidth: 1000, margin: '0 auto', padding: '24px 16px' }}>
       <Card
         variant="borderless"
         style={{

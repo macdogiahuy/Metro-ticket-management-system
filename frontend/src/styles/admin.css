@@ -8,6 +8,7 @@
 .admin-page .ant-space-item > .ant-input,
 .admin-page .ant-space-item > .ant-select,
 .admin-page .ant-space-item > .ant-input-group-wrapper { max-width: 100%; }
+.payment-momo-button { color: var(--color-brand-contrast) !important; background: var(--color-momo-brand) !important; border-color: var(--color-momo-brand) !important; }
 .admin-form-list { padding: 16px; margin-block: 12px 24px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 12px; }
 .admin-form-row { margin-block: 16px; padding: 16px; border: 1px solid var(--color-border); border-radius: 10px; background: var(--color-surface); }
 .admin-notice-preview { padding-block: 16px; overflow-wrap: anywhere; }

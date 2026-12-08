@@ -4,7 +4,7 @@ import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-
 import { authApi, bookingApi, metroApi, paymentApi } from '../../api/endpoints';
 import type {
   BookingResponse, FareQuoteResponse, JourneyOption,
-  MetroMapResponse, PaymentResponse, StationCatalogItem,
+  PaymentResponse,
 } from '../../api/types';
 import { useSessionStore, type MetroRole } from '../../app/session-store';
 import { parseApiFieldErrors, resolvePostLoginPath, type FieldErrorMap } from '../auth/authProblem';
@@ -94,10 +94,10 @@ export function FigmaPublicShell() {
       <a className="skip-link" href="#public-main">Bỏ qua điều hướng</a>
       <header className="header">
         <div className="nav-wrap">
-          <button type="button" className="brand-button" onClick={() => go('/')} aria-label="Về trang chủ">
+          <button type="button" className="brand-button" onClick={() => go('/')}>
             <Logo />
           </button>
-          <nav className={open ? 'nav open' : 'nav'} aria-label="Điều hướng chính">
+          <nav id="public-navigation" className={open ? 'nav open' : 'nav'} aria-label="Điều hướng chính">
             {navItems.map((item) => {
               const active = item.to === '/' ? pathname === '/' : item.match.some((m) => pathname.startsWith(m));
               return (
@@ -123,7 +123,7 @@ export function FigmaPublicShell() {
                 <Icon name="user" size={17} /> Đăng nhập
               </button>
             )}
-            <button type="button" className="menu-button" onClick={() => setOpen(!open)} aria-label="Mở trình đơn">
+            <button type="button" className="menu-button" onClick={() => setOpen(!open)} aria-label={open ? 'Đóng trình đơn' : 'Mở trình đơn'} aria-expanded={open} aria-controls="public-navigation">
               <Icon name={open ? 'close' : 'menu'} />
             </button>
           </div>
@@ -381,7 +381,7 @@ export function JourneyForm({
           <div><small>Giá tham khảo</small><b>{quote ? (quote.isFreeTicket ? 'Miễn phí (0 ₫)' : formatVnd(quote.totalAmountMinor, quote.currency)) : 'Xem chi tiết giá'}</b></div>
         </div>
       )}
-      {!onResults && quoteError && <div className="fe-alert fe-alert-info" role="status">{quoteError}</div>}
+      {!onResults && quoteError && <div className="fe-alert fe-alert-error" role="alert">{quoteError}</div>}
       {!onResults && quote?.fallbackToOrdinary && (
         <div className="eligibility-warning">{quote.eligibilityNote || 'Hồ sơ ưu đãi chưa hợp lệ hoặc hết hạn; hệ thống đang tạm tính theo giá vé thường.'}</div>
       )}
@@ -544,21 +544,17 @@ export function FigmaMapPage() {
   const [selectedId, setSelectedId] = useState('');
   const [filter, setFilter] = useState('all');
   const [zoom, setZoom] = useState(1);
-  const [mapData, setMapData] = useState<MetroMapResponse | null>(null);
-  const [stationData, setStationData] = useState<StationCatalogItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [mapError, setMapError] = useState('');
-
-  useEffect(() => {
-    Promise.all([metroApi.map(), metroApi.stations()])
-      .then(([m, s]) => {
-        setMapData(m);
-        setStationData(s.stations ?? []);
-        setSelectedId(s.stations[0]?.id || m.stations[0]?.id || '');
-      })
-      .catch((err: Error) => setMapError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+  const mapQuery = useQuery({
+    queryKey: ['public', 'map-page'],
+    queryFn: async () => {
+      const [map, stationResponse] = await Promise.all([metroApi.map(), metroApi.stations()]);
+      return { map, stations: stationResponse.stations ?? [] };
+    },
+  });
+  const mapData = mapQuery.data?.map ?? null;
+  const stationData = mapQuery.data?.stations ?? [];
+  const mapError = mapQuery.isError ? formatCatalogError(mapQuery.error, 'Không thể tải bản đồ Metro.') : '';
+  const loading = mapQuery.isLoading;
 
   const lines = mapData?.lines ?? [];
   const stationDetail = stationData.find((s) => s.id === selectedId) || stationData[0];
@@ -569,7 +565,7 @@ export function FigmaMapPage() {
       <div className="container map-toolbar">
         <div className="search-box">
           <Icon name="search" />
-          <input list="metro-stations" placeholder="Tìm tên nhà ga..." onChange={(e) => {
+          <input list="metro-stations" placeholder="Tìm tên nhà ga..." aria-label="Tìm nhà ga trên bản đồ" onChange={(e) => {
             const found = stationData.find((s) => s.name.toLowerCase().includes(e.target.value.toLowerCase()));
             if (found) setSelectedId(found.id);
           }} />
@@ -588,10 +584,11 @@ export function FigmaMapPage() {
       </div>
 
       <div className="container">
-        <ApiState loading={loading} error={mapError} empty={!loading && !mapError && lines.length === 0 && stationData.length === 0} />
+        <ApiState loading={loading} error={mapError} empty={!loading && !mapError && lines.length === 0 && stationData.length === 0}
+          onRetry={() => void mapQuery.refetch()} />
       </div>
 
-      <div className="container metro-map-layout">
+      {(loading || (!mapError && (mapData !== null || stationData.length > 0))) && <div className="container metro-map-layout">
         <div className="metro-canvas">
           <div className="map-watermark">VIETNAM<br />METRO</div>
           <div className="map-controls">
@@ -651,14 +648,13 @@ export function FigmaMapPage() {
               <span><Icon name="clock" />Chuyển tuyến tối thiểu {stationDetail?.minTransferSeconds ?? 0}s</span>
               <span><Icon name="location" />Mã {stationDetail?.code || '—'}</span>
             </div>
-            {mapError && <div className="inline-api-error">{mapError}</div>}
             <button type="button" className="btn btn-primary full"
               onClick={() => navigate(stationDetail ? `/journeys?origin=${stationDetail.id}` : '/journeys')}>
               Bắt đầu từ ga này <Icon name="arrow" />
             </button>
           </div>
         </aside>
-      </div>
+      </div>}
     </main>
   );
 }
@@ -756,7 +752,7 @@ export function FigmaPlannerPage() {
                 {snapshot.quote.eligibilityNote || 'Giá tham khảo cho nhóm ưu tiên; khi thanh toán thật cần hồ sơ ưu đãi đã xác thực.'}
               </div>
             )}
-            {snapshot.quoteError && <div className="fe-alert fe-alert-info" role="status">{snapshot.quoteError}</div>}
+            {snapshot.quoteError && <div className="fe-alert fe-alert-error" role="alert">{snapshot.quoteError}</div>}
 
             {options.map((opt) => {
               const isSelected = opt.optionIndex === selectedOptionIdx;
@@ -1391,6 +1387,7 @@ export function FigmaStationsPage() {
   const filtered = allStations.filter((s) => !interchangeOnly || s.isInterchange);
   const selectedStation = filtered.find((s) => s.id === selectedId) || filtered[0];
   const errMsg = stationsQuery.isError ? formatCatalogError(stationsQuery.error, 'Không thể tải danh sách nhà ga.') : '';
+  const linesErrMsg = linesQuery.isError ? formatCatalogError(linesQuery.error, 'Không thể tải danh sách tuyến.') : '';
   const selectedStatusMeta = selectedStation ? getStatusMeta(selectedStation.status) : null;
 
   return (
@@ -1421,6 +1418,7 @@ export function FigmaStationsPage() {
               </select>
             </label>
           </div>
+          {linesErrMsg && <ApiState error={linesErrMsg} onRetry={() => void linesQuery.refetch()} />}
           <div className="filter-pills">
             <button type="button" className={!interchangeOnly ? 'active' : ''} onClick={() => setInterchangeOnly(false)}>Tất cả ga</button>
             <button type="button" className={interchangeOnly ? 'active' : ''} onClick={() => setInterchangeOnly(true)}>Chỉ ga chuyển tuyến</button>

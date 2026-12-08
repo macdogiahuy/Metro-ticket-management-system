@@ -60,9 +60,9 @@ export function Logo({ inverse = false }: { inverse?: boolean }) {
 }
 
 export function ApiState({ loading, error, empty, onRetry }: { loading?: boolean; error?: string; empty?: boolean; onRetry?: () => void }) {
-  if (loading) return <div className="api-state loading-state"><i /><span>Đang đồng bộ dữ liệu Metro...</span></div>;
-  if (error) return <div className="api-state error-state"><Icon name="help" /><span><b>Không thể tải dữ liệu</b><small>{error}</small></span>{onRetry && <button type="button" onClick={onRetry}>Thử lại</button>}</div>;
-  if (empty) return <div className="api-state"><Icon name="train" /><span><b>Chưa có dữ liệu</b><small>Hệ thống chưa công bố thông tin phù hợp.</small></span></div>;
+  if (loading) return <div className="api-state loading-state" role="status"><i aria-hidden="true" /><span>Đang đồng bộ dữ liệu Metro...</span></div>;
+  if (error) return <div className="api-state error-state" role="alert"><Icon name="help" /><span><b>Không thể tải dữ liệu</b><small>{error}</small></span>{onRetry && <button type="button" onClick={onRetry}>Thử lại</button>}</div>;
+  if (empty) return <div className="api-state" role="status"><Icon name="train" /><span><b>Chưa có dữ liệu</b><small>Hệ thống chưa công bố thông tin phù hợp.</small></span></div>;
   return null;
 }
 
