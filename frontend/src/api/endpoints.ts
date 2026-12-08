@@ -35,7 +35,8 @@ export async function unwrap<T>(promise: Promise<{ data: T }>): Promise<T> {
 }
 
 export const metroApi = {
-  lines: () => unwrap<LineCatalogResponse>(apiClient.get('/api/v1/lines', withOperator())),
+  lines: (filters: { status?: string } = {}) =>
+    unwrap<LineCatalogResponse>(apiClient.get('/api/v1/lines', withOperator(filters))),
   stations: (filters: { lineId?: string; status?: string; search?: string } = {}) =>
     unwrap<StationCatalogResponse>(apiClient.get('/api/v1/stations', withOperator(filters))),
   map: () => unwrap<MetroMapResponse>(apiClient.get('/api/v1/metro/map', withOperator())),

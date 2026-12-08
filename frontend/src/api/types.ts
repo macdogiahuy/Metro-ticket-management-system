@@ -34,27 +34,82 @@ export type MetroMapResponse = { operatorCode: string; dataAsOf: string; station
   geometries: MetroMapGeometry[]; stationsWithoutCoordinates: number };
 export type MetroStationSearchResponse = { query: string; total: number; items: MetroMapStation[] };
 
-export type JourneyLeg = { lineId: string; lineCode: string; lineName: string; direction: number;
-  fromStationId: string; fromStationName: string; toStationId: string; toStationName: string;
-  segmentCount: number; travelTimeSeconds: number; distanceMeters: number };
-export type JourneyOption = { optionIndex: number; segmentCount: number; transferCount: number;
+export type JourneyStop = { stationId: string; code: string; name: string };
+export type JourneyLeg = {
+  lineId: string; lineCode: string; lineName: string; direction: number;
+  fromStationId: string; fromStationCode?: string; fromStationName: string;
+  toStationId: string; toStationCode?: string; toStationName: string;
+  segmentCount: number; travelTimeSeconds: number; distanceMeters: number;
+  stations?: JourneyStop[];
+};
+export type JourneyTransfer = {
+  stationId: string; stationCode?: string; stationName: string;
+  fromLineId?: string; fromLineCode?: string; toLineId?: string; toLineCode?: string;
+  minTransferSeconds: number;
+};
+export type JourneyOption = {
+  optionIndex: number; segmentCount: number; transferCount: number;
   estimatedDurationSeconds: number; estimatedDurationMinutes: number; totalDistanceMeters: number;
-  legs: JourneyLeg[]; transfers: Array<{ stationId: string; stationName: string; minTransferSeconds: number }> };
-export type JourneySearchResponse = { operatorCode: string; origin: { id: string; code: string; name: string };
-  destination: { id: string; code: string; name: string }; dataAsOf: string; options: JourneyOption[] };
+  legs: JourneyLeg[]; transfers: JourneyTransfer[];
+};
+export type JourneySearchResponse = {
+  operatorCode: string;
+  origin: { id: string; code: string; name: string; status?: string };
+  destination: { id: string; code: string; name: string; status?: string };
+  dataAsOf: string; options: JourneyOption[];
+};
 
-export type FareQuoteResponse = { product?: { id?: string; code?: string; name?: string }; baseAmountMinor: number;
-  discountAmountMinor: number; totalAmountMinor: number; currency: string;
-  requestedEligibilityGroup: string; appliedEligibilityGroup: string; pricingSource: string;
-  isFreeTicket: boolean; fallbackToOrdinary: boolean; verificationRequired: boolean; eligibilityNote?: string };
+export type FarePolicySummary = {
+  id: string; code: string; version: number; scopeKey: string;
+  status: string; effectiveFrom: string; effectiveTo?: string | null;
+};
+export type TicketProductSummary = {
+  id?: string; code?: string; name?: string; productType?: string;
+  durationValue?: number | null; durationUnit?: string | null; expiryRule?: string;
+};
+export type FareJourneySummary = {
+  originStationId: string; originStationCode: string; originStationName: string;
+  destinationStationId: string; destinationStationCode: string; destinationStationName: string;
+  segmentCount: number; transferCount: number; estimatedDurationMinutes: number;
+};
+export type FareQuoteResponse = {
+  operatorCode?: string; quotedAtUtc?: string; isReferenceQuote?: boolean;
+  farePolicy?: FarePolicySummary; product?: TicketProductSummary; journey?: FareJourneySummary | null;
+  baseAmountMinor: number; discountAmountMinor: number; totalAmountMinor: number; currency: string;
+  requestedEligibilityGroup: string; appliedEligibilityGroup: string;
+  matchedMatrixEntryId?: string | null; appliedEligibilityPolicyId?: string | null;
+  pricingSource: string; ageReferenceDate?: string;
+  isFreeTicket: boolean; fallbackToOrdinary: boolean; verificationRequired: boolean; eligibilityNote?: string | null;
+};
 
-export type ServiceStatusResponse = { operatorCode?: string; overallStatus: string; dataAsOf: string; etaAvailable: boolean;
-  lines: Array<{ id: string; code: string; name: string; status: string; operationalState: string }>;
-  stations: Array<{ id: string; code: string; name: string; status: string; operationalState: string }>;
-  activeIncidents: Array<{ id: string; code: string; incidentType: string; severity: string; status: string; title: string;
-    description?: string; occurredAt: string }>;
-  notices: Array<{ id: string; title: string; content: string; audience: string; validFrom: string; validTo?: string }>;
-  etaUpdates: Array<{ plannedTripId: string; stationId: string; expectedArrivalAt?: string; expectedDepartureAt?: string }> };
+export type LineStatusItem = {
+  id: string; code: string; name: string; status: string; operationalState: string;
+  activeIncidentCount?: number; updatedAt?: string;
+};
+export type StationStatusItem = {
+  id: string; code: string; name: string; stationType?: string; status: string; operationalState: string;
+  activeIncidentCount?: number; updatedAt?: string;
+};
+export type ServiceIncidentItem = {
+  id: string; code: string; incidentType: string; severity: string; status: string;
+  lineId?: string | null; stationId?: string | null; occurredAt: string;
+  summary: string; impactSummary?: string | null; positionText?: string | null; updatedAt?: string;
+};
+export type ServiceNoticeItem = {
+  id: string; code?: string; incidentId?: string | null; audience: string; title: string; content: string;
+  emergencyTemplate?: boolean; validFrom: string; validTo?: string | null; publishedAt?: string | null; updatedAt?: string;
+};
+export type TripEtaItem = {
+  plannedTripId: string; tripCode?: string; lineId?: string; lineCode?: string; direction?: number;
+  stationId: string; stationCode?: string; stationName?: string; etaStatus?: string;
+  expectedArrivalAt?: string | null; expectedDepartureAt?: string | null;
+  recordedAt?: string; source?: string; note?: string | null;
+};
+export type ServiceStatusResponse = {
+  operatorCode?: string; overallStatus: string; dataAsOf: string; etaAvailable: boolean;
+  lines: LineStatusItem[]; stations: StationStatusItem[];
+  activeIncidents: ServiceIncidentItem[]; notices: ServiceNoticeItem[]; etaUpdates: TripEtaItem[];
+};
 
 export type TokenResult = { accessToken: string; refreshToken: string; expiresAt: string };
 export type RegisterResult = { userId: string; devVerificationCode?: string };

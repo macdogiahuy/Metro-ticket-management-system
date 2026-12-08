@@ -1,18 +1,19 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi, bookingApi, metroApi, paymentApi } from '../../api/endpoints';
 import type {
-  BookingResponse, FareQuoteResponse, JourneyOption, LineCatalogItem,
-  MetroMapResponse, PaymentResponse, ServiceStatusResponse, StationCatalogItem,
+  BookingResponse, FareQuoteResponse, JourneyOption,
+  MetroMapResponse, PaymentResponse, StationCatalogItem,
 } from '../../api/types';
 import { useSessionStore, type MetroRole } from '../../app/session-store';
 import { parseApiFieldErrors, resolvePostLoginPath, type FieldErrorMap } from '../auth/authProblem';
 import { ApiState, Icon, Logo, PageHero, SectionHead, type IconName } from '../../components/common/MetroBrand';
-
-const routeColors = ['#A83232', '#496D61', '#D5AA69', '#6F4B76', '#C94F2E'];
-
-const formatVnd = (amount?: number | null) =>
-  new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount ?? 0);
+import {
+  ELIGIBILITY_LABELS, EXPIRY_RULE_LABELS, LINE_TOKEN_COLORS, PRICING_SOURCE_LABELS,
+  formatCatalogError, formatCatalogTime, formatVnd, getCatalogTicketTypes, getStatusMeta, getVietnamDateIso, orderedStopsForDirection,
+  type CatalogProductType, type EligibilityGroupCode,
+} from './catalogHelpers';
 
 const navItems: { label: string; to: string; match: string[] }[] = [
   { label: 'Trang chủ', to: '/', match: ['/'] },
@@ -20,24 +21,38 @@ const navItems: { label: string; to: string; match: string[] }[] = [
   { label: 'Tuyến đường', to: '/routes', match: ['/routes'] },
   { label: 'Giá vé', to: '/fare', match: ['/fare', '/tickets'] },
   { label: 'Nhà ga', to: '/stations', match: ['/stations'] },
-  { label: 'Tin tức', to: '/service-status', match: ['/service-status', '/news'] },
+  { label: 'Tình trạng', to: '/service-status', match: ['/service-status', '/news'] },
   { label: 'Hỗ trợ', to: '/support', match: ['/support', '/guide'] },
 ];
 
-function useLines() {
-  const [data, setData] = useState<LineCatalogItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const load = () => {
-    setLoading(true);
-    setError('');
-    metroApi.lines()
-      .then((res) => setData(res.lines ?? []))
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
+function resolveTicketIndex(param: string | null): number {
+  if (!param) return 0;
+  const upper = param.trim().toUpperCase();
+  const idx = getCatalogTicketTypes().findIndex(
+    (t) => t.productCode.toUpperCase() === upper || t.productType === upper,
+  );
+  return idx >= 0 ? idx : 0;
+}
+
+function resolveEligibilityGroup(param: string | null): EligibilityGroupCode {
+  const upper = param?.trim().toUpperCase();
+  if (upper === 'STUDENT' || upper === 'ELDERLY' || upper === 'CHILD_UNDER_6') return upper;
+  return 'ORDINARY';
+}
+
+function useLines(status = '') {
+  const query = useQuery({
+    queryKey: ['catalog', 'lines', status || 'all'],
+    queryFn: () => metroApi.lines(status ? { status } : {}),
+    staleTime: 60_000,
+  });
+  return {
+    data: query.data?.lines ?? [],
+    dataAsOf: query.data?.dataAsOf ?? '',
+    loading: query.isPending,
+    error: query.isError ? formatCatalogError(query.error, 'Không thể tải danh sách tuyến Metro.') : '',
+    reload: () => { void query.refetch(); },
   };
-  useEffect(load, []);
-  return { data, loading, error, reload: load };
 }
 
 /** Exact Figma Make Header + Footer wrapper adapted to React Router & in-memory SessionStore. */
@@ -159,99 +174,160 @@ export function FigmaPublicShell() {
   );
 }
 
-/** Exact Figma Make JourneyForm aligned to real Backend parameters (productCode + eligibilityGroup). */
-export function JourneyForm({ compact = false, onResults }: { compact?: boolean; onResults?: (options: JourneyOption[]) => void }) {
+export type JourneySearchSnapshot = {
+  options: JourneyOption[];
+  origin: { id: string; code: string; name: string };
+  destination: { id: string; code: string; name: string };
+  dataAsOf: string;
+  date: string;
+  productCode: string;
+  productType: CatalogProductType;
+  productAvailable: boolean;
+  eligibilityGroup: EligibilityGroupCode;
+  quote: FareQuoteResponse | null;
+  quoteError: string;
+};
+
+/** UC08 JourneyForm aligned to BE-05 /api/v1/journeys & BE-06 /api/v1/fares/quote. */
+export function JourneyForm({
+  compact = false,
+  onResults,
+  onError,
+}: {
+  compact?: boolean;
+  onResults?: (options: JourneyOption[], snapshot: JourneySearchSnapshot) => void;
+  onError?: () => void;
+}) {
   const [searchParams] = useSearchParams();
-  const [stationOptions, setStationOptions] = useState<StationCatalogItem[]>([]);
-  const [from, setFrom] = useState(searchParams.get('origin') || '');
-  const [to, setTo] = useState(searchParams.get('destination') || '');
-  const [date, setDate] = useState(() => searchParams.get('date') || vietnamToday());
-  const [productCode, setProductCode] = useState(() => searchParams.get('product') || SINGLE_PRODUCT_CODE);
-  const [eligibilityGroup, setEligibilityGroup] = useState(() => searchParams.get('group') || 'ORDINARY');
+  const [from, setFrom] = useState(() => searchParams.get('origin') || '');
+  const [to, setTo] = useState(() => searchParams.get('destination') || '');
+  const [date, setDate] = useState(() => searchParams.get('date') || getVietnamDateIso(0));
+  const [productIdx, setProductIdx] = useState(() => resolveTicketIndex(searchParams.get('product')));
+  const [eligibilityGroup, setEligibilityGroup] = useState<EligibilityGroupCode>(() => resolveEligibilityGroup(searchParams.get('group')));
   const [result, setResult] = useState<JourneyOption | null>(null);
+  const [optionsCount, setOptionsCount] = useState(0);
   const [quote, setQuote] = useState<FareQuoteResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [quoteError, setQuoteError] = useState('');
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
 
-  const loadStations = () => {
-    setLoading(true);
-    setError('');
-    metroApi.stations({ status: 'ACTIVE' })
-      .then((res) => {
-        const list = res.stations ?? [];
-        setStationOptions(list);
-        setFrom((cur) => cur || list[0]?.id || '');
-        setTo((cur) => cur || list[1]?.id || '');
-      })
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
-  };
+  const stationsQuery = useQuery({
+    queryKey: ['catalog', 'stations', 'ACTIVE'],
+    queryFn: () => metroApi.stations({ status: 'ACTIVE' }),
+    staleTime: 60_000,
+  });
 
-  useEffect(loadStations, []);
+  const ticketTypes = getCatalogTicketTypes();
+  const stationOptions = stationsQuery.data?.stations ?? [];
+  const effectiveFrom = from || stationOptions[0]?.id || '';
+  const effectiveTo = to || stationOptions.find((s) => s.id !== effectiveFrom)?.id || stationOptions[1]?.id || '';
+  const selectedSpec = ticketTypes[productIdx] ?? ticketTypes[0];
+  const isSingle = selectedSpec.productType === 'SINGLE_TRIP';
+  const stationsErr = stationsQuery.isError ? formatCatalogError(stationsQuery.error, 'Không thể tải danh sách nhà ga đang phục vụ.') : '';
 
   const search = async (e: FormEvent) => {
     e.preventDefault();
-    if (!from || !to || from === to) {
-      setError('Ga đi và ga đến phải khác nhau.');
+    if (!effectiveFrom || !effectiveTo) {
+      setError('Vui lòng chọn đầy đủ ga đi và ga đến.');
+      onError?.();
+      return;
+    }
+    if (effectiveFrom === effectiveTo) {
+      setError('Ga đi và ga đến phải khác nhau. Vui lòng chọn lại.');
+      onError?.();
       return;
     }
     setSearching(true);
     setError('');
     setResult(null);
+    setOptionsCount(0);
     setQuote(null);
+    setQuoteError('');
     try {
-      const journeys = await metroApi.journeys(from, to);
+      const journeys = await metroApi.journeys(effectiveFrom, effectiveTo);
       const best = journeys.options[0] || null;
+      const quoteOriginId = best?.legs[0]?.fromStationId || effectiveFrom;
+      const quoteDestId = best?.legs.at(-1)?.toStationId || effectiveTo;
       setResult(best);
-      onResults?.(journeys.options);
-      const q = await metroApi.fareQuote({
-        productCode,
-        originStationId: productCode === SINGLE_PRODUCT_CODE ? from : undefined,
-        destinationStationId: productCode === SINGLE_PRODUCT_CODE ? to : undefined,
-        travelDate: productCode === SINGLE_PRODUCT_CODE ? date : undefined,
+      setOptionsCount(journeys.options.length);
+      let nextQuote: FareQuoteResponse | null = null;
+      let nextQuoteError = '';
+      if (!selectedSpec.available) {
+        nextQuoteError = 'Loại vé này chưa được công bố trong hệ thống hiện tại.';
+        setQuoteError(nextQuoteError);
+      } else {
+        try {
+          nextQuote = await metroApi.fareQuote({
+            productCode: selectedSpec.productCode,
+            originStationId: isSingle ? quoteOriginId : undefined,
+            destinationStationId: isSingle ? quoteDestId : undefined,
+            travelDate: isSingle ? date : undefined,
+            eligibilityGroup,
+          });
+          setQuote(nextQuote);
+        } catch (qErr) {
+          nextQuoteError = formatCatalogError(qErr, 'Chưa thể tra cứu giá tham khảo.');
+          setQuoteError(nextQuoteError);
+        }
+      }
+      onResults?.(journeys.options, {
+        options: journeys.options,
+        origin: journeys.origin,
+        destination: journeys.destination,
+        dataAsOf: journeys.dataAsOf,
+        date,
+        productCode: selectedSpec.productCode,
+        productType: selectedSpec.productType,
+        productAvailable: selectedSpec.available,
         eligibilityGroup,
+        quote: nextQuote,
+        quoteError: nextQuoteError,
       });
-      setQuote(q);
     } catch (err) {
-      setError((err as Error).message);
+      setError(formatCatalogError(err, 'Không thể tìm hành trình.'));
+      onError?.();
     } finally {
       setSearching(false);
     }
   };
 
-  const fromStation = stationOptions.find((s) => s.id === from);
-  const toStation = stationOptions.find((s) => s.id === to);
-  const todayStr = vietnamToday();
-  const maxDateStr = vietnamTodayPlusDays(7);
+  const fromStation = stationOptions.find((s) => s.id === effectiveFrom);
+  const toStation = stationOptions.find((s) => s.id === effectiveTo);
+  const todayStr = getVietnamDateIso(0);
+  const maxDateStr = getVietnamDateIso(7);
 
   return (
     <div className={`journey-widget ${compact ? 'compact' : ''}`}>
       <div className="journey-title">
         <span className="icon-tile"><Icon name="route" /></span>
         <div><span>LẬP KẾ HOẠCH</span><h3>Hành trình của bạn</h3></div>
-        <span className="demo-pill">DỮ LIỆU TRỰC TUYẾN</span>
+        <span className="demo-pill">KHÔNG GIỮ CHỖ</span>
       </div>
-      <ApiState loading={loading} error={error && !stationOptions.length ? error : ''} empty={!loading && !error && !stationOptions.length} onRetry={loadStations} />
+      <ApiState
+        loading={stationsQuery.isPending}
+        error={stationsErr}
+        empty={!stationsQuery.isPending && !stationsErr && !stationOptions.length}
+        onRetry={() => void stationsQuery.refetch()}
+      />
       <form className="journey-form" onSubmit={search}>
         <label>
           <span>Ga đi</span>
           <div className="select-like">
             <i className="station-dot red" />
-            <select value={from} onChange={(e) => setFrom(e.target.value)} disabled={loading}>
-              {stationOptions.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}
+            <select aria-label="Ga đi" value={effectiveFrom} onChange={(e) => setFrom(e.target.value)} disabled={stationsQuery.isPending}>
+              {stationOptions.map((s) => <option value={s.id} key={s.id}>{s.name} ({s.code})</option>)}
             </select>
           </div>
         </label>
-        <button type="button" className="swap-button" onClick={() => { setFrom(to); setTo(from); }} aria-label="Đổi ga đi và ga đến">
+        <button type="button" className="swap-button" onClick={() => { setFrom(effectiveTo); setTo(effectiveFrom); }} aria-label="Đổi ga đi và ga đến">
           <Icon name="swap" size={18} />
         </button>
         <label>
           <span>Ga đến</span>
           <div className="select-like">
             <i className="station-dot green" />
-            <select value={to} onChange={(e) => setTo(e.target.value)} disabled={loading}>
-              {stationOptions.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}
+            <select aria-label="Ga đến" value={effectiveTo} onChange={(e) => setTo(e.target.value)} disabled={stationsQuery.isPending}>
+              {stationOptions.map((s) => <option value={s.id} key={s.id}>{s.name} ({s.code})</option>)}
             </select>
           </div>
         </label>
@@ -259,18 +335,15 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
           <span>Ngày đi</span>
           <div className="input-like">
             <Icon name="calendar" size={18} />
-            <input type="date" value={date} min={todayStr} max={maxDateStr} onChange={(e) => setDate(e.target.value)} />
+            <input type="date" aria-label="Ngày đi" value={date} min={todayStr} max={maxDateStr} onChange={(e) => setDate(e.target.value)} />
           </div>
         </label>
         <label>
           <span>Loại vé</span>
           <div className="input-like">
             <Icon name="ticket" size={18} />
-            <select value={productCode} onChange={(e) => setProductCode(e.target.value)}>
-              <option value={SINGLE_PRODUCT_CODE}>Vé lượt</option>
-              <option value={PASS_DAY_PRODUCT_CODE || 'DAY'}>Vé ngày</option>
-              <option value={PASS_WEEK_PRODUCT_CODE || 'WEEK'}>Vé tuần</option>
-              <option value={PASS_MONTHLY_PRODUCT_CODE || 'MONTH'}>Vé tháng</option>
+            <select aria-label="Loại vé" value={productIdx} onChange={(e) => setProductIdx(Number(e.target.value))}>
+              {ticketTypes.map((t, idx) => <option value={idx} key={t.productType}>{t.name}</option>)}
             </select>
           </div>
         </label>
@@ -278,7 +351,7 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
           <span>Đối tượng</span>
           <div className="input-like">
             <Icon name="user" size={18} />
-            <select value={eligibilityGroup} onChange={(e) => setEligibilityGroup(e.target.value)}>
+            <select aria-label="Đối tượng" value={eligibilityGroup} onChange={(e) => setEligibilityGroup(e.target.value as EligibilityGroupCode)}>
               <option value="ORDINARY">Phổ thông</option>
               <option value="STUDENT">HSSV −10%</option>
               <option value="ELDERLY">NCT −20%</option>
@@ -286,25 +359,31 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
             </select>
           </div>
         </label>
-        <button type="submit" className="btn btn-primary journey-submit" disabled={searching || loading}>
+        <button type="submit" className="btn btn-primary journey-submit" disabled={searching || stationsQuery.isPending || !stationOptions.length}>
           <Icon name="search" size={18} /> {searching ? 'Đang tìm...' : 'Tìm hành trình'}
         </button>
       </form>
-      {error && stationOptions.length > 0 && <div className="inline-api-error">{error}</div>}
-      {result && (
+      {error && <div className="inline-api-error" role="alert">{error}</div>}
+      {result && !onResults && (
         <div className="quick-result">
           <div className="result-route">
-            <span className="line-badge">{result.optionIndex + 1}</span>
-            <div><b>{fromStation?.name} → {toStation?.name}</b><small>Gợi ý chuyến — không giữ chỗ</small></div>
+            <span className="line-badge">{result.optionIndex}</span>
+            <div>
+              <b>{fromStation?.name} → {toStation?.name}</b>
+              <small>
+                Phương án {result.optionIndex}{optionsCount > 1 ? ` / ${optionsCount} gợi ý tối ưu` : ''} · giá theo cặp ga đi–đến (không giữ chỗ)
+              </small>
+            </div>
           </div>
           <div><small>Thời gian</small><b>{result.estimatedDurationMinutes} phút</b></div>
           <div><small>Chặng</small><b>{result.segmentCount} chặng</b></div>
-          <div><small>Chuyển tuyến</small><b>{result.transferCount ? `${result.transferCount} lần` : 'Không'}</b></div>
-          <div><small>Giá tham khảo</small><b>{quote ? formatVnd(quote.totalAmountMinor) : 'Tra tại quầy/đơn'}</b></div>
+          <div><small>Chuyển tuyến</small><b>{result.transferCount ? `${result.transferCount} lần` : 'Đi thẳng'}</b></div>
+          <div><small>Giá tham khảo</small><b>{quote ? (quote.isFreeTicket ? 'Miễn phí (0 ₫)' : formatVnd(quote.totalAmountMinor, quote.currency)) : 'Xem chi tiết giá'}</b></div>
         </div>
       )}
-      {quote?.fallbackToOrdinary && (
-        <div className="eligibility-warning">Hồ sơ ưu đãi chưa hợp lệ hoặc hết hạn; hệ thống đang tạm tính theo giá vé thường.</div>
+      {!onResults && quoteError && <div className="fe-alert fe-alert-info" role="status">{quoteError}</div>}
+      {!onResults && quote?.fallbackToOrdinary && (
+        <div className="eligibility-warning">{quote.eligibilityNote || 'Hồ sơ ưu đãi chưa hợp lệ hoặc hết hạn; hệ thống đang tạm tính theo giá vé thường.'}</div>
       )}
     </div>
   );
@@ -314,7 +393,7 @@ export function JourneyForm({ compact = false, onResults }: { compact?: boolean;
 export function FigmaHomePage() {
   const navigate = useNavigate();
   const liveLines = useLines();
-  const activeLines = liveLines.data.filter((l) => l.status === 'ACTIVE' || l.status === 'OPERATIONAL');
+  const activeLines = liveLines.data.filter((l) => l.status === 'ACTIVE');
   const go = (to: string) => { navigate(to); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   return (
@@ -349,26 +428,30 @@ export function FigmaHomePage() {
           action={<button type="button" className="text-link" onClick={() => go('/routes')}>Xem tất cả tuyến <Icon name="arrow" size={17} /></button>} />
         <ApiState loading={liveLines.loading} error={liveLines.error} empty={!liveLines.loading && !liveLines.error && !liveLines.data.length} onRetry={liveLines.reload} />
         <div className="route-grid">
-          {liveLines.data.slice(0, 3).map((route, index) => (
-            <article className="route-card" key={route.id}>
-              <div className="route-top">
-                <span className="route-number" style={{ background: routeColors[index % routeColors.length] }}>{route.code}</span>
-                <span className="status"><i style={{ background: routeColors[index % routeColors.length] }} />{route.status}</span>
-              </div>
-              <h3>Tuyến {route.code}</h3>
-              <p>{route.name}</p>
-              <div className="mini-line">
-                <i style={{ background: routeColors[index % routeColors.length] }} />
-                <span style={{ background: routeColors[index % routeColors.length] }} />
-                <i style={{ background: routeColors[index % routeColors.length] }} />
-              </div>
-              <div className="route-meta">
-                <span><small>SỐ NHÀ GA</small><b>{route.stationCount} ga</b></span>
-                <span><small>CẬP NHẬT</small><b>{route.updatedAt ? new Date(route.updatedAt).toLocaleDateString('vi-VN') : 'Hôm nay'}</b></span>
-              </div>
-              <button type="button" onClick={() => go('/network')}>Xem chi tiết tuyến <Icon name="arrow" size={17} /></button>
-            </article>
-          ))}
+          {liveLines.data.slice(0, 3).map((route, index) => {
+            const tokenColor = LINE_TOKEN_COLORS[index % LINE_TOKEN_COLORS.length];
+            const statusMeta = getStatusMeta(route.status);
+            return (
+              <article className="route-card" key={route.id}>
+                <div className="route-top">
+                  <span className="route-number" style={{ background: tokenColor }}>{route.code}</span>
+                  <span className={`fe-status-pill fe-tone-${statusMeta.tone}`}>{statusMeta.label}</span>
+                </div>
+                <h3>Tuyến {route.code}</h3>
+                <p>{route.name}</p>
+                <div className="mini-line">
+                  <i style={{ background: tokenColor }} />
+                  <span style={{ background: tokenColor }} />
+                  <i style={{ background: tokenColor }} />
+                </div>
+                <div className="route-meta">
+                  <span><small>SỐ NHÀ GA</small><b>{route.stationCount} ga</b></span>
+                  <span><small>CẬP NHẬT</small><b>{formatCatalogTime(route.updatedAt)}</b></span>
+                </div>
+                <button type="button" onClick={() => go('/routes')}>Xem chi tiết tuyến <Icon name="arrow" size={17} /></button>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -580,51 +663,176 @@ export function FigmaMapPage() {
   );
 }
 
-/** /journeys & /planner — Exact Figma Make PlannerPage. */
+/** /journeys & /planner — UC08 route search with legs, transfers, tied-option selection & fare preview. */
 export function FigmaPlannerPage() {
-  const [options, setOptions] = useState<JourneyOption[]>([]);
+  const navigate = useNavigate();
+  const [snapshot, setSnapshot] = useState<JourneySearchSnapshot | null>(null);
   const [searched, setSearched] = useState(false);
+  const [selectedOptionIdx, setSelectedOptionIdx] = useState(1);
+  const [quoteLoading, setQuoteLoading] = useState(false);
+  const quoteReqRef = useRef(0);
+
+  const handleResults = (_options: JourneyOption[], next: JourneySearchSnapshot) => {
+    quoteReqRef.current += 1;
+    setQuoteLoading(false);
+    setSnapshot(next);
+    setSearched(true);
+    setSelectedOptionIdx(next.options[0]?.optionIndex ?? 1);
+  };
+
+  const selectOption = async (opt: JourneyOption) => {
+    setSelectedOptionIdx(opt.optionIndex);
+    if (!snapshot) return;
+    const reqId = ++quoteReqRef.current;
+    if (!snapshot.productAvailable) {
+      setQuoteLoading(false);
+      setSnapshot((cur) => (cur ? { ...cur, quote: null, quoteError: 'Loại vé này chưa được công bố trong hệ thống hiện tại.' } : cur));
+      return;
+    }
+    const isSingle = snapshot.productType === 'SINGLE_TRIP';
+    const optOriginId = opt.legs[0]?.fromStationId || snapshot.origin.id;
+    const optDestId = opt.legs.at(-1)?.toStationId || snapshot.destination.id;
+    setQuoteLoading(true);
+    try {
+      const nextQuote = await metroApi.fareQuote({
+        productCode: snapshot.productCode,
+        originStationId: isSingle ? optOriginId : undefined,
+        destinationStationId: isSingle ? optDestId : undefined,
+        travelDate: isSingle ? snapshot.date : undefined,
+        eligibilityGroup: snapshot.eligibilityGroup,
+      });
+      if (quoteReqRef.current === reqId) {
+        setSnapshot((cur) => (cur ? { ...cur, quote: nextQuote, quoteError: '' } : cur));
+      }
+    } catch (qErr) {
+      if (quoteReqRef.current === reqId) {
+        setSnapshot((cur) => (cur ? { ...cur, quote: null, quoteError: formatCatalogError(qErr, 'Chưa thể tra cứu giá tham khảo.') } : cur));
+      }
+    } finally {
+      if (quoteReqRef.current === reqId) setQuoteLoading(false);
+    }
+  };
+
+  const options = snapshot?.options ?? [];
+  const goToFare = (opt: JourneyOption) => {
+    if (!snapshot) return;
+    const params = new URLSearchParams({
+      origin: opt.legs[0]?.fromStationId || snapshot.origin.id,
+      destination: opt.legs.at(-1)?.toStationId || snapshot.destination.id,
+      date: snapshot.date,
+      product: snapshot.productCode,
+      group: snapshot.eligibilityGroup,
+    });
+    navigate(`/fare?${params.toString()}`);
+  };
 
   return (
     <main className="page planner-page">
-      <PageHero eyebrow="LẬP KẾ HOẠCH HÀNH TRÌNH" title="Đi đâu cũng dễ dàng" body="Chọn điểm đi, điểm đến và để Vietnam Metro đề xuất hành trình phù hợp nhất." />
+      <PageHero eyebrow="LẬP KẾ HOẠCH HÀNH TRÌNH (UC08)" title="Đi đâu cũng dễ dàng" body="Chọn ga đi, ga đến để xem phương án ít chặng nhất, điểm chuyển tuyến và giá vé tham khảo." />
       <div className="container planner-page-wrap">
-        <JourneyForm compact onResults={(res) => { setOptions(res); setSearched(true); }} />
-        {searched && options.length > 0 && (
+        <JourneyForm compact onResults={handleResults} onError={() => { setSnapshot(null); setSearched(false); }} />
+        {searched && snapshot && options.length > 0 && (
           <div className="journey-results">
             <div className="results-head">
-              <div><span className="eyebrow">{String(options.length).padStart(2, '0')} GỢI Ý</span><h2>Hành trình đề xuất</h2></div>
-              <span className="demo-pill">KHÔNG GIỮ CHỖ</span>
+              <div>
+                <span className="eyebrow">{String(options.length).padStart(2, '0')} GỢI Ý TỐI ƯU</span>
+                <h2>{snapshot.origin.name} → {snapshot.destination.name}</h2>
+                <p className="fe-catalog-meta">Cập nhật: {formatCatalogTime(snapshot.dataAsOf)} · Ưu tiên ít chặng nhất, sau đó ít chuyển tuyến nhất (BR-050)</p>
+              </div>
+              <span className="demo-pill">KHÔNG GIỮ CHỖ · CHƯA TẠO ĐƠN</span>
             </div>
-            {options.map((opt, idx) => (
-              <article key={opt.optionIndex} className={`route-option ${idx === 0 ? 'recommended' : ''}`}>
-                {idx === 0 && <span className="recommend-tag">ĐỀ XUẤT</span>}
-                <div className="route-time">
-                  <b>Phương án {opt.optionIndex + 1}</b>
-                  <span>{opt.estimatedDurationMinutes} phút</span>
-                  <b>{(opt.totalDistanceMeters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km</b>
-                </div>
-                <div className="route-visual">
-                  <span className="station-node" /><i className="walk-line" />
-                  <span className="line-badge">{opt.segmentCount}</span><i className="travel-line" />
-                  {opt.transferCount > 0 && <><span className="line-badge green-bg">{opt.transferCount}</span><i className="travel-line green-bg" /></>}
-                  <span className="station-node end" />
-                </div>
-                <div className="option-meta">
-                  <span><small>SỐ CHẶNG</small><b>{opt.segmentCount} chặng</b></span>
-                  <span><small>THỜI GIAN</small><b>{opt.estimatedDurationMinutes} phút</b></span>
-                  <span><small>CHUYỂN TUYẾN</small><b>{opt.transferCount ? `${opt.transferCount} lần` : 'Không'}</b></span>
-                  <span><small>KHOẢNG CÁCH</small><b>{opt.totalDistanceMeters.toLocaleString('vi-VN')} m</b></span>
-                </div>
-              </article>
-            ))}
+            {options.length > 1 && (
+              <p className="fe-catalog-meta">
+                Có {options.length} phương án tối ưu tương đương — chọn phương án để cập nhật giá tham khảo (BE-06 <code>/api/v1/fares/quote</code> tính giá theo cặp ga đi–đến của hành trình tối ưu).
+              </p>
+            )}
+            {snapshot.quote?.fallbackToOrdinary && (
+              <div className="fe-alert fe-alert-error" role="status">
+                {snapshot.quote.eligibilityNote || 'Hồ sơ ưu đãi chưa hợp lệ hoặc đã hết hạn; hệ thống tạm tính theo giá vé phổ thông.'}
+              </div>
+            )}
+            {!snapshot.quote?.fallbackToOrdinary && snapshot.quote?.verificationRequired && (
+              <div className="fe-alert fe-alert-info" role="status">
+                {snapshot.quote.eligibilityNote || 'Giá tham khảo cho nhóm ưu tiên; khi thanh toán thật cần hồ sơ ưu đãi đã xác thực.'}
+              </div>
+            )}
+            {snapshot.quoteError && <div className="fe-alert fe-alert-info" role="status">{snapshot.quoteError}</div>}
+
+            {options.map((opt) => {
+              const isSelected = opt.optionIndex === selectedOptionIdx;
+              return (
+                <article key={opt.optionIndex} className={`route-option ${isSelected ? 'recommended' : ''}`}>
+                  {isSelected && <span className="recommend-tag">{options.length > 1 ? 'ĐANG CHỌN' : 'ĐỀ XUẤT'}</span>}
+                  <div className="route-time">
+                    <b>Phương án {opt.optionIndex}</b>
+                    <span>{opt.estimatedDurationMinutes} phút</span>
+                    <b>{(opt.totalDistanceMeters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km</b>
+                  </div>
+                  <div className="route-visual">
+                    <span className="station-node" /><i className="walk-line" />
+                    <span className="line-badge">{opt.legs[0]?.lineCode || opt.segmentCount}</span><i className="travel-line" />
+                    {opt.transferCount > 0 && <><span className="line-badge green-bg">{opt.legs[1]?.lineCode || opt.transferCount}</span><i className="travel-line green-bg" /></>}
+                    <span className="station-node end" />
+                  </div>
+                  <div className="option-meta">
+                    <span><small>SỐ CHẶNG</small><b>{opt.segmentCount} chặng</b></span>
+                    <span><small>THỜI GIAN</small><b>{opt.estimatedDurationMinutes} phút</b></span>
+                    <span><small>CHUYỂN TUYẾN</small><b>{opt.transferCount ? `${opt.transferCount} lần` : 'Đi thẳng'}</b></span>
+                    <span><small>KHOẢNG CÁCH</small><b>{opt.totalDistanceMeters.toLocaleString('vi-VN')} m</b></span>
+                  </div>
+                  <div className="fe-leg-list">
+                    {opt.legs.map((leg, idx) => (
+                      <div key={`${opt.optionIndex}-${leg.lineId}-${idx}`} className="fe-leg-row">
+                        <span className="fe-status-pill fe-tone-info">{leg.lineCode}</span>
+                        <b>{leg.lineName}</b>
+                        <span>{leg.fromStationName} → {leg.toStationName}</span>
+                        <span className="fe-catalog-meta">
+                          {leg.segmentCount} chặng · {Math.max(1, Math.round(leg.travelTimeSeconds / 60))} phút
+                        </span>
+                        {leg.stations && leg.stations.length > 0 && (
+                          <div className="fe-leg-stops">Qua ga: {leg.stations.map((st) => st.name).join(' → ')}</div>
+                        )}
+                      </div>
+                    ))}
+                    {opt.transfers.map((tr) => (
+                      <div key={`${opt.optionIndex}-tr-${tr.stationId}`} className="fe-transfer-note">
+                        Chuyển tuyến tại <b>{tr.stationName}</b>
+                        {tr.fromLineCode && tr.toLineCode ? ` (${tr.fromLineCode} → ${tr.toLineCode})` : ''}
+                        {' '}· tối thiểu {Math.max(1, Math.ceil(tr.minTransferSeconds / 60))} phút ({tr.minTransferSeconds}s)
+                      </div>
+                    ))}
+                  </div>
+                  <div className="fe-option-actions">
+                    <span className="fe-catalog-meta">
+                      {!isSelected
+                        ? 'Chọn phương án này để tra cứu giá tham khảo'
+                        : quoteLoading
+                          ? 'Đang cập nhật giá tham khảo...'
+                          : snapshot.quote
+                            ? <>Giá tham khảo (Phương án {opt.optionIndex}): <b>{snapshot.quote.isFreeTicket ? 'Miễn phí (0 ₫)' : formatVnd(snapshot.quote.totalAmountMinor, snapshot.quote.currency)}</b> · theo cặp ga đi–đến, chưa tạo đơn</>
+                            : 'Tra cứu hành trình chưa tạo đơn đặt vé'}
+                    </span>
+                    <div className="fe-stop-actions">
+                      {options.length > 1 && (
+                        <button type="button" className="fe-link-btn" aria-pressed={isSelected} disabled={quoteLoading && isSelected} onClick={() => void selectOption(opt)}>
+                          {isSelected ? 'Đã chọn phương án' : 'Chọn phương án này'}
+                        </button>
+                      )}
+                      <button type="button" className="btn btn-small btn-primary" onClick={() => goToFare(opt)}>
+                        Tiếp tục mua vé <Icon name="arrow" size={16} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
         {!searched && (
           <div className="planner-empty">
             <span className="crane-illustration">⌁</span>
             <h3>Hành trình mới đang chờ bạn</h3>
-            <p>Nhập ga đi và ga đến để xem các phương án di chuyển.</p>
+            <p>Chọn ga đi và ga đến đang phục vụ để xem các phương án di chuyển tối ưu.</p>
           </div>
         )}
         {searched && !options.length && <ApiState empty />}
@@ -633,39 +841,121 @@ export function FigmaPlannerPage() {
   );
 }
 
-/** /routes — Exact Figma Make RoutesPage. */
+/** /routes — UC07 lines catalog with status filter, direction-ordered stops & interchange badges. */
 export function FigmaRoutesPage() {
   const navigate = useNavigate();
-  const liveLines = useLines();
+  const [statusFilter, setStatusFilter] = useState('');
+  const [expandedLineId, setExpandedLineId] = useState<string | null>(null);
+  const [directionByLine, setDirectionByLine] = useState<Record<string, number>>({});
+  const liveLines = useLines(statusFilter);
+
+  const statusFilters = [
+    ['', 'Tất cả'],
+    ['ACTIVE', 'Đang phục vụ'],
+    ['PLANNED', 'Kế hoạch'],
+    ['SUSPENDED', 'Tạm ngừng'],
+    ['CLOSED', 'Tạm đóng'],
+  ] as const;
 
   return (
     <main className="page routes-page">
-      <PageHero eyebrow="MẠNG LƯỚI TUYẾN" title="Kết nối mọi phía thành phố" body="Theo dõi thông tin vận hành và khám phá chi tiết từng tuyến Metro." />
+      <PageHero eyebrow="MẠNG LƯỚI TUYẾN (UC07)" title="Kết nối mọi phía thành phố" body="Tra cứu tuyến Metro, trạng thái khai thác, thứ tự nhà ga theo chiều đi/về và ga chuyển tuyến." />
       <div className="container section">
+        <div className="fe-catalog-bar">
+          <div className="filter-pills" role="group" aria-label="Lọc tuyến theo trạng thái">
+            {statusFilters.map(([code, label]) => (
+              <button type="button" key={code || 'all'} className={statusFilter === code ? 'active' : ''} onClick={() => setStatusFilter(code)}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="fe-stop-actions">
+            {liveLines.dataAsOf && <span className="fe-catalog-meta">Cập nhật: {formatCatalogTime(liveLines.dataAsOf)}</span>}
+            <button type="button" className="btn btn-small btn-outline" onClick={liveLines.reload}>Làm mới</button>
+          </div>
+        </div>
         <ApiState loading={liveLines.loading} error={liveLines.error} empty={!liveLines.loading && !liveLines.error && !liveLines.data.length} onRetry={liveLines.reload} />
         <div className="route-list">
           {liveLines.data.map((r, i) => {
-            const color = routeColors[i % routeColors.length];
-            const ordered = [...(r.stops || [])].sort((a, b) => a.sequenceNo - b.sequenceNo);
+            const color = LINE_TOKEN_COLORS[i % LINE_TOKEN_COLORS.length];
+            const statusMeta = getStatusMeta(r.status);
+            const dirInfo = orderedStopsForDirection(r.stops, directionByLine[r.id]);
+            const isExpanded = expandedLineId === r.id;
             return (
               <article className="route-row" key={r.id}>
                 <div className="big-route-number" style={{ background: color }}>{r.code}</div>
                 <div className="route-row-main">
-                  <span className="status"><i style={{ background: color }} />{r.status}</span>
+                  <span className={`fe-status-pill fe-tone-${statusMeta.tone}`}>{statusMeta.label}</span>
                   <h2>{r.name}</h2>
                   <div className="route-direction">
-                    <b>{ordered[0]?.stationName || 'Điểm đầu'}</b>
+                    <b>{dirInfo.stops[0]?.stationName || 'Điểm đầu'}</b>
                     <div><i style={{ background: color }} /><span style={{ background: color }} /><i style={{ background: color }} /></div>
-                    <b>{ordered.at(-1)?.stationName || 'Điểm cuối'}</b>
+                    <b>{dirInfo.stops.at(-1)?.stationName || 'Điểm cuối'}</b>
+                  </div>
+                  <div className="fe-stop-actions" style={{ marginTop: 10 }}>
+                    <button type="button" className="fe-link-btn" onClick={() => setExpandedLineId(isExpanded ? null : r.id)}>
+                      {isExpanded ? 'Ẩn danh sách ga' : `Xem danh sách ga (${dirInfo.stops.length})`}
+                    </button>
+                    <button type="button" className="fe-link-btn" onClick={() => navigate(`/service-status?lineId=${r.id}`)}>
+                      Tình trạng tuyến
+                    </button>
                   </div>
                 </div>
                 <div className="route-row-data">
                   <span><Icon name="location" /><b>{r.stationCount}</b><small>nhà ga</small></span>
                   <span><Icon name="clock" /><b>{r.openedOn ? new Date(r.openedOn).toLocaleDateString('vi-VN') : '—'}</b><small>ngày khai thác</small></span>
                 </div>
-                <button type="button" className="circle-button" onClick={() => navigate('/network')} aria-label="Xem trên bản đồ">
+                <button type="button" className="circle-button" onClick={() => navigate('/network')} aria-label={`Xem tuyến ${r.code} trên bản đồ`}>
                   <Icon name="arrow" />
                 </button>
+                {isExpanded && (
+                  <div className="fe-route-stops">
+                    {dirInfo.directions.length > 1 && (
+                      <div className="filter-pills">
+                        {dirInfo.directions.map((dir) => (
+                          <button type="button" key={dir} className={dirInfo.activeDirection === dir ? 'active' : ''}
+                            onClick={() => setDirectionByLine((prev) => ({ ...prev, [r.id]: dir }))}>
+                            {dir === 1 ? 'Chiều về (1)' : 'Chiều đi (0)'}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {dirInfo.stops.length === 0 ? (
+                      <p className="fe-catalog-meta">Tuyến chưa có danh sách ga công bố.</p>
+                    ) : (
+                      <ol className="fe-stop-timeline">
+                        {dirInfo.stops.map((st) => {
+                          const stopMeta = getStatusMeta(st.stationStatus);
+                          const sellable = r.status === 'ACTIVE' && st.stationStatus === 'ACTIVE';
+                          return (
+                            <li key={`${r.id}-${st.direction}-${st.stationId}`} className="fe-stop-item">
+                              <div>
+                                <b>#{st.sequenceNo} {st.stationName} ({st.stationCode})</b>
+                                <div className="fe-catalog-meta">
+                                  {st.stationType} · {Math.round(st.travelTimeSeconds / 60)} phút · {(st.distanceFromOriginM / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} km
+                                </div>
+                              </div>
+                              <div className="fe-stop-actions">
+                                <span className={`fe-status-pill fe-tone-${stopMeta.tone}`}>{stopMeta.label}</span>
+                                {st.isInterchange && <span className="fe-status-pill fe-tone-info">Ga chuyển tuyến</span>}
+                                {sellable ? (
+                                  <button type="button" className="fe-link-btn" onClick={() => navigate(`/journeys?origin=${st.stationId}`)}>
+                                    Tìm hành trình
+                                  </button>
+                                ) : (
+                                  <span className="fe-catalog-meta">Không phục vụ mua mới</span>
+                                )}
+                                <button type="button" className="fe-link-btn" onClick={() => navigate(`/service-status?stationId=${st.stationId}`)}>
+                                  Tình trạng ga
+                                </button>
+                              </div>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}
@@ -675,81 +965,51 @@ export function FigmaRoutesPage() {
   );
 }
 
-/** Published single-journey ticket product code (VITE_PRODUCT_CODE_SINGLE, fallback SINGLE_TRIP). */
-const SINGLE_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_SINGLE || 'SINGLE_TRIP';
-/** Pass ticket product codes from env; empty string means not configured/published. */
-const PASS_DAY_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_DAY || '';
-const PASS_WEEK_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_WEEK || '';
-const PASS_MONTHLY_PRODUCT_CODE = import.meta.env.VITE_PRODUCT_CODE_MONTHLY || '';
-/** Local calendar date in Vietnam (UTC+7), never UTC. */
-const toVietnamDate = (timestamp: number) => new Date(timestamp + 7 * 3600000).toISOString().slice(0, 10);
-const vietnamToday = () => toVietnamDate(Date.now());
-const vietnamTodayPlusDays = (days: number) => toVietnamDate(Date.now() + days * 86400000);
-
-interface TicketTypeDef {
-  name: string;
-  productCode: string;
-  unit: string;
-  icon: string;
-  note: string;
-  features: string[];
-  popular?: boolean;
-  available: boolean;
-}
-
-const ticketTypes: TicketTypeDef[] = [
-  { name: 'Vé lượt', productCode: SINGLE_PRODUCT_CODE, unit: 'theo hành trình', icon: 'ticket', note: 'Linh tự chọn theo từng lượt đi', features: ['Sử dụng cho một lượt đi', 'Giá theo quãng đường', 'Mã QR trực tuyến an toàn'], available: true },
-  { name: 'Vé ngày', productCode: PASS_DAY_PRODUCT_CODE, unit: 'trong ngày', icon: 'calendar', note: 'Tối ưu cho khách di chuyển nhiều chặng', features: ['Đi không giới hạn theo chính sách', 'Hiệu lực theo ngày', 'Mã QR trực tuyến tiện lợi'], popular: true, available: Boolean(PASS_DAY_PRODUCT_CODE) },
-  { name: 'Vé tuần', productCode: PASS_WEEK_PRODUCT_CODE, unit: '7 ngày', icon: 'card', note: 'Thuận tiện cho tuần công tác & học tập', features: ['Đi lại linh hoạt 7 ngày', 'Quản lý trong Ví vé của tôi', 'Thanh toán MoMo nhanh chóng'], available: Boolean(PASS_WEEK_PRODUCT_CODE) },
-  { name: 'Vé tháng', productCode: PASS_MONTHLY_PRODUCT_CODE, unit: '30 ngày', icon: 'user', note: 'Tiết kiệm cho hành khách thường xuyên & HSSV/NCT', features: ['Hỗ trợ áp dụng hồ sơ ưu tiên', 'Quản lý lịch sử giao dịch', 'Tự động tính ưu đãi hợp lệ'], available: Boolean(PASS_MONTHLY_PRODUCT_CODE) },
-];
-
-/** /fare & /tickets — Exact Figma Make TicketsPage wired to real FareQuote, Orders, MoMo Payment & QR. */
+/** /fare & /tickets — UC09 reference fare quote (4 ticket types, BE-06 source of truth) + checkout bridge. */
 export function FigmaTicketsPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const user = useSessionStore((s) => s.user);
-  const [step, setStep] = useState(0);
-  const [selected, setSelected] = useState(0);
-  const [eligibilityGroup, setEligibilityGroup] = useState<'ORDINARY' | 'STUDENT' | 'ELDERLY' | 'CHILD_UNDER_6'>('ORDINARY');
+  const [step, setStep] = useState(() => (searchParams.get('origin') || searchParams.get('product') ? 1 : 0));
+  const [selected, setSelected] = useState(() => resolveTicketIndex(searchParams.get('product')));
+  const [eligibilityGroup, setEligibilityGroup] = useState<EligibilityGroupCode>(() => resolveEligibilityGroup(searchParams.get('group')));
   const [success, setSuccess] = useState(false);
   const [quote, setQuote] = useState<FareQuoteResponse | null>(null);
   const [order, setOrder] = useState<BookingResponse | null>(null);
   const [payment, setPayment] = useState<PaymentResponse | null>(null);
-  const [stationsData, setStationsData] = useState<StationCatalogItem[]>([]);
-  const [stationsOperator, setStationsOperator] = useState('');
-  const [origin, setOrigin] = useState('');
-  const [destination, setDestination] = useState('');
-  const [serviceDate, setServiceDate] = useState(() => vietnamToday());
+  const [origin, setOrigin] = useState(() => searchParams.get('origin') || '');
+  const [destination, setDestination] = useState(() => searchParams.get('destination') || '');
+  const [serviceDate, setServiceDate] = useState(() => searchParams.get('date') || getVietnamDateIso(0));
+  const [birthDate, setBirthDate] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [qrUrl, setQrUrl] = useState('');
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
+
+  const stationsQuery = useQuery({
+    queryKey: ['catalog', 'stations', 'ACTIVE'],
+    queryFn: () => metroApi.stations({ status: 'ACTIVE' }),
+    staleTime: 60_000,
+  });
+  const stationsData = stationsQuery.data?.stations ?? [];
+  const stationsOperator = stationsQuery.data?.operatorCode || '';
+  const effectiveOrigin = origin || stationsData[0]?.id || '';
+  const effectiveDestination = destination || stationsData.find((s) => s.id !== effectiveOrigin)?.id || stationsData[1]?.id || '';
+  const stationsErr = stationsQuery.isError ? formatCatalogError(stationsQuery.error, 'Không thể tải danh sách nhà ga đang phục vụ.') : '';
+
+  const paymentId = payment?.id;
+  const paymentStatus = payment?.status;
+  const paymentWaitExpiresAt = payment?.waitExpiresAt;
 
   useEffect(() => {
-    metroApi.stations({ status: 'ACTIVE' })
-      .then((res) => {
-        const list = res.stations ?? [];
-        setStationsOperator(res.operatorCode || '');
-        setStationsData(list);
-        setOrigin(list[0]?.id || '');
-        setDestination(list[1]?.id || '');
-      })
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    const pStatus = payment?.status?.toUpperCase();
-    if (pStatus !== 'PENDING') return;
+    if (paymentStatus?.toUpperCase() !== 'PENDING') return;
     const clock = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(clock);
-  }, [payment?.status]);
+  }, [paymentStatus]);
 
   useEffect(() => {
-    const pStatus = payment?.status?.toUpperCase();
-    if (!payment || pStatus !== 'PENDING') return;
-    // Backend exposes waitExpiresAt; stop polling once the payment window closes
-    // instead of looping every 3s until the user leaves the page.
-    const stopBy = payment.waitExpiresAt ? new Date(payment.waitExpiresAt).getTime() : null;
+    if (!paymentId || paymentStatus?.toUpperCase() !== 'PENDING') return;
+    const stopBy = paymentWaitExpiresAt ? new Date(paymentWaitExpiresAt).getTime() : null;
     const timer = window.setInterval(async () => {
       if (stopBy !== null && Date.now() > stopBy) {
         window.clearInterval(timer);
@@ -757,7 +1017,7 @@ export function FigmaTicketsPage() {
         return;
       }
       try {
-        const next = await paymentApi.getPayment(payment.id);
+        const next = await paymentApi.getPayment(paymentId);
         setPayment(next);
         if (next.status.toUpperCase() === 'SUCCEEDED') {
           window.clearInterval(timer);
@@ -770,26 +1030,42 @@ export function FigmaTicketsPage() {
       }
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [payment?.id, payment?.status, payment?.waitExpiresAt]);
+  }, [paymentId, paymentStatus, paymentWaitExpiresAt]);
+
+  const ticketTypes = getCatalogTicketTypes();
 
   const quoteTicket = async (index = selected) => {
-    const ticketType = ticketTypes[index];
-    if (!ticketType.available) {
+    const spec = ticketTypes[index] ?? ticketTypes[0];
+    if (!spec.available) {
       throw new Error('Loại vé này chưa được công bố trong hệ thống hiện tại.');
     }
-    const isSingle = ticketType.productCode === SINGLE_PRODUCT_CODE;
-    if (isSingle && (!origin || !destination || origin === destination)) {
+    const specIsSingle = spec.productType === 'SINGLE_TRIP';
+    if (specIsSingle && (!effectiveOrigin || !effectiveDestination || effectiveOrigin === effectiveDestination)) {
       throw new Error('Vui lòng chọn hai ga khác nhau cho Vé lượt.');
     }
     const next = await metroApi.fareQuote({
-      productCode: ticketTypes[index].productCode,
-      originStationId: isSingle ? origin : undefined,
-      destinationStationId: isSingle ? destination : undefined,
-      travelDate: isSingle ? serviceDate : undefined,
+      productCode: spec.productCode,
+      originStationId: specIsSingle ? effectiveOrigin : undefined,
+      destinationStationId: specIsSingle ? effectiveDestination : undefined,
+      travelDate: specIsSingle ? serviceDate : undefined,
       eligibilityGroup,
+      birthDate: !user && birthDate ? birthDate : undefined,
     });
     setQuote(next);
     return next;
+  };
+
+  const runQuote = async (index = selected) => {
+    setBusy(true);
+    setError('');
+    try {
+      await quoteTicket(index);
+    } catch (err) {
+      setQuote(null);
+      setError(formatCatalogError(err, 'Không thể tra cứu giá vé.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const chooseTicket = async (index: number) => {
@@ -799,21 +1075,21 @@ export function FigmaTicketsPage() {
     setOrder(null);
     setPayment(null);
     setError('');
-    const ticketType = ticketTypes[index];
-    if (!ticketType.available) {
+    const spec = ticketTypes[index] ?? ticketTypes[0];
+    if (!spec.available) {
       setError('Loại vé này chưa được công bố trong hệ thống hiện tại.');
       return;
     }
-    if (!origin && ticketTypes[index].productCode === SINGLE_PRODUCT_CODE) return;
-    setBusy(true);
-    try { await quoteTicket(index); } catch (err) { setError((err as Error).message); } finally { setBusy(false); }
+    if (!effectiveOrigin && spec.productType === 'SINGLE_TRIP') return;
+    await runQuote(index);
   };
 
   const proceed = async () => {
     setBusy(true);
     setError('');
     try {
-      const isSingle = ticketTypes[selected].productCode === SINGLE_PRODUCT_CODE;
+      const spec = ticketTypes[selected] ?? ticketTypes[0];
+      const specIsSingle = spec.productType === 'SINGLE_TRIP';
       if (step === 1) {
         await quoteTicket(selected);
         setStep(2);
@@ -827,9 +1103,9 @@ export function FigmaTicketsPage() {
         }
         const created = await bookingApi.createOrder({
           ticketProductId: quote.product.id,
-          serviceDate: isSingle ? serviceDate : undefined,
-          originStationId: isSingle ? origin : undefined,
-          destinationStationId: isSingle ? destination : undefined,
+          serviceDate: specIsSingle ? serviceDate : undefined,
+          originStationId: specIsSingle ? effectiveOrigin : undefined,
+          destinationStationId: specIsSingle ? effectiveDestination : undefined,
           eligibilityGroup,
         }, stationsOperator);
         setOrder(created);
@@ -848,7 +1124,7 @@ export function FigmaTicketsPage() {
         }
       }
     } catch (err) {
-      setError((err as Error).message);
+      setError(formatCatalogError(err, 'Không thể xử lý yêu cầu giá vé.'));
     } finally {
       setBusy(false);
     }
@@ -863,7 +1139,7 @@ export function FigmaTicketsPage() {
       setPayment(next);
       if (next.checkoutUrl) window.open(next.checkoutUrl, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      setError((err as Error).message);
+      setError(formatCatalogError(err, 'Không thể thử thanh toán lại.'));
     } finally {
       setBusy(false);
     }
@@ -891,29 +1167,39 @@ export function FigmaTicketsPage() {
     );
   }
 
-  const todayStr = vietnamToday();
-  const maxDateStr = vietnamTodayPlusDays(7);
-  const isSingle = ticketTypes[selected].productCode === SINGLE_PRODUCT_CODE;
+  const todayStr = getVietnamDateIso(0);
+  const maxDateStr = getVietnamDateIso(7);
+  const currentSpec = ticketTypes[selected] ?? ticketTypes[0];
+  const isSingle = currentSpec.productType === 'SINGLE_TRIP';
+  const showGuestBirthDate = !user && (eligibilityGroup === 'ELDERLY' || eligibilityGroup === 'CHILD_UNDER_6');
 
   return (
     <main className="page tickets-page">
-      <PageHero eyebrow="VÉ & GIÁ VÉ" title="Một tấm vé, trọn hành trình" body="Giá vé được tính trực tiếp từ chính sách đang công bố trên hệ thống Metro." />
+      <PageHero eyebrow="VÉ & GIÁ VÉ (UC09)" title="Một tấm vé, trọn hành trình" body="Tra cứu giá vé tham khảo trực tiếp từ chính sách giá đang hiệu lực trên hệ thống Metro (không tính giá trên trình duyệt)." />
       <div className="container section">
-        <SectionHead eyebrow="CÁC LOẠI VÉ" title="Lựa chọn dành cho bạn" body="Chọn loại vé để hệ thống tra cứu giá và điều kiện áp dụng hiện hành." />
+        <SectionHead eyebrow="4 LOẠI VÉ CHÍNH THỨC" title="Lựa chọn dành cho bạn" body="Vé lượt, Vé ngày, Vé tuần và Vé tháng — áp dụng chính sách ưu đãi không cộng dồn (BR-002, BR-019)." />
+        {isSingle && (
+          <ApiState
+            loading={stationsQuery.isPending}
+            error={stationsErr}
+            empty={!stationsQuery.isPending && !stationsErr && !stationsData.length}
+            onRetry={() => void stationsQuery.refetch()}
+          />
+        )}
         <div className="ticket-grid">
           {ticketTypes.map((t, i) => (
-            <article className={`ticket-card ${selected === i ? 'selected' : ''}`} key={t.name} onClick={() => setSelected(i)}>
+            <article className={`ticket-card ${selected === i ? 'selected' : ''}`} key={t.productType} onClick={() => setSelected(i)}>
               {t.popular && <span className="popular-tag">PHỔ BIẾN</span>}
-              <span className="ticket-icon"><Icon name={t.icon as IconName} /></span>
+              <span className="ticket-icon"><Icon name={t.icon} /></span>
               <h3>{t.name}</h3>
               <p>{t.note}</p>
               <div className="price">
-                <b>{selected === i && quote ? formatVnd(quote.totalAmountMinor) : 'Tra cứu giá'}</b>
+                <b>{selected === i && quote ? (quote.isFreeTicket ? 'Miễn phí' : formatVnd(quote.totalAmountMinor, quote.currency)) : (t.available ? 'Tra cứu giá' : 'Chưa công bố')}</b>
                 <small>{t.unit}</small>
               </div>
               <ul>{t.features.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
               <button type="button" className={selected === i ? 'btn btn-primary full' : 'btn btn-outline full'} onClick={(e) => { e.stopPropagation(); void chooseTicket(i); }}>
-                Chọn loại vé
+                Tra cứu loại vé này
               </button>
             </article>
           ))}
@@ -922,51 +1208,122 @@ export function FigmaTicketsPage() {
         {step > 0 && (
           <div className="purchase-flow">
             <div className="flow-steps">
-              {['Chọn vé', 'Hành trình', 'Xác nhận', 'MoMo'].map((s, i) => (
+              {['Chọn vé', 'Tra cứu giá', 'Xác nhận', 'MoMo'].map((s, i) => (
                 <span className={i <= step ? 'active' : ''} key={s}><i>{i < step ? <Icon name="check" size={13} /> : i + 1}</i>{s}</span>
               ))}
             </div>
             <div className="flow-content">
               <div>
                 <span className="eyebrow">BƯỚC {step + 1}/4</span>
-                <h2>{step === 1 ? 'Chọn phạm vi sử dụng' : step === 2 ? 'Xác nhận thông tin vé' : 'Thanh toán MoMo'}</h2>
+                <h2>{step === 1 ? 'Tra cứu giá tham khảo' : step === 2 ? 'Xác nhận thông tin vé' : 'Thanh toán MoMo'}</h2>
                 <p>
                   {step === 1
-                    ? 'Vé lượt yêu cầu ngày đi trong 7 ngày tới và hai ga khác nhau (Gợi ý chuyến — không giữ chỗ).'
+                    ? 'Tra cứu giá chưa tạo đơn đặt vé hay giao dịch thanh toán. Vé lượt yêu cầu ngày đi trong 7 ngày tới (UTC+7) và hai ga khác nhau.'
                     : step === 2
-                      ? (user ? 'Kiểm tra thông tin giá vé tham khảo trước khi tạo đơn.' : 'Bạn sẽ được chuyển tới trang Đăng nhập để tạo đơn và phát hành vé.')
+                      ? (user ? 'Kiểm tra giá vé tham khảo trước khi tạo đơn thật (giá chốt sẽ được backend tính lại ở checkout).' : 'Bạn sẽ được chuyển tới trang Đăng nhập để tạo đơn và phát hành vé.')
                       : payment
                         ? `Giao dịch ${payment.paymentCode || payment.id} · lần thử ${payment.attemptNumber ?? 1}/3`
                         : 'Hệ thống sẽ mở cổng thanh toán MoMo Sandbox và tự động kiểm tra trạng thái.'}
                 </p>
 
                 {step === 1 && (
-                  <div className="form-row">
-                    {isSingle && (
-                      <>
-                        <label>Ngày sử dụng<input type="date" value={serviceDate} min={todayStr} max={maxDateStr} onChange={(e) => setServiceDate(e.target.value)} /></label>
-                        <label>Ga đi<select value={origin} onChange={(e) => setOrigin(e.target.value)}>{stationsData.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
-                        <label>Ga đến<select value={destination} onChange={(e) => setDestination(e.target.value)}>{stationsData.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
-                      </>
-                    )}
-                    <label>
-                      Đối tượng ưu tiên
-                      <select value={eligibilityGroup} onChange={(e) => setEligibilityGroup(e.target.value as typeof eligibilityGroup)}>
-                        <option value="ORDINARY">Phổ thông (ORDINARY)</option>
-                        <option value="STUDENT">HSSV −10% (STUDENT)</option>
-                        <option value="ELDERLY">Người cao tuổi −20% (ELDERLY)</option>
-                        {isSingle && <option value="CHILD_UNDER_6">Trẻ &lt;6 tuổi Miễn phí</option>}
-                      </select>
-                    </label>
-                  </div>
+                  <>
+                    <div className="form-row">
+                      {isSingle && (
+                        <>
+                          <label>Ngày sử dụng<input type="date" aria-label="Ngày sử dụng" value={serviceDate} min={todayStr} max={maxDateStr} onChange={(e) => setServiceDate(e.target.value)} /></label>
+                          <label>Ga đi<select aria-label="Ga đi" value={effectiveOrigin} onChange={(e) => setOrigin(e.target.value)}>{stationsData.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
+                          <label>Ga đến<select aria-label="Ga đến" value={effectiveDestination} onChange={(e) => setDestination(e.target.value)}>{stationsData.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select></label>
+                        </>
+                      )}
+                      <label>
+                        Đối tượng ưu tiên
+                        <select aria-label="Đối tượng ưu tiên" value={eligibilityGroup} onChange={(e) => setEligibilityGroup(e.target.value as EligibilityGroupCode)}>
+                          <option value="ORDINARY">Phổ thông (ORDINARY)</option>
+                          <option value="STUDENT">HSSV −10% (STUDENT)</option>
+                          <option value="ELDERLY">Người cao tuổi ≥ 60 −20% (ELDERLY)</option>
+                          <option value="CHILD_UNDER_6">Trẻ &lt;6 tuổi Miễn phí (CHILD_UNDER_6)</option>
+                        </select>
+                      </label>
+                      {showGuestBirthDate && (
+                        <label>
+                          Ngày sinh tham khảo (khách)
+                          <input type="date" aria-label="Ngày sinh tham khảo" value={birthDate} max={todayStr} onChange={(e) => setBirthDate(e.target.value)} />
+                        </label>
+                      )}
+                    </div>
+                    <div className="fe-stop-actions" style={{ marginTop: 12 }}>
+                      <button type="button" className="btn btn-small btn-outline" onClick={() => void runQuote(selected)} disabled={busy}>
+                        {busy ? 'Đang tra cứu...' : 'Tra cứu giá tham khảo'}
+                      </button>
+                      <button type="button" className="fe-link-btn" onClick={() => navigate('/booking')}>Mở trang đặt vé đầy đủ</button>
+                    </div>
+                  </>
                 )}
 
-                {step === 2 && (
-                  <div className="order-summary">
-                    <span>Loại vé <b>{ticketTypes[selected].name}</b></span>
-                    <span>Mã sản phẩm <b>{quote?.product?.code || ticketTypes[selected].productCode}</b></span>
-                    <span>Nhóm áp dụng <b>{quote?.appliedEligibilityGroup || eligibilityGroup}</b></span>
-                    <span className="total">Tổng cộng <b>{quote ? formatVnd(quote.totalAmountMinor) : '—'}</b></span>
+                {(step === 1 || step === 2) && (
+                  <div className="fe-quote-panel" aria-live="polite">
+                    <div className="fe-status-card-head">
+                      <b>Chi tiết báo giá tham khảo</b>
+                      <span className="fe-status-pill fe-tone-info">GIÁ THAM KHẢO — KHÔNG PHẢI GIÁ CHỐT</span>
+                    </div>
+                    <ApiState
+                      loading={busy && !quote}
+                      error={error}
+                      empty={!busy && !error && !quote}
+                      onRetry={() => void runQuote(selected)}
+                    />
+                    {quote && (
+                      <>
+                        <div className="fe-quote-row"><span>Loại vé</span><strong>{quote.product?.name || currentSpec.name} ({quote.product?.code || currentSpec.productCode})</strong></div>
+                        <div className="fe-quote-row"><span>Hiệu lực</span><strong>{EXPIRY_RULE_LABELS[quote.product?.expiryRule ?? ''] || currentSpec.unit}</strong></div>
+                        {quote.journey && (
+                          <div className="fe-quote-row">
+                            <span>Hành trình</span>
+                            <strong>{quote.journey.originStationName} → {quote.journey.destinationStationName} ({quote.journey.segmentCount} chặng · {quote.journey.transferCount} chuyển tuyến)</strong>
+                          </div>
+                        )}
+                        <div className="fe-quote-row"><span>Giá gốc</span><strong>{formatVnd(quote.baseAmountMinor, quote.currency)}</strong></div>
+                        <div className="fe-quote-row"><span>Ưu đãi / Giảm giá</span><strong>{quote.discountAmountMinor > 0 ? `−${formatVnd(quote.discountAmountMinor, quote.currency)}` : '0 ₫'}</strong></div>
+                        <div className="fe-quote-row fe-quote-total">
+                          <span>Tổng cộng tham khảo</span>
+                          <strong>{quote.isFreeTicket ? 'Miễn phí (0 ₫)' : formatVnd(quote.totalAmountMinor, quote.currency)}</strong>
+                        </div>
+                        <div className="fe-quote-row">
+                          <span>Đối tượng áp dụng</span>
+                          <strong>{ELIGIBILITY_LABELS[quote.appliedEligibilityGroup] || quote.appliedEligibilityGroup}</strong>
+                        </div>
+                        <div className="fe-quote-row">
+                          <span>Nguồn tính giá</span>
+                          <strong>{PRICING_SOURCE_LABELS[quote.pricingSource] || quote.pricingSource}</strong>
+                        </div>
+                        {quote.farePolicy && (
+                          <div className="fe-quote-row">
+                            <span>Chính sách giá</span>
+                            <strong>{quote.farePolicy.code} · v{quote.farePolicy.version} (từ {formatCatalogTime(quote.farePolicy.effectiveFrom)})</strong>
+                          </div>
+                        )}
+                        {quote.ageReferenceDate && (
+                          <div className="fe-quote-row"><span>Ngày tham chiếu tuổi</span><strong>{quote.ageReferenceDate}</strong></div>
+                        )}
+                        {quote.isFreeTicket && (
+                          <div className="fe-alert fe-alert-success" role="status">
+                            Vé miễn phí cho trẻ dưới 6 tuổi (BR-021). Cần đi cùng người giám hộ có liên kết hợp lệ khi xuất vé.
+                          </div>
+                        )}
+                        {quote.fallbackToOrdinary && (
+                          <div className="fe-alert fe-alert-error" role="status">
+                            {quote.eligibilityNote || 'Hồ sơ ưu đãi chưa được xác thực hoặc đã hết hạn; hệ thống áp dụng giá vé phổ thông (ORDINARY).'}
+                          </div>
+                        )}
+                        {!quote.fallbackToOrdinary && quote.verificationRequired && (
+                          <div className="fe-alert fe-alert-info" role="status">
+                            {quote.eligibilityNote || 'Giá tham khảo cho nhóm ưu tiên; khi thanh toán thật hệ thống sẽ kiểm tra hồ sơ ưu đãi đã xác thực.'}
+                          </div>
+                        )}
+                        <small className="fe-catalog-meta">Tra cứu giá chỉ mang tính tham khảo — chưa tạo đơn đặt vé hay giao dịch thanh toán.</small>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -985,13 +1342,9 @@ export function FigmaTicketsPage() {
                         Thử thanh toán lại
                       </button>
                     )}
+                    {error && <div className="inline-api-error" role="alert">{error}</div>}
                   </div>
                 )}
-
-                {quote?.fallbackToOrdinary && (
-                  <div className="eligibility-warning">Hồ sơ ưu đãi chưa được duyệt hoặc đã hết hạn. Hệ thống đang tính giá vé thường.</div>
-                )}
-                {error && <div className="inline-api-error">{error}</div>}
               </div>
 
               <div className="flow-actions">
@@ -1010,79 +1363,136 @@ export function FigmaTicketsPage() {
   );
 }
 
-/** /stations — Exact Figma Make StationsPage wired to real /api/v1/stations. */
+/** /stations — UC07 stations directory with server-side line/status/search filters & interchange detail. */
 export function FigmaStationsPage() {
-  const [selected, setSelected] = useState(0);
+  const navigate = useNavigate();
+  const [selectedId, setSelectedId] = useState('');
   const [query, setQuery] = useState('');
-  const [filterMode, setFilterMode] = useState<'all' | 'active' | 'interchange'>('all');
-  const [data, setData] = useState<StationCatalogItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [lineFilter, setLineFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [interchangeOnly, setInterchangeOnly] = useState(false);
 
-  const load = () => {
-    setLoading(true);
-    setError('');
-    metroApi.stations()
-      .then((res) => setData(res.stations ?? []))
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
-  };
-  useEffect(load, []);
-
-  const filtered = data.filter((s) => {
-    if (filterMode === 'active' && s.status !== 'ACTIVE') return false;
-    if (filterMode === 'interchange' && !s.isInterchange) return false;
-    return `${s.name} ${s.code}`.toLowerCase().includes(query.toLowerCase());
+  const linesQuery = useQuery({
+    queryKey: ['catalog', 'lines', 'all'],
+    queryFn: () => metroApi.lines(),
+    staleTime: 60_000,
   });
-  const selectedStation = filtered[selected] || filtered[0] || data[0];
+  const stationsQuery = useQuery({
+    queryKey: ['catalog', 'stations', lineFilter, statusFilter, query.trim()],
+    queryFn: () => metroApi.stations({
+      lineId: lineFilter || undefined,
+      status: statusFilter || undefined,
+      search: query.trim() || undefined,
+    }),
+    staleTime: 60_000,
+  });
+
+  const allStations = stationsQuery.data?.stations ?? [];
+  const filtered = allStations.filter((s) => !interchangeOnly || s.isInterchange);
+  const selectedStation = filtered.find((s) => s.id === selectedId) || filtered[0];
+  const errMsg = stationsQuery.isError ? formatCatalogError(stationsQuery.error, 'Không thể tải danh sách nhà ga.') : '';
+  const selectedStatusMeta = selectedStation ? getStatusMeta(selectedStation.status) : null;
 
   return (
     <main className="page stations-page">
-      <PageHero eyebrow="DANH SÁCH NHÀ GA" title="Tìm ga, bắt đầu hành trình" body="Tra cứu vị trí, loại ga và các tuyến kết nối từ dữ liệu Metro." />
+      <PageHero eyebrow="DANH SÁCH NHÀ GA (UC07)" title="Tìm ga, bắt đầu hành trình" body="Tra cứu nhà ga theo tuyến, trạng thái khai thác, điểm chuyển tuyến và tọa độ trên mạng lưới Metro." />
       <div className="container station-directory">
         <div className="station-list-panel">
           <div className="search-box">
             <Icon name="search" />
-            <input value={query} onChange={(e) => { setQuery(e.target.value); setSelected(0); }} placeholder="Tìm tên ga, mã ga..." />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tên ga, mã ga..." aria-label="Tìm nhà ga" />
+          </div>
+          <div className="fe-catalog-filters" style={{ marginTop: 10 }}>
+            <label>
+              Tuyến
+              <select aria-label="Lọc theo tuyến" value={lineFilter} onChange={(e) => setLineFilter(e.target.value)}>
+                <option value="">Tất cả tuyến</option>
+                {(linesQuery.data?.lines ?? []).map((l) => <option key={l.id} value={l.id}>{l.code} — {l.name}</option>)}
+              </select>
+            </label>
+            <label>
+              Trạng thái
+              <select aria-label="Lọc theo trạng thái" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+                <option value="">Tất cả</option>
+                <option value="ACTIVE">Đang phục vụ</option>
+                <option value="PLANNED">Kế hoạch</option>
+                <option value="SUSPENDED">Tạm ngừng</option>
+                <option value="CLOSED">Tạm đóng</option>
+              </select>
+            </label>
           </div>
           <div className="filter-pills">
-            <button type="button" className={filterMode === 'all' ? 'active' : ''} onClick={() => setFilterMode('all')}>Tất cả</button>
-            <button type="button" className={filterMode === 'active' ? 'active' : ''} onClick={() => setFilterMode('active')}>Đang khai thác</button>
-            <button type="button" className={filterMode === 'interchange' ? 'active' : ''} onClick={() => setFilterMode('interchange')}>Ga chuyển tuyến</button>
+            <button type="button" className={!interchangeOnly ? 'active' : ''} onClick={() => setInterchangeOnly(false)}>Tất cả ga</button>
+            <button type="button" className={interchangeOnly ? 'active' : ''} onClick={() => setInterchangeOnly(true)}>Chỉ ga chuyển tuyến</button>
           </div>
-          <ApiState loading={loading} error={error} empty={!loading && !error && !filtered.length} onRetry={load} />
-          <small className="result-count">{filtered.length} NHÀ GA</small>
-          {filtered.map((s, i) => (
-            <button type="button" key={s.id} className={`station-list-card ${selected === i ? 'active' : ''}`} onClick={() => setSelected(i)}>
-              <span className="station-code">{s.code}</span>
-              <span>
-                <b>{s.name}</b>
-                <small><Icon name="location" size={14} />{s.stationType} · {s.status}</small>
-                <em>{s.lines.map((l, idx) => <i key={`${l.lineId}-${idx}`}>{l.lineCode || l.lineName || 'Metro'}</i>)}</em>
-              </span>
-              <span className="distance">{s.isInterchange ? 'Chuyển tuyến' : ''}<Icon name="chevron" size={15} /></span>
-            </button>
-          ))}
+          <ApiState
+            loading={stationsQuery.isPending}
+            error={errMsg}
+            empty={!stationsQuery.isPending && !errMsg && !filtered.length}
+            onRetry={() => void stationsQuery.refetch()}
+          />
+          <small className="result-count">
+            {filtered.length} NHÀ GA{stationsQuery.data?.dataAsOf ? ` · ${formatCatalogTime(stationsQuery.data.dataAsOf)}` : ''}
+          </small>
+          {filtered.map((s) => {
+            const stMeta = getStatusMeta(s.status);
+            return (
+              <button type="button" key={s.id} className={`station-list-card ${selectedStation?.id === s.id ? 'active' : ''}`} onClick={() => setSelectedId(s.id)}>
+                <span className="station-code">{s.code}</span>
+                <span>
+                  <b>{s.name}</b>
+                  <small><Icon name="location" size={14} />{s.stationType} · {stMeta.label}</small>
+                  <em>{s.lines.map((l, idx) => <i key={`${l.lineId}-${idx}`}>{l.lineCode || l.lineName}</i>)}</em>
+                </span>
+                <span className="distance">{s.isInterchange ? 'Chuyển tuyến' : ''}<Icon name="chevron" size={15} /></span>
+              </button>
+            );
+          })}
         </div>
         <div className="directory-map">
           <div className="city-roads" />
           {filtered.slice(0, 5).map((s, i) => (
-            <button type="button" key={s.id} className={`map-pin pin-${i} ${selected === i ? 'active' : ''}`} onClick={() => setSelected(i)}>
+            <button type="button" key={s.id} className={`map-pin pin-${i} ${selectedStation?.id === s.id ? 'active' : ''}`} onClick={() => setSelectedId(s.id)}>
               <span>{i + 1}</span>
             </button>
           ))}
-          {selectedStation && (
+          {selectedStation && selectedStatusMeta && (
             <div className="station-detail-float">
               <span className="line-badge">{selectedStation.lines[0]?.lineCode || 'M'}</span>
               <div>
-                <small>NHÀ GA ĐANG CHỌN · {selectedStation.code}</small>
+                <div className="fe-status-card-head">
+                  <small>NHÀ GA ĐANG CHỌN · {selectedStation.code}</small>
+                  <span className={`fe-status-pill fe-tone-${selectedStatusMeta.tone}`}>{selectedStatusMeta.label}</span>
+                </div>
                 <h3>{selectedStation.name}</h3>
-                <p><Icon name="clock" size={15} /> {selectedStation.status} · {selectedStation.stationType}</p>
-              </div>
-              <div className="facilities">
-                {selectedStation.isInterchange && <Icon name="route" />}
-                <Icon name="wheelchair" />
-                <Icon name="card" />
+                <p>
+                  <Icon name="location" size={15} /> {selectedStation.stationType} ·{' '}
+                  {selectedStation.latitude != null && selectedStation.longitude != null
+                    ? `${selectedStation.latitude}, ${selectedStation.longitude}`
+                    : 'Chưa cập nhật tọa độ'}
+                </p>
+                <p>
+                  <Icon name="clock" size={15} /> {selectedStation.isInterchange ? 'Ga chuyển tuyến' : 'Ga thường'} · Chuyển tuyến tối thiểu {Math.max(1, Math.ceil(selectedStation.minTransferSeconds / 60))} phút ({selectedStation.minTransferSeconds}s)
+                </p>
+                {selectedStation.lines.length > 0 && (
+                  <p className="fe-catalog-meta">
+                    Tuyến kết nối: {selectedStation.lines.map((l) => `${l.lineCode} (#${l.sequenceNo} · ${getStatusMeta(l.lineStatus).label})`).join(', ')}
+                  </p>
+                )}
+                {selectedStation.status !== 'ACTIVE' && (
+                  <div className="fe-alert fe-alert-error" role="status">
+                    Ga hiện không ở trạng thái Đang phục vụ — không hỗ trợ chọn mua vé mới.
+                  </div>
+                )}
+                <div className="fe-stop-actions" style={{ marginTop: 10 }}>
+                  {selectedStation.status === 'ACTIVE' && (
+                    <>
+                      <button type="button" className="fe-link-btn" onClick={() => navigate(`/journeys?origin=${selectedStation.id}`)}>Đi từ ga này</button>
+                      <button type="button" className="fe-link-btn" onClick={() => navigate(`/journeys?destination=${selectedStation.id}`)}>Đến ga này</button>
+                    </>
+                  )}
+                  <button type="button" className="fe-link-btn" onClick={() => navigate(`/service-status?stationId=${selectedStation.id}`)}>Xem tình trạng ga</button>
+                </div>
               </div>
             </div>
           )}
@@ -1092,83 +1502,7 @@ export function FigmaStationsPage() {
   );
 }
 
-const editorialArticles = [
-  { cat: 'Cẩm nang', date: 'Chuyên mục hành khách', title: '5 mẹo để hành trình Metro thuận tiện hơn', desc: 'Những lưu ý đơn giản giúp bạn chủ động và tiết kiệm thời gian tại nhà ga.', cls: 'news-photo-two' },
-  { cat: 'Giao thông xanh', date: 'Chuyên mục đô thị', title: 'Cùng Vietnam Metro giảm dấu chân carbon mỗi ngày', desc: 'Lan toả thói quen di chuyển công cộng văn minh, hiện đại và bền vững.', cls: 'news-photo-three' },
-  { cat: 'Ưu đãi', date: 'Chính sách vé', title: 'Hướng dẫn đăng ký hồ sơ ưu tiên Học sinh - Sinh viên & Người cao tuổi', desc: 'Chuẩn bị minh chứng hợp lệ để hưởng mức ưu đãi trực tiếp khi đặt vé.', cls: 'news-photo-four' },
-];
-
-/** /service-status & /news — Exact Figma Make NewsPage enriched with live /api/v1/service-status notices & incidents. */
-export function FigmaNewsPage() {
-  const [query, setQuery] = useState('');
-  const [statusData, setStatusData] = useState<ServiceStatusResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const load = () => {
-    setLoading(true);
-    setError('');
-    metroApi.serviceStatus()
-      .then(setStatusData)
-      .catch((err: Error) => setError(err.message))
-      .finally(() => setLoading(false));
-  };
-  useEffect(load, []);
-
-  const combined = useMemo(() => {
-    const liveNotices = (statusData?.notices ?? []).map((n, idx) => ({
-      cat: 'THÔNG BÁO VẬN HÀNH',
-      date: n.validFrom ? new Date(n.validFrom).toLocaleString('vi-VN') : 'Trực tuyến',
-      title: n.title,
-      desc: n.content,
-      cls: idx % 2 === 0 ? 'news-photo-main' : 'news-photo-five',
-    }));
-    const liveIncidents = (statusData?.activeIncidents ?? []).map((inc) => ({
-      cat: `SỰ CỐ · ${inc.severity}`,
-      date: new Date(inc.occurredAt).toLocaleString('vi-VN'),
-      title: inc.title,
-      desc: inc.description || `Mã sự cố ${inc.code} · Trạng thái ${inc.status}`,
-      cls: 'news-photo-six',
-    }));
-    const base = [...liveIncidents, ...liveNotices, ...editorialArticles];
-    return base.filter((a) => a.title.toLowerCase().includes(query.toLowerCase()));
-  }, [statusData, query]);
-
-  return (
-    <main className="page news-page">
-      <PageHero eyebrow="TÌNH TRẠNG & THÔNG BÁO" title="Chuyển động cùng thành phố"
-        body={statusData ? `Trạng thái toàn mạng: ${statusData.overallStatus} · Cập nhật lúc ${new Date(statusData.dataAsOf).toLocaleString('vi-VN')}` : 'Cập nhật thông tin vận hành, sự cố và cẩm nang hành khách.'} />
-      <div className="container news-tools">
-        <div className="filter-pills">
-          <button type="button" className="active">Tất cả ({combined.length})</button>
-          {statusData && <button type="button">Trạng thái: {statusData.overallStatus}</button>}
-        </div>
-        <div className="search-box">
-          <Icon name="search" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm thông báo, bài viết..." />
-        </div>
-      </div>
-      <div className="container">
-        <ApiState loading={loading} error={error} onRetry={load} />
-      </div>
-      <div className="container editorial-grid">
-        {combined.map((a, i) => (
-          <article className={i === 0 ? 'editorial-card lead' : 'editorial-card'} key={`${a.title}-${i}`}>
-            <div className={`news-photo ${a.cls}`}><span className="news-tag">{a.cat}</span></div>
-            <div>
-              <small>{a.date}</small>
-              <h2>{a.title}</h2>
-              <p>{a.desc}</p>
-            </div>
-          </article>
-        ))}
-        {combined.length === 0 && (
-          <div className="empty-state"><Icon name="search" size={36} /><h3>Chưa tìm thấy nội dung</h3><p>Thử tìm kiếm với từ khoá khác.</p></div>
-        )}
-      </div>
-    </main>
-  );
-}
+export { CatalogStatusPage as FigmaNewsPage } from './CatalogStatusPage';
 
 /** /guide — Exact Figma Make GuidePage. */
 export function FigmaGuidePage() {
