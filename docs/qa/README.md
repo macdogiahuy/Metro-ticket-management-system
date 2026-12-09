@@ -1,5 +1,9 @@
 # QA cho Metro Ticket Management System
 
+## QA-03 local — 09/12/2026
+
+[Báo cáo E2E/bug bash](QA-03-REPORT.md): 45 scenario browser (42 Pass, 3 Fail), 425 backend và 97 frontend test Pass. Xem [biên bản UAT](QA-03-UAT.md), [bug bash](QA-03-BUG-BASH.md), [runbook](QA-03-RUNBOOK.md) và [evidence](evidence/qa03-2026-12-09/). UAT chưa ký, còn P1 và scope chưa chạy; không tự chuyển task sang Done hoặc suy ra 138/138 case đã đạt.
+
 Bộ tài liệu **QA-01** dùng để thiết kế, chạy và ghi nhận kiểm thử cho 27 UC Must-have của bản demo. Baseline là **SRS v1.2**; UC v1.6 hỗ trợ mô tả luồng. Khi khác nhau, dùng SRS v1.2.
 
 Ma trận gồm **123 ca theo UC**, **9 ca phi chức năng** và **6 luồng smoke/E2E**; tổng **138 ca thiết kế**. Các biến thể dữ liệu trong từng ca cần kết quả thực thi riêng.

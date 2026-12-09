@@ -1,0 +1,493 @@
+{
+  "numTotalTests": 97,
+  "numPassedTests": 97,
+  "numFailedTests": 0,
+  "numPendingTests": 0,
+  "tests": [
+    {
+      "title": "FE-07 administration uses Vietnam dates for report requests at 2026-12-31T17:30:00Z",
+      "status": "passed",
+      "duration": 1288.4317
+    },
+    {
+      "title": "FE-07 administration uses Vietnam dates for report requests at 2027-01-01T00:30:00Z",
+      "status": "passed",
+      "duration": 457.6232
+    },
+    {
+      "title": "FE-07 administration renders the revenue chart and daily table from the report API response",
+      "status": "passed",
+      "duration": 344.66269999999986
+    },
+    {
+      "title": "FE-07 administration applies the selected line and ticket product to revenue and ticket reports",
+      "status": "passed",
+      "duration": 938.7740000000003
+    },
+    {
+      "title": "FE-07 administration requests the next ticket page and renders the matching server page",
+      "status": "passed",
+      "duration": 690.0505999999996
+    },
+    {
+      "title": "FE-07 administration exports revenue CSV only after an audit purpose is entered",
+      "status": "passed",
+      "duration": 343.10779999999977
+    },
+    {
+      "title": "FE-07 administration searches and paginates accounts using backend search, and requires an explicit reason for roles",
+      "status": "passed",
+      "duration": 1584.3033999999998
+    },
+    {
+      "title": "FE-07 administration shows masked passenger fields and clears previous details when the target or purpose changes",
+      "status": "passed",
+      "duration": 635.726200000001
+    },
+    {
+      "title": "FE-07 administration preserves the session on LAST_ACTIVE_ADMIN and clears it after a successful self-lock",
+      "status": "passed",
+      "duration": 705.9997999999996
+    },
+    {
+      "title": "FE-07 administration updates passenger identity with a reason and keeps the email out of the update payload",
+      "status": "passed",
+      "duration": 962.3752000000004
+    },
+    {
+      "title": "FE-07 administration saves directional line stops with contiguous sequence numbers and retains idempotency on retry",
+      "status": "passed",
+      "duration": 890.0544999999984
+    },
+    {
+      "title": "FE-07 administration creates a station with coordinates and nonnegative transfer time",
+      "status": "passed",
+      "duration": 915.8459000000003
+    },
+    {
+      "title": "FE-07 administration requires a reason and a hex color before sending the backend color request",
+      "status": "passed",
+      "duration": 733.8523999999998
+    },
+    {
+      "title": "FE-07 administration reuses the color request idempotency key when retrying an uncertain write",
+      "status": "passed",
+      "duration": 672.6381000000001
+    },
+    {
+      "title": "FE-07 administration sends nested GeoJSON with source, notes, reason and an idempotency key",
+      "status": "passed",
+      "duration": 2.0097999999998137
+    },
+    {
+      "title": "FE-07 administration requires a load profile scope and accepts line only",
+      "status": "passed",
+      "duration": 1192.8418000000001
+    },
+    {
+      "title": "FE-07 administration requires a load profile scope and accepts trainset only",
+      "status": "passed",
+      "duration": 967.9445000000014
+    },
+    {
+      "title": "FE-07 administration requires a load profile scope and accepts both line and trainset",
+      "status": "passed",
+      "duration": 1422.8215999999993
+    },
+    {
+      "title": "FE-07 administration serializes WEEK product duration and blocks incompatible expiry rules",
+      "status": "passed",
+      "duration": 1542.4612000000016
+    },
+    {
+      "title": "FE-07 administration converts UTC+7 input to UTC and keeps edits in the dialog after a backend conflict",
+      "status": "passed",
+      "duration": 464.6391000000003
+    },
+    {
+      "title": "FE-07 administration disables self-approval and self-publication of fare versions",
+      "status": "passed",
+      "duration": 242.02119999999923
+    },
+    {
+      "title": "FE-07 administration renders actual policy group/value fields and submits approval with the supplied reason",
+      "status": "passed",
+      "duration": 473.78659999999945
+    },
+    {
+      "title": "FE-07 administration creates calendars with numeric days and versioned schedules",
+      "status": "passed",
+      "duration": 871.9294000000009
+    },
+    {
+      "title": "FE-07 administration displays a Vietnam schedule default and submits the same instant in UTC",
+      "status": "passed",
+      "duration": 1598.4961000000003
+    },
+    {
+      "title": "FE-07 administration creates a trip using Vietnam defaults and the chosen schedule, requesting generated stop times",
+      "status": "passed",
+      "duration": 2590.8853000000017
+    },
+    {
+      "title": "FE-07 administration serializes manually entered stop times with UTC timestamps and generated sequence numbers",
+      "status": "passed",
+      "duration": 3934.4828000000016
+    },
+    {
+      "title": "FE-07 administration previews escaped notice content before publication, then expires a published notice",
+      "status": "passed",
+      "duration": 765.8656999999985
+    },
+    {
+      "title": "FE-07 administration rejects invalid notice windows before sending a write",
+      "status": "passed",
+      "duration": 659.0866999999998
+    },
+    {
+      "title": "FE-07 administration records a full load in kg through BE-13 without treating zero as missing",
+      "status": "passed",
+      "duration": 442.2342000000026
+    },
+    {
+      "title": "FE-07 administration does not query admin data for a passenger denied by the route guard",
+      "status": "passed",
+      "duration": 36.72790000000168
+    },
+    {
+      "title": "FE-07 administration shows backend permission failures with a retry action instead of presenting a successful empty list",
+      "status": "passed",
+      "duration": 292.73269999999684
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests Idempotency Key Utility generates an idempotency key within 8-120 ASCII chars without spaces",
+      "status": "passed",
+      "duration": 4.006499999999505
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests Idempotency Key Utility generates unique keys across consecutive calls",
+      "status": "passed",
+      "duration": 1.6833000000005995
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingSelectionStep renders products and default price correctly",
+      "status": "passed",
+      "duration": 952.1421000000009
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingSelectionStep renders loading skeleton when loading is true",
+      "status": "passed",
+      "duration": 53.97929999999906
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingSelectionStep renders empty state when no products exist",
+      "status": "passed",
+      "duration": 35.31420000000071
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingSelectionStep renders error alert when catalogError is set",
+      "status": "passed",
+      "duration": 78.83690000000206
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests fetchTicketProducts returns SINGLE_TRIP metadata without calling /api/v1/fares/quote before stations are chosen",
+      "status": "passed",
+      "duration": 2.7831999999980326
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests OrderConfirmStep renders order details, code and total amount",
+      "status": "passed",
+      "duration": 261.6090000000004
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests OrderConfirmStep calls onConfirm when confirm button is clicked",
+      "status": "passed",
+      "duration": 145.89099999999962
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests OrderConfirmStep renders subtotalMinor without double-counting discountMinor for Giá gốc",
+      "status": "passed",
+      "duration": 157.68900000000212
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingResultStep (UC11 & UC12 Retry) renders pending QR state instead of a fake QR when ticket QR is not yet issued",
+      "status": "passed",
+      "duration": 374.22000000000116
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingResultStep (UC11 & UC12 Retry) renders success result screen with signed backend QR image when issued",
+      "status": "passed",
+      "duration": 218.2443000000021
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingResultStep (UC11 & UC12 Retry) renders failure result with Retry and Cancel buttons when attempt < 3",
+      "status": "passed",
+      "duration": 108.45839999999953
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests BookingResultStep (UC11 & UC12 Retry) hides retry button when maximum 3 attempts are reached",
+      "status": "passed",
+      "duration": 109.08529999999882
+    },
+    {
+      "title": "FE-04 Booking & Payment Flow Tests PaymentProcessingStep shows unavailable-checkout alert instead of inventing a MoMo URL when checkoutUrl is absent",
+      "status": "passed",
+      "duration": 97.27609999999913
+    },
+    {
+      "title": "FE-02 helpers & in-memory token refresh maps 400 ValidationProblem fields and BE-03/BE-04 error codes to exact fields",
+      "status": "passed",
+      "duration": 4.905899999999747
+    },
+    {
+      "title": "FE-02 helpers & in-memory token refresh validates role-safe returnTo paths and evidence upload rules",
+      "status": "passed",
+      "duration": 6.72780000000057
+    },
+    {
+      "title": "FE-02 helpers & in-memory token refresh refreshes tokens in memory on 401 and retries request once without touching browser storage",
+      "status": "passed",
+      "duration": 8.028399999999237
+    },
+    {
+      "title": "FE-02 Auth screens (UC01–UC04) shows server 400 field errors on exact inputs during registration",
+      "status": "passed",
+      "duration": 382.0438000000013
+    },
+    {
+      "title": "FE-02 Auth screens (UC01–UC04) completes register -> verify email -> login and redirects to safe returnTo without storing tokens in storage",
+      "status": "passed",
+      "duration": 157.65690000000177
+    },
+    {
+      "title": "FE-02 Auth screens (UC01–UC04) offers verify CTA on EMAIL_NOT_VERIFIED and shows UC04 info without calling uncontracted endpoints",
+      "status": "passed",
+      "duration": 80.76319999999942
+    },
+    {
+      "title": "FE-02 Auth screens (UC01–UC04) redirects unauthenticated AccessGate to /login and logs out from AppShell (UC03)",
+      "status": "passed",
+      "duration": 323.90819999999985
+    },
+    {
+      "title": "FE-02 Profile & Eligibility workspaces (UC05–UC06) renders error retry, locks identity fields when verified, and shows field error on 400 (UC05)",
+      "status": "passed",
+      "duration": 2005.5524999999998
+    },
+    {
+      "title": "FE-02 Profile & Eligibility workspaces (UC05–UC06) renders empty/error/success states, creates request, validates & uploads/replaces evidence, and displays decisions (UC06)",
+      "status": "passed",
+      "duration": 431.6162999999997
+    },
+    {
+      "title": "FE-03 Catalog helpers (design tokens, UTC+7, BR-002, BR-052) uses only CSS design tokens, enforces 4 official ticket types and formats VND whole units",
+      "status": "passed",
+      "duration": 25.944099999999935
+    },
+    {
+      "title": "FE-03 Catalog helpers (design tokens, UTC+7, BR-002, BR-052) computes dates in Asia/Ho_Chi_Minh (UTC+7) rather than UTC",
+      "status": "passed",
+      "duration": 6.504500000000007
+    },
+    {
+      "title": "FE-03 Catalog helpers (design tokens, UTC+7, BR-002, BR-052) separates stops by direction and sorts by sequenceNo without interleaving",
+      "status": "passed",
+      "duration": 0.868099999999913
+    },
+    {
+      "title": "FE-03 Catalog helpers (design tokens, UTC+7, BR-002, BR-052) enforces BR-052 for live, expired, and missing manual ETA",
+      "status": "passed",
+      "duration": 1.9313999999999396
+    },
+    {
+      "title": "FE-03 Catalog helpers (design tokens, UTC+7, BR-002, BR-052) maps BE-05 and BE-06 machine-readable error codes to Vietnamese messages",
+      "status": "passed",
+      "duration": 0.6483000000000629
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC07 Lines: renders ordered stops, direction switcher, status filter, and blocks non-ACTIVE stop planning",
+      "status": "passed",
+      "duration": 338.1398999999999
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC07 Lines: renders error + retry and empty states properly",
+      "status": "passed",
+      "duration": 62.11299999999983
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC07 Stations: sends server-side filters and warns on non-ACTIVE stations (TC-UC07-02)",
+      "status": "passed",
+      "duration": 122.98639999999978
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC08 Journeys: renders 1-based options, re-quotes on tied-option choice & links to /fare without creating orders",
+      "status": "passed",
+      "duration": 117.71590000000015
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC08 Journeys: blocks same station locally and handles 422 PATH_UNAVAILABLE",
+      "status": "passed",
+      "duration": 54.19120000000021
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC09 Fare Quote: displays breakdown, policy version, fallback/verification notices, pass availability, and BR-021 child rules",
+      "status": "passed",
+      "duration": 170.4681999999998
+    },
+    {
+      "title": "FE-03 UC07–UC10 screens UC10 Service Status: renders real BE-05 incident/notice/ETA fields, BR-052 fallback, and never fakes NORMAL on empty/error",
+      "status": "passed",
+      "duration": 79.08449999999993
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts renders BE code/productType and sends the bearer token",
+      "status": "passed",
+      "duration": 452.97799999999916
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts loads page two from the server instead of paginating only the first 20 rows",
+      "status": "passed",
+      "duration": 144.62680000000182
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts uses the detail envelope and displays the server trip suggestion",
+      "status": "passed",
+      "duration": 198.29179999999906
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts downloads/prints the current PNG and revokes its object URL when closed",
+      "status": "passed",
+      "duration": 367.2610999999997
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts does not expose a future/pending QR based on the client clock",
+      "status": "passed",
+      "duration": 45.63520000000062
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts rechecks qrAvailable on the detail before requesting an image",
+      "status": "passed",
+      "duration": 110.60420000000158
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts handles QR 409 and allows another read without issuing or charging again",
+      "status": "passed",
+      "duration": 277.964600000003
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts shows the empty wallet and expires private data after an unauthorized refresh",
+      "status": "passed",
+      "duration": 117.51150000000052
+    },
+    {
+      "title": "FE-05 tickets connected to backend contracts does not retain the previous passenger wallet when the account changes",
+      "status": "passed",
+      "duration": 95.76400000000285
+    },
+    {
+      "title": "FE-05 order and payment histories renders the order code, version history and free confirmation separately from paid time",
+      "status": "passed",
+      "duration": 88.19020000000091
+    },
+    {
+      "title": "FE-05 order and payment histories sends server date filters and resets pagination to the first page",
+      "status": "passed",
+      "duration": 234.86059999999998
+    },
+    {
+      "title": "FE-05 order and payment histories rejects reversed dates locally without sending an invalid request",
+      "status": "passed",
+      "duration": 87.98500000000058
+    },
+    {
+      "title": "FE-05 order and payment histories uses PaymentHistoryItem.code and distinguishes pending from confirmed refunds",
+      "status": "passed",
+      "duration": 95.00770000000193
+    },
+    {
+      "title": "FE-05 order and payment histories paginates payment history on the server and handles an empty filtered result",
+      "status": "passed",
+      "duration": 193.69930000000022
+    },
+    {
+      "title": "FE-05 order and payment histories never retries an unknown or review-required payment while viewing history",
+      "status": "passed",
+      "duration": 84.3888999999981
+    },
+    {
+      "title": "renders Allow for manual entry and recovers a pending scan",
+      "status": "passed",
+      "duration": 1443.9423000000024
+    },
+    {
+      "title": "renders Deny for manual entry and recovers a pending scan",
+      "status": "passed",
+      "duration": 604.9766000000018
+    },
+    {
+      "title": "renders Pending for manual entry and recovers a pending scan",
+      "status": "passed",
+      "duration": 735.5982000000004
+    },
+    {
+      "title": "keeps the same scan payload and request ID when the response is lost",
+      "status": "passed",
+      "duration": 669.1402000000016
+    },
+    {
+      "title": "puts the decoded QR in the input, stops the camera, and waits for manual confirmation",
+      "status": "passed",
+      "duration": 288.1967000000004
+    },
+    {
+      "title": "requires evidence and explicit verification before undoing an allowed scan",
+      "status": "passed",
+      "duration": 693.9458000000013
+    },
+    {
+      "title": "looks up a phone with its audit reason and drops stale results on a new lookup",
+      "status": "passed",
+      "duration": 521.9352999999974
+    },
+    {
+      "title": "binds the OTP and REPLACE to the same operation and retries a failed image with GET only",
+      "status": "passed",
+      "duration": 779.2755999999936
+    },
+    {
+      "title": "requires both document confirmations and recovers a pending QR request before loading the image",
+      "status": "passed",
+      "duration": 663.2056999999986
+    },
+    {
+      "title": "Vietnam Metro Figma Make UI renders the exact Vietnam Metro lotus logo",
+      "status": "passed",
+      "duration": 64.22439999999915
+    },
+    {
+      "title": "Vietnam Metro Figma Make UI renders the passenger guide page with 4 steps and QR gate instructions",
+      "status": "passed",
+      "duration": 45.19120000000112
+    },
+    {
+      "title": "ResourceState announces loading and empty content as status updates",
+      "status": "passed",
+      "duration": 404.2927999999956
+    },
+    {
+      "title": "ResourceState announces failures as alerts and calls retry when requested",
+      "status": "passed",
+      "duration": 190.23359999999957
+    },
+    {
+      "title": "ResourceState announces successful updates as a status",
+      "status": "passed",
+      "duration": 38.754500000002736
+    },
+    {
+      "title": "smoke renders a heading",
+      "status": "passed",
+      "duration": 91.59199999999691
+    }
+  ]
+}

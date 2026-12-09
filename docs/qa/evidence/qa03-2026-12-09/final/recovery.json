@@ -1,0 +1,5 @@
+{
+  "expected": "Yêu cầu OTP khôi phục mật khẩu",
+  "actual": "Chức năng tự khôi phục mật khẩu (UC04) hiện chưa mở API trong phiên bản BE-03. Vui lòng liên hệ quầy hỗ trợ nhà ga hoặc hotline 1900 1296.",
+  "resetRequests": 0
+}

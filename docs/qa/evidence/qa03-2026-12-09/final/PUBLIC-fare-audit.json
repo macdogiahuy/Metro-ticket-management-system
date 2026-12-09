@@ -1,0 +1,17 @@
+{
+  "widths": [
+    {
+      "viewport": 375,
+      "content": 375
+    },
+    {
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "viewport": 1440,
+      "content": 1440
+    }
+  ],
+  "violations": []
+}

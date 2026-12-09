@@ -2,7 +2,9 @@
 param(
     [switch]$NoBuild,
     [switch]$NoRestore,
-    [string]$ResultsDirectory
+    [string]$ResultsDirectory,
+    [string]$HangTimeout,
+    [switch]$VerboseConsole
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +24,12 @@ if ($env:METRO_TEST_POSTGRES_REQUIRED -ne '1') {
 if (-not $ResultsDirectory) {
     $ResultsDirectory = Join-Path ([IO.Path]::GetTempPath()) ('metro-test-results-' + [Guid]::NewGuid().ToString('N'))
 }
+if (Test-Path -LiteralPath $ResultsDirectory) {
+    $existingResults = @(Get-ChildItem -LiteralPath $ResultsDirectory -Filter '*.trx' -File)
+    if ($existingResults.Count -gt 0) {
+        throw 'ResultsDirectory already contains TRX files. Use a new directory to avoid counting previous runs.'
+    }
+}
 
 & (Join-Path $PSScriptRoot 'Test-CiCredentialPolicy.ps1') -RepositoryRoot $repoRoot
 
@@ -35,6 +43,8 @@ try {
     )
     if ($NoBuild) { $arguments += '--no-build' }
     if ($NoRestore) { $arguments += '--no-restore' }
+    if ($HangTimeout) { $arguments += @('--blame-hang-timeout', $HangTimeout, '--blame-hang-dump-type', 'none') }
+    if ($VerboseConsole) { $arguments += @('--logger', 'console;verbosity=normal') }
 
     & dotnet @arguments
     if ($LASTEXITCODE -ne 0) { throw 'Backend tests failed.' }

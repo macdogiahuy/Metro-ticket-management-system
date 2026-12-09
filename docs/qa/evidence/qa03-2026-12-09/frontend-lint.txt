@@ -1,0 +1,11 @@
+
+> frontend@0.0.0 lint
+> oxlint
+
+src/lib/antd-feedback.ts:27:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
+src/lib/antd-feedback.ts:28:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
+src/lib/antd-feedback.ts:29:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
+src/lib/antd-feedback.ts:30:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
+src/lib/antd-feedback.ts:31:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
+src/lib/antd-feedback.ts:32:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
+src/lib/antd-feedback.ts:33:3: warning react(immutability): This value cannot be modified help: Modifying a variable defined outside a component or hook is not allowed. Consider using an effect
