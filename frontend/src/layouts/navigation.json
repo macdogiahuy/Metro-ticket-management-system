@@ -1,6 +1,6 @@
 {
   "passenger": [
-    ["Lập hành trình", "/journeys"], ["Đơn hàng & đặt vé", "/app/bookings"],
+    ["Lập hành trình", "/journeys"], ["Đặt vé nhanh", "/booking"], ["Đơn hàng & đặt vé", "/app/bookings"],
     ["Vé của tôi", "/app/tickets"], ["Đồng ý mua vé", "/app/consents"],
     ["Lịch sử thanh toán", "/app/payments"], ["Lịch sử đơn hàng", "/app/orders"],
     ["Yêu cầu hoàn tiền", "/app/refunds"], ["Yêu cầu đổi vé", "/app/ticket-changes"],
