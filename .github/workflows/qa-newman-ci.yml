@@ -59,6 +59,15 @@ jobs:
           set -euo pipefail
           psql -v ON_ERROR_STOP=1 -f infra/database/deploy.sql
           psql -v ON_ERROR_STOP=1 -f infra/database/demo_seed.sql
+      - name: Publish demo fare fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The demo seed intentionally leaves these versions DRAFT. A quote/booking
+          # regression needs the same PUBLISHED fixture used by the documented demo flow.
+          psql -v ON_ERROR_STOP=1 --command "UPDATE metro.fare_policy_versions SET status='PUBLISHED' WHERE code='DEMO-FARE'"
+          psql -v ON_ERROR_STOP=1 --command "UPDATE metro.service_calendars SET status='PUBLISHED' WHERE code='DEMO-WEEKDAY'"
+          psql -v ON_ERROR_STOP=1 --command "UPDATE metro.schedule_versions SET status='PUBLISHED' WHERE code IN ('DEMO-L1-SCHEDULE-V1','DEMO-L2-SCHEDULE-V1')"
       - name: Build backend
         working-directory: backend
         run: |
