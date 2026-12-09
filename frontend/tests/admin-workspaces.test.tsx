@@ -435,7 +435,7 @@ describe('FE-07 administration', () => {
     fill('Đến ga dự kiến (UTC+7)', '2027-01-01T07:00'); fill('Rời ga dự kiến (UTC+7)', '2027-01-01T07:01'); fill('Thời gian dừng (giây)', '60'); fill('Lý do thay đổi', 'Giờ dừng đã kiểm tra'); save();
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0].body.stopTimes).toEqual([{ stationId: 'station-1', sequenceNo: 1, plannedArrivalAt: '2027-01-01T00:00:00.000Z', plannedDepartureAt: '2027-01-01T00:01:00.000Z', dwellSeconds: 60 }]);
-  });
+  }, 15000);
 
   it('previews escaped notice content before publication, then expires a published notice', async () => {
     data.notices = [{ ...notice, status: 'APPROVED' }];

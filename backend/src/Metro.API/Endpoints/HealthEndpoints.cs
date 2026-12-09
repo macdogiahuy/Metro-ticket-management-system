@@ -8,6 +8,7 @@ namespace Metro.API.Endpoints;
 public static class HealthEndpoints
 {
     private static readonly TimeSpan ProbeTimeout = TimeSpan.FromSeconds(10);
+    private const int MinimumSchemaMigrations = 18;
 
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder app)
     {
@@ -38,6 +39,11 @@ public static class HealthEndpoints
                 var migrations = await db.Database
                     .SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM metro.schema_migrations")
                     .SingleAsync(ct);
+
+                if (migrations < MinimumSchemaMigrations)
+                {
+                    throw new InvalidOperationException($"Incomplete schema migrations: {migrations}/{MinimumSchemaMigrations}.");
+                }
 
                 return $"schema migrations: {migrations}";
             },

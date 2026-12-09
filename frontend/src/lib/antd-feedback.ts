@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { App } from 'antd';
 
 /**
@@ -24,13 +25,15 @@ export const notification: Partial<NotificationApi> = {};
 /** Mount inside `<ConfigProvider>`; keeps the facade bound to the live themed instance. */
 export function AppMessageBridge() {
   const { message: themedMessage, notification: themedNotification } = App.useApp();
-  message.open = themedMessage.open;
-  message.success = themedMessage.success;
-  message.error = themedMessage.error;
-  message.info = themedMessage.info;
-  message.warning = themedMessage.warning;
-  message.loading = themedMessage.loading;
-  message.destroy = themedMessage.destroy;
-  Object.assign(notification, themedNotification);
+  useEffect(() => {
+    message.open = themedMessage.open;
+    message.success = themedMessage.success;
+    message.error = themedMessage.error;
+    message.info = themedMessage.info;
+    message.warning = themedMessage.warning;
+    message.loading = themedMessage.loading;
+    message.destroy = themedMessage.destroy;
+    Object.assign(notification, themedNotification);
+  }, [themedMessage, themedNotification]);
   return null;
 }
