@@ -1,0 +1,2187 @@
+{
+  "total": 425,
+  "passed": 425,
+  "failed": 0,
+  "skipped": 0,
+  "scope": "Unit + real PostgreSQL integration; not UI/UAT acceptance",
+  "assemblies": [
+    {
+      "source": "output/qa03/regression-ea35fab97571498c91381427d4eba44c/backend_net9.0_20261209134445.trx",
+      "sha256": "38d39c5888ec38f6220981588bd8c371622602d2d11cd4274145175ef46ab875",
+      "counters": {
+        "total": "239",
+        "executed": "239",
+        "passed": "239",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "tests": [
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateLineStops_enforces_contiguous_sequence_unique_stations_monotonic_distance_and_non_negative_travel_time",
+          "outcome": "Passed",
+          "duration": "00:00:00.0017995"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_reject_whitespace_controls_and_non_ASCII(key: \"abcdefgh \")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001101"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.SingleTrip_segment_formula_and_discounts_match_AC_X04_and_AC_X23(segments: 3, group: \"ORDINARY\", expectedBase: 7000, expectedDiscount: 0, expectedTotal: 7000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000213"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Entry_load_uses_latest_kg_and_a_strict_less_than_limit(observed: 18000.099999999999, maximum: 18000, error: \"LOAD_FULL\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000071"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Ineligible_payment_status_throws_conflict(status: \"UNKNOWN\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000083"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Requested_date_in_the_past_throws_bad_request",
+          "outcome": "Passed",
+          "duration": "00:00:00.0041047"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_value_plus_excess_equals_collection(collected: 12000, orderTotal: 9000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0059447"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Ticket_Null_Bounds_Are_Independent(hasStart: True, hasEnd: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000100"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Valid_reason_types_are_accepted(reason: \"OVERPAYMENT\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0005208"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.SingleTrip_segment_formula_and_discounts_match_AC_X04_and_AC_X23(segments: 1, group: \"ORDINARY\", expectedBase: 5000, expectedDiscount: 0, expectedTotal: 5000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0004302"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Reading_a_code_never_treats_an_order_code_or_malformed_payload_as_QR(token: \"M1.key.bad.bad.bad.1.fffffffffffffffffffffffffffff\"···)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000067"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateQrRulesTests.Identity_comparison_normalizes_spacing_and_unicode_without_dropping_accents(name: \"  Nguyễn   Văn An \", expected: \"NGUYỄN VĂN AN\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0045628"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Refund_amount_exceeding_remaining_throws_conflict",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001307"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_accept_supported_operational_changes(current: \"DISRUPTED\", target: \"IN_SERVICE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003349"
+        },
+        {
+          "testName": "Metro.UnitTests.Hardening.PiiRedactorTests.Keeps_non_pii_text_and_handles_null",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000832"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Requested_date_today_or_future_is_accepted",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000525"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Approving_without_decision_reason_throws_bad_request(reason: null)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002480"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.Periodic_passes_apply_20_percent_elderly_discount(type: \"MONTH\", baseAmt: 500000, discount: 100000, total: 400000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000252"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.TimeWindow_AbuttingIntervals_DoNotOverlap",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001301"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Ticket_Null_Bounds_Are_Independent(hasStart: False, hasEnd: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0126578"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Valid_reason_types_are_accepted(reason: \"service_disruption\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001602"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Ticket_Null_Bounds_Are_Independent(hasStart: True, hasEnd: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000050"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Inactive_or_used_status_throws_conflict(status: \"REVOKED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001297"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Approving_non_requested_status_throws_conflict",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001227"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidatePaidRange_allows_zero_for_free_ticket_and_momo_boundaries",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000617"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.RoundHalfUp_rounds_0_5_upward(raw: 500.49, expected: 500)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000093"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Approving_without_decision_reason_throws_bad_request(reason: \"   \")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000158"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: null, expected: null)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001309"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_reject_whitespace_controls_and_non_ASCII(key: \"abcdefgh\\n\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000130"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: \"   \", expected: null)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000010"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_accepts_srs_v12_products(type: \"SINGLE_TRIP\", duration: null, unit: null, rule: \"SINGLE_JOURNEY\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000070"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_value_plus_excess_equals_collection(collected: 0, orderTotal: 9000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000020"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.NormalizeMasterStatus_accepts_valid_values(input: \"closed\", expected: \"CLOSED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000067"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.SuspendedLineAndSameStationAndZeroDurations_HandledCorrectly",
+          "outcome": "Passed",
+          "duration": "00:00:00.0005718"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.SingleTrip_segment_formula_and_discounts_match_AC_X04_and_AC_X23(segments: 3, group: \"STUDENT\", expectedBase: 7000, expectedDiscount: 700, expectedTotal: 6300)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003654"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Phone_is_reduced_to_national_digits(input: \"+84 912 345 678\", expected: \"912345678\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000035"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.MultiLineTransfer_DoesNotIncrementSegmentCount_AndAddsMinTransferSeconds",
+          "outcome": "Passed",
+          "duration": "00:00:00.0440525"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Reading_a_code_never_treats_an_order_code_or_malformed_payload_as_QR(token: \"booking-code\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000783"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Valid_reason_types_are_normalized(input: \"SERVICE_DISRUPTION\", expected: ServiceDisruption)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000068"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.ETA_accepts_manual_past_values_without_fabricating_freshness_but_rejects_wrong_day_and_order",
+          "outcome": "Passed",
+          "duration": "00:00:00.0010016"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.TiedOptimalRoutes_ReturnsAllAcyclicAlternativesDeterministically",
+          "outcome": "Passed",
+          "duration": "00:00:00.0013006"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketQrCodecTests.QR_token_is_deterministic_signed_versioned_and_contains_no_PII",
+          "outcome": "Passed",
+          "duration": "00:00:00.0097449"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.RoundHalfUp_rounds_0_5_upward(raw: 750.5, expected: 751)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001600"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"10000000\", valid: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000167"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_cannot_resurrect_or_rewind_service(current: \"DELAYED\", target: \"READY\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001713"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_accepts_srs_v12_products(type: \"DAY\", duration: 1, unit: \"DAY\", rule: \"NEXT_LOCAL_MIDNIGHT\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0031917"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Idempotency_key_and_reason_are_bounded_and_nonempty",
+          "outcome": "Passed",
+          "duration": "00:00:00.0011320"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateManualEta_requires_timestamp_and_departure_not_before_arrival",
+          "outcome": "Passed",
+          "duration": "00:00:00.0005364"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.TimeWindow_OpenEnded_ContainsAllFutureInstants",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000508"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateQrRulesTests.Support_requires_a_separate_bound_operation_and_complete_proof",
+          "outcome": "Passed",
+          "duration": "00:00:00.0016838"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Ticket_with_open_journey_cannot_be_changed",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002063"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateMaxLoadKg_rejects_non_positive_or_more_than_one_decimal(value: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000063"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Phone_is_reduced_to_national_digits(input: \"84912345678\", expected: \"912345678\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0051644"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: \"PLANNED\", expected: \"PLANNED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000012"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: \"active\", expected: \"ACTIVE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000022"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Ticket_change_limit_reached_when_change_count_is_one_or_more",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001301"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Selection_accepts_day_seven_but_passes_cannot_carry_route_or_date",
+          "outcome": "Passed",
+          "duration": "00:00:00.0007058"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.TimeWindow_Throws_WhenEndLessThanOrEqualToStart",
+          "outcome": "Passed",
+          "duration": "00:00:00.0012381"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.SingleLine_ForwardAndSynthesizedReverse_CalculateSegmentsDurationAndDistance",
+          "outcome": "Passed",
+          "duration": "00:00:00.0071419"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Eligible_payment_status_is_accepted(status: \"succeeded\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001011"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Ticket_OverlapsValidity_Enforces_NoOverlappingValidity",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001893"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Cannot_generate_qr_immediately_when_service_date_is_in_the_future",
+          "outcome": "Passed",
+          "duration": "00:00:00.0004267"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_value_plus_excess_equals_collection(collected: 10000, orderTotal: 10000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002039"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ComputeLoadStatus_matches_AC_X18_boundary(observed: 18000, max: 18000, expected: \"FULL\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002741"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_rejects_legacy_capacity_controlled_product",
+          "outcome": "Passed",
+          "duration": "00:00:00.0065627"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Entry_load_uses_latest_kg_and_a_strict_less_than_limit(observed: 17999.900000000001, maximum: 18000, error: null)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000028"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.CalculateAgeYears_and_VietnamDate_respect_utc_plus_7_boundaries",
+          "outcome": "Passed",
+          "duration": "00:00:00.0030323"
+        },
+        {
+          "testName": "Metro.UnitTests.Hardening.FixedWindowRateLimiterTests.Allows_up_to_limit_then_rejects_within_window",
+          "outcome": "Passed",
+          "duration": "00:00:00.0156940"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Excess_is_only_the_amount_above_order_value(collected: 12000, orderTotal: 9000, expected: 3000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000484"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_cannot_resurrect_or_rewind_service(current: \"IN_SERVICE\", target: \"PLANNED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000061"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Net_cashflow_subtracts_successful_refunds(collected: 100000, successfulRefund: 20000, expected: 80000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000693"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Pass_expiry_uses_calendar_days_in_UTC7(product: \"DAY\", expiry: \"2026-11-20T17:00:00Z\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000061"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Ticket_Validity_EndExclusive_Rule",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001745"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"1.01\", valid: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000104"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Valid_refund_amount_within_remaining_is_accepted",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001515"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Valid_reason_types_are_normalized(input: \"OTHER\", expected: Other)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0056834"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Child_age_is_evaluated_on_travel_date(birth: \"2020-02-29\", travel: \"2026-02-28\", expected: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001996"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateQrRulesTests.Identity_comparison_normalizes_spacing_and_unicode_without_dropping_accents(name: \"Gate Passenger\", expected: \"GATE PASSENGER\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001689"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Load_rejects_future_observations_and_different_service_day",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002753"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.NullSafe_duplicate_key_not_sellable_and_explicit_od_override_behave_deterministically",
+          "outcome": "Passed",
+          "duration": "00:00:00.0005695"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.Periodic_passes_apply_20_percent_elderly_discount(type: \"DAY\", baseAmt: 30000, discount: 6000, total: 24000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002925"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: \" SUSPENDED \", expected: \"SUSPENDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0045195"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ComputeLoadStatus_matches_AC_X18_boundary(observed: 18000.099999999999, max: 18000, expected: \"FULL\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0004363"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.ClosedIntermediateStation_BreaksLineWithoutTeleportingAcrossIt",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001694"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.NormalizeMasterStatus_rejects_invalid_value",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006338"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Empty_decision_reason_throws_bad_request(reason: \"\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001113"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Invalid_lookup_never_carries_the_phone_into_the_error",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002542"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_accept_supported_operational_changes(current: \"IN_SERVICE\", target: \"DELAYED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000018"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.Periodic_passes_apply_20_percent_elderly_discount(type: \"WEEK\", baseAmt: 150000, discount: 30000, total: 120000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0092287"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Pass_expiry_uses_calendar_days_in_UTC7(product: \"WEEK\", expiry: \"2026-11-26T17:00:00Z\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0033553"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_accepts_srs_v12_products(type: \"MONTH\", duration: 30, unit: \"DAY\", rule: \"ELAPSED_DURATION\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003544"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Net_cashflow_subtracts_successful_refunds(collected: 0, successfulRefund: 3000, expected: -3000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000037"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.RoundHalfUp_rounds_0_5_upward(raw: 500.5, expected: 501)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000047"
+        },
+        {
+          "testName": "Metro.UnitTests.Map.MetroMapGeometryRulesTests.Rejects_wrong_type_too_few_points_and_out_of_range_coordinates",
+          "outcome": "Passed",
+          "duration": "00:00:00.0008756"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Manual_resolution_needs_evidence_and_undo_needs_explicit_unused_passage_confirmation",
+          "outcome": "Passed",
+          "duration": "00:00:00.0013364"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.ComputeEntityOperationalState_AppliesStatusAndIncidentPrecedence(status: \"ACTIVE\", activeIncidents: 2, expected: \"DISRUPTED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000055"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.ScheduleVersion_IsEffectiveAt_Follows_EndExclusive",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006055"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.AccountRoleAssignment_IsActiveAt_Checks_TimeWindow_And_Revocation",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002776"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"DAY\", duration: 1, unit: \"DAY\", rule: \"SINGLE_JOURNEY\", expectedCode: \"INVALID_EXPIRY_RULE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000197"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Approved_amount_cannot_exceed_requested",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002133"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Invalid_reason_types_throw_bad_request(reason: \"INVALID_REASON\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0071293"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Ineligible_payment_status_throws_conflict(status: \"REFUNDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001484"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.Child_under_6_rules_allow_free_single_trip_and_never_fallback_to_paid",
+          "outcome": "Passed",
+          "duration": "00:00:00.0012129"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Valid_reason_types_are_accepted(reason: \"OTHER\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000011"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_enforce_the_published_length_bounds(length: 8, invalid: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002592"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.ComputeEntityOperationalState_AppliesStatusAndIncidentPrecedence(status: \"SUSPENDED\", activeIncidents: 0, expected: \"SUSPENDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000017"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Invalid_reason_types_throw_bad_request(reason: \"CUSTOMER_CHANGED_MIND\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001239"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Approving_without_decision_reason_throws_bad_request(reason: \"\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001201"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateNoticePublishable_and_maker_checker_enforce_UC31_rules",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006031"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Excess_is_only_the_amount_above_order_value(collected: 7000, orderTotal: 9000, expected: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000018"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Ineligible_payment_status_throws_conflict(status: \"PENDING\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000126"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"-0.1\", valid: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001535"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Approved_amount_exceeding_remaining_amount_throws_conflict",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003318"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Lookup_requires_exactly_one_identifier_and_a_reason",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006970"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateQrRulesTests.Missing_SMTP_configuration_is_a_delivery_failure_and_never_a_fake_acceptance",
+          "outcome": "Passed",
+          "duration": "00:00:00.0091055"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.DateWindow_Contains_InclusiveStart_And_ExclusiveEnd",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001312"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_cannot_resurrect_or_rewind_service(current: \"COMPLETED\", target: \"READY\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000090"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"MONTH\", duration: 30, unit: null, rule: \"ELAPSED_DURATION\", expectedCode: \"PRODUCT_DURATION_REQUIRED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000174"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Entry_load_uses_latest_kg_and_a_strict_less_than_limit(observed: 18000, maximum: 18000, error: \"LOAD_FULL\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002320"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Export_limit_is_inclusive_after_grouping(rows: 10001, expected: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001882"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ComputeLoadStatus_matches_AC_X18_boundary(observed: 1000, max: null, expected: \"NO_LIMIT\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000146"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"SINGLE_TRIP\", duration: 1, unit: \"DAY\", rule: \"SINGLE_JOURNEY\", expectedCode: \"INVALID_SINGLE_TRIP_DURATION\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002831"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateMaxLoadKg_rejects_non_positive_or_more_than_one_decimal(value: -10)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001061"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.ComputeEntityOperationalState_AppliesStatusAndIncidentPrecedence(status: \"ACTIVE\", activeIncidents: 0, expected: \"NORMAL\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000013"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_paid_value_is_limited_to_order_value(collected: 12000, orderTotal: 9000, expected: 9000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001599"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"0\", valid: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0071503"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidatePaidRange_rejects_out_of_momo_bounds(amount: 50000001, isFree: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0011015"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_accepts_srs_v12_products(type: \"WEEK\", duration: 7, unit: \"DAY\", rule: \"ELAPSED_DURATION\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000117"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Export_limit_is_inclusive_after_grouping(rows: 10000, expected: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0033719"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Empty_decision_reason_throws_bad_request(reason: null)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002071"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"MULTI_MONTH\", duration: 3, unit: \"MONTH\", rule: \"ELAPSED_DURATION\", expectedCode: \"UNSUPPORTED_PRODUCT_TYPE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000173"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Inactive_or_used_status_throws_conflict(status: \"USED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000145"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Ineligible_payment_status_throws_conflict(status: \"FAILED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0005158"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Unused_issued_or_active_ticket_with_zero_changes_is_eligible",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000463"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_accepts_srs_v12_products(type: \"MONTH\", duration: 1, unit: \"MONTH\", rule: \"NEXT_LOCAL_MIDNIGHT\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000133"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"THREE_DAY\", duration: 3, unit: \"DAY\", rule: \"ELAPSED_DURATION\", expectedCode: \"UNSUPPORTED_PRODUCT_TYPE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000246"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_paid_value_is_limited_to_order_value(collected: 7000, orderTotal: 9000, expected: 7000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000032"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Invalid_reason_types_throw_bad_request(reason: \" \")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000136"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateObservedLoadKg_rejects_negative_or_two_decimals(value: -0.1)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0045843"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.NormalizeMasterStatus_accepts_valid_values(input: \" PLANNED \", expected: \"PLANNED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000692"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_accept_supported_operational_changes(current: \"IN_SERVICE\", target: \"CANCELLED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001225"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_enforce_the_published_length_bounds(length: 7, invalid: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000199"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Utc_Helper_Rejects_Unspecified_At_Every_Input",
+          "outcome": "Passed",
+          "duration": "00:00:00.0016502"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Phone_is_reduced_to_national_digits(input: \"0912345678\", expected: \"912345678\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001887"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ComputeLoadStatus_matches_AC_X18_boundary(observed: null, max: 18000, expected: \"NO_DATA\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000058"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_accept_supported_operational_changes(current: \"PLANNED\", target: \"READY\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000046"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"18000\", valid: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000052"
+        },
+        {
+          "testName": "Metro.UnitTests.Payment.MoMoPaymentGatewayTests.VerifySignature_accepts_exact_hmac_and_rejects_tampered_body",
+          "outcome": "Passed",
+          "duration": "00:00:00.0150779"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"DAY\", duration: 3, unit: \"DAY\", rule: \"ELAPSED_DURATION\", expectedCode: \"UNSUPPORTED_PRODUCT_DURATION\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000304"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_enforce_the_published_length_bounds(length: 120, invalid: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000073"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"SINGLE_TRIP\", duration: null, unit: null, rule: \"ELAPSED_DURATION\", expectedCode: \"INVALID_EXPIRY_RULE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000181"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Valid_reason_types_are_normalized(input: \"SYSTEM_ERROR\", expected: SystemError)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0007563"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateObservedLoadKg_accepts_non_negative_one_decimal_including_overload(value: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0033832"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateDaysOfWeek_and_Coordinates_validate_bounds",
+          "outcome": "Passed",
+          "duration": "00:00:00.0059542"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Invalid_reason_type_throws_bad_request",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001547"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateMaxLoadKg_rejects_non_positive_or_more_than_one_decimal(value: 6000.12)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001314"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.LexicographicPriority_EqualSegmentsPrefersFewerTransfers",
+          "outcome": "Passed",
+          "duration": "00:00:00.0013684"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.SingleTrip_segment_formula_and_discounts_match_AC_X04_and_AC_X23(segments: 4, group: \"ORDINARY\", expectedBase: 8000, expectedDiscount: 0, expectedTotal: 8000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000134"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Reading_a_code_never_treats_an_order_code_or_malformed_payload_as_QR(token: \"M1.key.00000000000000000000000000000001.0000000000\"···)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0004818"
+        },
+        {
+          "testName": "Metro.UnitTests.Map.MetroMapGeometryRulesTests.Color_source_and_query_are_validated",
+          "outcome": "Passed",
+          "duration": "00:00:00.0039480"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Same_origin_and_destination_station_throws_bad_request",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001748"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.NormalizeMasterStatus_accepts_valid_values(input: \"suspended\", expected: \"SUSPENDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000045"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_paid_value_is_limited_to_order_value(collected: 10000, orderTotal: 10000, expected: 10000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000538"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Entry_load_uses_latest_kg_and_a_strict_less_than_limit(observed: null, maximum: 18000, error: \"LOAD_NO_DATA\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000051"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Inactive_or_used_status_throws_conflict(status: \"REFUNDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000104"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: \"Closed\", expected: \"CLOSED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000011"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.ComputeEntityOperationalState_AppliesStatusAndIncidentPrecedence(status: \"PLANNED\", activeIncidents: 0, expected: \"PLANNED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001004"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Inactive_or_used_status_throws_conflict(status: \"EXPIRED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002927"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.Elderly_under_60_or_unverified_adult_falls_back_to_ordinary_fare",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003140"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_value_plus_excess_equals_collection(collected: 7000, orderTotal: 9000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000044"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.EvaluateManualEta_RejectsExpiredOrMissingEtaPerBr052",
+          "outcome": "Passed",
+          "duration": "00:00:00.0040624"
+        },
+        {
+          "testName": "Metro.UnitTests.Hardening.FixedWindowRateLimiterTests.Resets_after_window_and_other_keys_are_independent",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002537"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ComputeLoadStatus_matches_AC_X18_boundary(observed: 17999.900000000001, max: 18000, expected: \"AVAILABLE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000062"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Entry_load_uses_latest_kg_and_a_strict_less_than_limit(observed: 10, maximum: 0, error: \"LOAD_NO_LIMIT\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0005357"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Ticket_Null_Bounds_Are_Independent(hasStart: False, hasEnd: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0008761"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"DAY\", duration: null, unit: \"DAY\", rule: \"ELAPSED_DURATION\", expectedCode: \"PRODUCT_DURATION_REQUIRED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000167"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Revision_cannot_extend_original_seven_day_window",
+          "outcome": "Passed",
+          "duration": "00:00:00.0016775"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Phone_is_reduced_to_national_digits(input: \" 0912.345.678 \", expected: \"912345678\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000022"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.ExplicitDualDirections_UsesConfiguredReverseTravelTime",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003763"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.SingleTrip_segment_formula_and_discounts_match_AC_X04_and_AC_X23(segments: 3, group: \"ELDERLY\", expectedBase: 7000, expectedDiscount: 1400, expectedTotal: 5600)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000256"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Valid_reason_types_are_accepted(reason: \"SERVICE_DISRUPTION\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000014"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateObservedLoadKg_accepts_non_negative_one_decimal_including_overload(value: 18000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000094"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Empty_decision_reason_throws_bad_request(reason: \"   \")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000119"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateObservedLoadKg_rejects_negative_or_two_decimals(value: 17999.95)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002094"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Single_starts_at_local_midnight_not_payment_time",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002316"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.ComputeOverallStatus_ReflectsDisruptedDegradedAndNormal",
+          "outcome": "Passed",
+          "duration": "00:00:00.0008838"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Invalid_reason_types_throw_bad_request(reason: \"\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000092"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Exit_requires_no_trip_but_entry_requires_frozen_trip_and_direction",
+          "outcome": "Passed",
+          "duration": "00:00:00.0017195"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Approved_amount_defaults_to_requested_when_null",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001986"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.SQL_created_ticket_waiting_for_QR_is_not_usable",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000560"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Excess_is_only_the_amount_above_order_value(collected: 10000, orderTotal: 10000, expected: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001766"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Excess_is_only_the_amount_above_order_value(collected: 0, orderTotal: 9000, expected: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000058"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateMaxLoadKg_accepts_positive_one_decimal(value: 18000.5)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002242"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_enforce_the_published_length_bounds(length: 121, invalid: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0041047"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateTripStatusTransition_enforces_ST009_and_cancellation_reason",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006228"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"18000.1\", valid: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001348"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.ComputeEntityOperationalState_AppliesStatusAndIncidentPrecedence(status: \"CLOSED\", activeIncidents: 1, expected: \"CLOSED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003385"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.NormalizeMasterStatus_accepts_valid_values(input: \"active\", expected: \"ACTIVE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001522"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Pass_expiry_uses_calendar_days_in_UTC7(product: \"MONTH\", expiry: \"2026-12-19T17:00:00Z\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002075"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Valid_reason_types_are_accepted(reason: \"SYSTEM_ERROR\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000046"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Trip_transitions_cannot_resurrect_or_rewind_service(current: \"CANCELLED\", target: \"IN_SERVICE\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001275"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Export_limit_is_inclusive_after_grouping(rows: 9999, expected: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000051"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.TimeWindow_OverlappingIntervals_ReturnTrue",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001022"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Calendar_Empty_And_Abutting_Date_Ranges_Do_Not_Overlap",
+          "outcome": "Passed",
+          "duration": "00:00:00.0029744"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Can_generate_qr_immediately_when_service_date_is_today",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000618"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Child_age_is_evaluated_on_travel_date(birth: \"2020-11-20\", travel: \"2026-11-20\", expected: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001989"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateObservedLoadKg_accepts_non_negative_one_decimal_including_overload(value: 17999.9)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003000"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Eligible_payment_status_is_accepted(status: \"PARTIALLY_REFUNDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000037"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Successive_partial_refunds_exhaust_remaining_amount",
+          "outcome": "Passed",
+          "duration": "00:00:00.0009015"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.SingleTrip_segment_formula_and_discounts_match_AC_X04_and_AC_X23(segments: 1, group: \"STUDENT\", expectedBase: 5000, expectedDiscount: 500, expectedTotal: 4500)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000188"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidateProductSpec_blocks_missing_duration_and_invalid_products(type: \"WEEK\", duration: 0, unit: \"DAY\", rule: \"ELAPSED_DURATION\", expectedCode: \"PRODUCT_DURATION_REQUIRED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0013750"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Ticket_with_first_used_at_timestamp_cannot_be_changed",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003241"
+        },
+        {
+          "testName": "Metro.UnitTests.Hardening.PiiRedactorTests.Redacts_email_phone_token_and_six_digit_codes",
+          "outcome": "Passed",
+          "duration": "00:00:00.0084596"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Deadline_uses_utc_plus_seven_midnight_and_caps_at_24_hours",
+          "outcome": "Passed",
+          "duration": "00:00:00.0010231"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateRulesTests.Entry_load_uses_latest_kg_and_a_strict_less_than_limit(observed: 10, maximum: null, error: \"LOAD_NO_LIMIT\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000027"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Non_positive_refund_amount_throws_bad_request(amount: -100)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001403"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Child_age_is_evaluated_on_travel_date(birth: \"2026-11-21\", travel: \"2026-11-20\", expected: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000020"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketChangeRulesTests.Distinct_origin_and_destination_stations_are_accepted",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001983"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.ValidatePaidRange_rejects_out_of_momo_bounds(amount: 999, isFree: False)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003607"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateTripStopTimes_rejects_out_of_window_or_non_monotonic_times",
+          "outcome": "Passed",
+          "duration": "00:00:00.0049462"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareCalculatorTests.HalfUp_rounding_applies_to_fractional_vnd_discount",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001626"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Child_age_is_evaluated_on_travel_date(birth: \"2020-11-21\", travel: \"2026-11-20\", expected: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000069"
+        },
+        {
+          "testName": "Metro.UnitTests.Gates.GateLookupRulesTests.Phone_is_reduced_to_national_digits(input: null, expected: \"\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000054"
+        },
+        {
+          "testName": "Metro.UnitTests.Map.MetroMapGeometryRulesTests.Valid_line_string_is_parsed_as_lng_lat_pairs",
+          "outcome": "Passed",
+          "duration": "00:00:00.0325306"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Net_cashflow_subtracts_successful_refunds(collected: 100000, successfulRefund: 0, expected: 100000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002073"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.Order_IsHoldExpired_Follows_EndExclusive",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000671"
+        },
+        {
+          "testName": "Metro.UnitTests.Reports.RevenueRulesTests.Valid_paid_value_is_limited_to_order_value(collected: 0, orderTotal: 9000, expected: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000015"
+        },
+        {
+          "testName": "Metro.UnitTests.Booking.BookingRulesTests.Idempotency_keys_reject_whitespace_controls_and_non_ASCII(key: \"abcdefghé\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002471"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Disruptions_have_exactly_one_scope_and_require_an_explicit_valid_effect",
+          "outcome": "Passed",
+          "duration": "00:00:00.0024063"
+        },
+        {
+          "testName": "Metro.UnitTests.Ticketing.TicketRulesTests.Child_age_is_evaluated_on_travel_date(birth: \"2020-02-29\", travel: \"2026-02-27\", expected: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000028"
+        },
+        {
+          "testName": "Metro.UnitTests.EndExclusiveTests.TimeWindow_Contains_InclusiveStart_And_ExclusiveEnd",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001600"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateMaxLoadKg_accepts_positive_one_decimal(value: 6000)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0001858"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Eligible_payment_status_is_accepted(status: \"SUCCEEDED\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000298"
+        },
+        {
+          "testName": "Metro.UnitTests.Fare.FareRulesTests.RoundHalfUp_rounds_0_5_upward(raw: 6300, expected: 6300)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002520"
+        },
+        {
+          "testName": "Metro.UnitTests.Operations.OperationsRulesTests.Manual_kg_accepts_overload_but_never_negative_or_silent_precision_loss(value: \"17999.9\", valid: True)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000023"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.RouteFinderTests.LexicographicPriority_FewerSegmentsBeatsFewerTransfers",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003116"
+        },
+        {
+          "testName": "Metro.UnitTests.Network.NetworkAdminRulesTests.ValidateObservedLoadKg_accepts_non_negative_one_decimal_including_overload(value: 19500.5)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000230"
+        },
+        {
+          "testName": "Metro.UnitTests.Catalog.CatalogStatusRulesTests.NormalizeAndValidateStatus_MapsExpectedValues(input: \"UNKNOWN\", expected: \"\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0000039"
+        },
+        {
+          "testName": "Metro.UnitTests.Finance.RefundRulesTests.Non_positive_refund_amount_throws_bad_request(amount: 0)",
+          "outcome": "Passed",
+          "duration": "00:00:00.0003022"
+        }
+      ],
+      "performanceSmoke": []
+    },
+    {
+      "source": "output/qa03/regression-ea35fab97571498c91381427d4eba44c/backend_net9.0_20261209134734.trx",
+      "sha256": "7b42fd0db1d5bc8caeb6fe7aa7efcd469b06ec552163ffaa59ba1ee922545300",
+      "counters": {
+        "total": "186",
+        "executed": "186",
+        "passed": "186",
+        "failed": "0",
+        "error": "0",
+        "timeout": "0",
+        "aborted": "0",
+        "inconclusive": "0",
+        "passedButRunAborted": "0",
+        "notRunnable": "0",
+        "notExecuted": "0",
+        "disconnected": "0",
+        "warning": "0",
+        "completed": "0",
+        "inProgress": "0",
+        "pending": "0"
+      },
+      "tests": [
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Lookup_rejects_missing_ambiguous_or_malformed_identifiers",
+          "outcome": "Passed",
+          "duration": "00:00:00.3320122"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Lock_timeout_returns_Pending_without_permission_and_result_is_recovered_by_the_same_request",
+          "outcome": "Passed",
+          "duration": "00:00:05.7495677"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Failed_storage_batch_compensates_uploaded_objects_and_rolls_back_sql",
+          "outcome": "Passed",
+          "duration": "00:00:02.1601129"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.A_new_QR_support_code_supersedes_only_its_purpose_and_rejects_changed_profile_or_wrong_purpose",
+          "outcome": "Passed",
+          "duration": "00:00:00.7197178"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Lock_blocks_login_refresh_and_existing_access_and_unlock_requires_a_new_login",
+          "outcome": "Passed",
+          "duration": "00:00:00.7467603"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Role_change_revokes_all_access_and_refresh_tokens_and_retains_passenger_permissions",
+          "outcome": "Passed",
+          "duration": "00:00:00.9378293"
+        },
+        {
+          "testName": "Metro.IntegrationTests.OperatorQueryFilterTests.Writes_Reject_Missing_Operator_And_An_Entire_Foreign_Graph",
+          "outcome": "Passed",
+          "duration": "00:00:00.0771863"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Free_confirmation_can_reference_future_paid_guardian_without_early_QR",
+          "outcome": "Passed",
+          "duration": "00:00:00.5263781"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Email_proof_cannot_be_used_for_another_ticket_action_or_after_consumption_and_bad_attempts_replay_once",
+          "outcome": "Passed",
+          "duration": "00:00:01.0859402"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Verification_validity_cannot_exceed_document_expiry_or_twelve_months",
+          "outcome": "Passed",
+          "duration": "00:00:02.2920763"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CancellationRefundExchangeEndpointsTests.Cancel_order_validates_existence_and_version_conflict",
+          "outcome": "Passed",
+          "duration": "00:00:00.0827847"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Guardian_child_entry_and_exit_are_atomic_and_revocation_after_entry_does_not_trap_the_pair",
+          "outcome": "Passed",
+          "duration": "00:00:01.1206719"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Administration_requires_admin_and_audits_rejected_staff_access",
+          "outcome": "Passed",
+          "duration": "00:00:00.4917152"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Hardening.HardeningEndpointsTests.Successful_admin_write_always_produces_an_audit_record",
+          "outcome": "Passed",
+          "duration": "00:00:00.7806281"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Contracts.SwaggerContractTests.OpenApi_contains_current_health_and_auth_contracts",
+          "outcome": "Passed",
+          "duration": "00:00:00.1743836"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Audit_failure_rolls_back_journey_ticket_AFC_and_receipt_then_same_request_retries_cleanly",
+          "outcome": "Passed",
+          "duration": "00:00:00.6648458"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Each_booking_write_replays_without_extra_versions_consents_or_audit_events",
+          "outcome": "Passed",
+          "duration": "00:00:00.5949110"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Contracts.SwaggerContractTests.OpenApi_exposes_profile_schema_and_private_owner_and_admin_review_routes",
+          "outcome": "Passed",
+          "duration": "00:00:00.1667862"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Critical_partial_unique_indexes_are_preserved(entityType: typeof(Metro.Domain.Entities.Ticketing.TripSuggestion), indexName: \"uq_trip_suggestions_current\", predicate: \"superseded_at IS NULL\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0007970"
+        },
+        {
+          "testName": "Metro.IntegrationTests.PostgresLiveIntegrationTests.EndExclusive_Matches_Postgres_For_Null_Bounds_And_Abutting_Ranges",
+          "outcome": "Passed",
+          "duration": "00:00:00.2127107"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Hardening.HardeningEndpointsTests.Security_headers_are_present_on_public_and_sensitive_routes",
+          "outcome": "Passed",
+          "duration": "00:00:02.2760599"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Suggested_trip_is_not_a_gate_restriction_and_missing_ETA_does_not_block_real_boarding",
+          "outcome": "Passed",
+          "duration": "00:00:00.6418469"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminScheduleEndpointsTests.Admin_schedules_enforce_auth_idempotency_maker_checker_gist_overlap_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:01.1331478"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.QR_replacement_audit_failure_rolls_back_consumption_revocation_new_code_and_notifications",
+          "outcome": "Passed",
+          "duration": "00:00:00.7093864"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Guardian_pair_correction_is_atomic_and_an_expired_open_journey_never_auto_closes",
+          "outcome": "Passed",
+          "duration": "00:00:01.2234069"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Document_fallback_requires_checked_matching_identity_and_cannot_resurrect_used_or_expired_tickets",
+          "outcome": "Passed",
+          "duration": "00:00:01.1064115"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Every_mapped_column_and_foreign_key_matches_the_deployed_SQL_schema",
+          "outcome": "Passed",
+          "duration": "00:00:00.0872904"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ReportEndpointsTests.Authenticated_non_admin_is_forbidden",
+          "outcome": "Passed",
+          "duration": "00:00:00.2644462"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.All_six_routes_require_authentication",
+          "outcome": "Passed",
+          "duration": "00:00:00.0088751"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Payments.PaymentEndpointsTests.Create_webhook_idempotently_issues_exactly_one_ticket_set",
+          "outcome": "Passed",
+          "duration": "00:00:00.3011461"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Admin_can_review_private_evidence_request_more_information_and_profile_identity_stays_locked_after_revocation",
+          "outcome": "Passed",
+          "duration": "00:00:02.4867737"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.MetroMapEndpointsTests.Map_overview_returns_metro_owned_stations_lines_and_verified_geometry",
+          "outcome": "Passed",
+          "duration": "00:00:00.4290334"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.Audit_failure_rolls_back_ETA_and_replay_record_and_allows_a_clean_retry",
+          "outcome": "Passed",
+          "duration": "00:00:02.0858288"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Passenger_access_requires_purpose_masks_pii_and_is_audited_before_returning",
+          "outcome": "Passed",
+          "duration": "00:00:00.6415070"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Failed_email_retries_the_same_encrypted_code_once_without_extending_expiry_and_expired_payload_is_erased",
+          "outcome": "Passed",
+          "duration": "00:00:01.2236009"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Evidence_is_private_multiple_attachments_are_preserved_and_storage_keys_are_not_exposed",
+          "outcome": "Passed",
+          "duration": "00:00:02.7488781"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Search_is_paged_filtered_verified_only_and_does_not_expose_identity_secrets",
+          "outcome": "Passed",
+          "duration": "00:00:00.8478198"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Wrong_exit_requires_verified_evidence_and_keeps_bought_station_and_original_event",
+          "outcome": "Passed",
+          "duration": "00:00:00.6335326"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Pass_QR_remains_available_when_app_clock_lags_behind_database_clock",
+          "outcome": "Passed",
+          "duration": "00:00:02.7461744"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.ETA_and_load_are_atomic_idempotent_histories_with_strict_validation",
+          "outcome": "Passed",
+          "duration": "00:00:00.3681314"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Elderly_age_is_checked_on_travel_date_for_single_trips_and_payment_day_for_passes",
+          "outcome": "Passed",
+          "duration": "00:00:00.2849007"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Missing_entry_needs_proven_time_and_context_and_escalation_never_grants_passage",
+          "outcome": "Passed",
+          "duration": "00:00:00.5299623"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Swagger_documents_staff_security_idempotency_and_unconfirmed_results",
+          "outcome": "Passed",
+          "duration": "00:00:00.3294084"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Last_active_administrator_is_preserved_even_for_concurrent_self_demotions",
+          "outcome": "Passed",
+          "duration": "00:00:00.5819099"
+        },
+        {
+          "testName": "Metro.IntegrationTests.OperatorQueryFilterTests.Independent_Contexts_Isolate_Operators_And_Missing_Or_Unknown_Operator_Reads_Nothing",
+          "outcome": "Passed",
+          "duration": "00:00:01.6113380"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Mistaken_entry_or_exit_can_be_corrected_once_with_audit_but_later_use_blocks_undo",
+          "outcome": "Passed",
+          "duration": "00:00:00.8988941"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Entry_exit_replay_and_concurrent_scans_record_one_journey_and_never_change_load",
+          "outcome": "Passed",
+          "duration": "00:00:00.7132427"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Profile_requires_authentication_and_update_records_only_changed_fields_and_hashes",
+          "outcome": "Passed",
+          "duration": "00:00:02.0401123"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Denied_access_still_returns_403_and_logs_failure_when_audit_cannot_be_saved",
+          "outcome": "Passed",
+          "duration": "00:00:01.9662008"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Consecutive_dates_are_allowed_but_expired_open_journey_blocks_new_right",
+          "outcome": "Passed",
+          "duration": "00:00:00.3757798"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Critical_partial_unique_indexes_are_preserved(entityType: typeof(Metro.Domain.Entities.Finance.RefundTransaction), indexName: \"uq_unresolved_refund_per_request\", predicate: \"'UNKNOWN'\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006079"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Escalated_cases_reach_the_operator_admin_and_can_be_closed_without_granting_passage",
+          "outcome": "Passed",
+          "duration": "00:00:00.9193240"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.FareQuoteEndpointsTests.Public_fare_quote_computes_by_published_version_segment_formula_od_override_and_errors",
+          "outcome": "Passed",
+          "duration": "00:00:00.0338112"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CancellationRefundExchangeEndpointsTests.Refund_partial_approval_and_amount_exceeded_validation",
+          "outcome": "Passed",
+          "duration": "00:00:00.7107977"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Caching.DistributedCatalogCacheTests.GetOrCreateAsync_WhenDisabledOrZeroTtl_BypassesCache",
+          "outcome": "Passed",
+          "duration": "00:00:00.0136093"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Concurrent_create_replays_and_consent_is_bound_to_the_recipient_and_order_version",
+          "outcome": "Passed",
+          "duration": "00:00:00.4926756"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Payment_replays_and_only_verified_no_charge_can_reopen_checkout_with_three_immutable_attempts",
+          "outcome": "Passed",
+          "duration": "00:00:00.7057039"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Missing_full_equal_limit_and_over_limit_load_deny_without_consuming_and_latest_observation_has_no_TTL",
+          "outcome": "Passed",
+          "duration": "00:00:00.6639134"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Payments.PaymentEndpointsTests.Protected_endpoints_require_a_valid_token_and_owned_resource",
+          "outcome": "Passed",
+          "duration": "00:00:00.2204719"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ReportEndpointsTests.Revenue_and_csv_match_frozen_order_and_are_isolated_by_operator",
+          "outcome": "Passed",
+          "duration": "00:00:01.2027806"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Payments.PaymentOwnershipTests.Passenger_with_valid_order_does_not_require_staff_operator_membership",
+          "outcome": "Passed",
+          "duration": "00:00:00.0621500"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Elderly_verification_requires_matching_document_birth_date",
+          "outcome": "Passed",
+          "duration": "00:00:02.3139539"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Payments.Be09PaymentIntegrationTests.Valid_confirmed_order_webhook_worker_and_QR_use_one_ticket",
+          "outcome": "Passed",
+          "duration": "00:00:07.2528603"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminTripEndpointsTests.Admin_trips_enforce_auth_idempotency_auto_stops_trainset_overlap_BR056_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:01.4193318"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Payments.PaymentEndpointsTests.Webhook_with_bad_signature_is_rejected",
+          "outcome": "Passed",
+          "duration": "00:00:00.0459207"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Verified_payment_gets_one_future_trip_and_refresh_preserves_history_without_holds",
+          "outcome": "Passed",
+          "duration": "00:00:00.8413193"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.MetroMapEndpointsTests.Station_search_and_detail_handle_partial_keys_filters_and_invalid_ids",
+          "outcome": "Passed",
+          "duration": "00:00:00.4304571"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Contracts.SwaggerContractTests.OpenApi_exposes_admin_contracts_without_private_document_or_identity_fields",
+          "outcome": "Passed",
+          "duration": "00:00:00.1817516"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.FareQuoteEndpointsTests.Authenticated_quote_checks_verified_elderly_age_fallback_and_child_free_without_logging_pii",
+          "outcome": "Passed",
+          "duration": "00:00:00.4543761"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Caching.DistributedCatalogCacheTests.GetOrCreateAsync_CachesHitWithinTtl_AndEvictsOnRemove",
+          "outcome": "Passed",
+          "duration": "00:00:00.0295251"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Hardening.HardeningEndpointsTests.Hardening_headers_survive_a_light_concurrent_load",
+          "outcome": "Passed",
+          "duration": "00:00:00.0471665"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Replacing_QR_during_expired_locked_journey_keeps_exit_rights_and_notifies_the_current_guardian_only",
+          "outcome": "Passed",
+          "duration": "00:00:01.0219232"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Refund_history_roundtrips_json_ciphertext_and_unknown_outcomes",
+          "outcome": "Passed",
+          "duration": "00:00:01.9969538"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Ticket_change_partial_unique_indexes_keep_distinct_model_metadata(indexName: \"uq_ticket_change_open\", filter: \"status IN ('REQUESTED','APPROVED')\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0006500"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Integrated_payments_isolate_operator_reads_and_reject_foreign_writes",
+          "outcome": "Passed",
+          "duration": "00:00:00.0914225"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ReportEndpointsTests.Revenue_uses_confirmed_status_and_vietnamese_calendar_boundaries",
+          "outcome": "Passed",
+          "duration": "00:00:00.5757989"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Free_child_checkout_uses_verified_guardian_and_paid_ticket_without_payment_or_early_QR",
+          "outcome": "Passed",
+          "duration": "00:00:00.9902821"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Lost_property_roundtrips_private_details_claim_and_single_handover",
+          "outcome": "Passed",
+          "duration": "00:00:00.2444495"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Missing_QR_key_retries_and_escalates_without_losing_paid_ticket",
+          "outcome": "Passed",
+          "duration": "00:00:00.3153420"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Invalid_profile_and_eligibility_inputs_return_400_without_persisting_changes",
+          "outcome": "Passed",
+          "duration": "00:00:02.3062180"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Critical_partial_unique_indexes_are_preserved(entityType: typeof(Metro.Domain.Entities.Ticketing.PurchaseConsent), indexName: \"uq_purchase_consents_pending\", predicate: \"'REQUESTED'\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0002843"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Ticket_change_history_keeps_related_child_and_allows_only_one_applied_change",
+          "outcome": "Passed",
+          "duration": "00:00:00.2499465"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminFareEndpointsTests.Admin_fares_enforce_auth_null_safe_key_maker_checker_overlap_idempotency_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:01.5033367"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.QR_support_routes_enforce_401_403_operator_scope_and_never_return_codes_even_in_test_mode",
+          "outcome": "Passed",
+          "duration": "00:00:00.6868810"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Concurrent_paid_sources_cannot_grant_overlapping_rights",
+          "outcome": "Passed",
+          "duration": "00:00:00.3245539"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Lifecycle_expires_verification_purges_after_retention_and_preserves_evidence_on_hold",
+          "outcome": "Passed",
+          "duration": "00:00:02.6208245"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminTripLoadEndpointsTests.Admin_trip_load_and_eta_enforce_auth_max_load_kg_AC_X18_BR056_catalog_sync_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:01.5966909"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Passenger_view_only_accepts_controlled_purposes_and_never_audits_free_text",
+          "outcome": "Passed",
+          "duration": "00:00:00.5924358"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Verified_email_replacement_revokes_old_QR_preserves_open_journey_and_is_idempotent",
+          "outcome": "Passed",
+          "duration": "00:00:00.7690801"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminNetworkEndpointsTests.Admin_lines_and_stations_enforce_auth_idempotency_BR018_timing_cache_invalidation_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:01.1852795"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Authorization_policies_require_explicit_roles_without_implicit_staff_inheritance",
+          "outcome": "Passed",
+          "duration": "00:00:00.2991703"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.Every_admin_route_requires_auth_and_operator_membership_while_load_is_public",
+          "outcome": "Passed",
+          "duration": "00:00:01.0187757"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Suggestion_uses_published_ETA_preserves_history_and_stops_after_entry",
+          "outcome": "Passed",
+          "duration": "00:00:00.7623772"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Invalid_roles_reasons_unverified_users_and_unknown_fields_are_rejected",
+          "outcome": "Passed",
+          "duration": "00:00:00.8137077"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Critical_partial_unique_indexes_are_preserved(entityType: typeof(Metro.Domain.Entities.Finance.Payment), indexName: \"uq_succeeded_payment_per_order\", predicate: \"'SUCCEEDED'\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0482961"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Invalid_or_oversized_uploads_do_not_create_objects_or_modify_evidence",
+          "outcome": "Passed",
+          "duration": "00:00:02.1959747"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.All_routes_require_staff_and_active_operator_membership_and_support_Admin",
+          "outcome": "Passed",
+          "duration": "00:00:01.1148586"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Critical_partial_unique_indexes_are_preserved(entityType: typeof(Metro.Domain.Entities.Finance.RefundRequest), indexName: \"uq_active_refund_per_ticket\", predicate: \"'PROCESSING'\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0174147"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Needs_information_at_attachment_limit_allows_replacement_and_keeps_original_history",
+          "outcome": "Passed",
+          "duration": "00:00:02.3195305"
+        },
+        {
+          "testName": "Metro.IntegrationTests.PostgresLiveIntegrationTests.Core_Mappings_RoundTrip_Constraints_And_Operator_Isolation",
+          "outcome": "Passed",
+          "duration": "00:00:02.7588090"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Role_change_syncs_operator_membership_so_the_granted_role_can_actually_work",
+          "outcome": "Passed",
+          "duration": "00:00:00.8002399"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Guardian_consent_and_suggestions_preserve_dates_version_and_current_suggestion_uniqueness",
+          "outcome": "Passed",
+          "duration": "00:00:00.5044459"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CancellationRefundExchangeEndpointsTests.Ticket_exchange_flow_enforces_one_change_limit_and_revokes_old_qr",
+          "outcome": "Passed",
+          "duration": "00:00:00.6333246"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Free_child_requires_guardian_and_no_payment_then_replays_without_duplication",
+          "outcome": "Passed",
+          "duration": "00:00:00.9946819"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Model_keeps_domain_independent_and_maps_all_17_tables_without_legacy_capacity",
+          "outcome": "Passed",
+          "duration": "00:00:01.3618297"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Corrected_child_birth_date_is_rechecked_before_creating_QR",
+          "outcome": "Passed",
+          "duration": "00:00:00.6970797"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Correcting_verified_identity_requires_review_preserves_decision_history_and_is_idempotent",
+          "outcome": "Passed",
+          "duration": "00:00:00.6940935"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Sixth_birthday_and_wrong_version_are_rejected",
+          "outcome": "Passed",
+          "duration": "00:00:00.5218429"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.QR_hash_mismatch_is_denied_and_missing_key_recovers_once_without_extension",
+          "outcome": "Passed",
+          "duration": "00:00:00.3579599"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AuthEndpointsTests.Register_persists_data_and_rejects_duplicate_email",
+          "outcome": "Passed",
+          "duration": "00:00:00.1753840"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Lifecycle_storage_failure_retries_committed_queue_without_logging_private_details",
+          "outcome": "Passed",
+          "duration": "00:00:02.5971687"
+        },
+        {
+          "testName": "Metro.IntegrationTests.OperatorQueryFilterTests.Tenantless_profile_audit_can_be_added_but_not_updated_deleted_or_used_to_move_tenant_logs",
+          "outcome": "Passed",
+          "duration": "00:00:00.0415610"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.Latest_kg_controls_fallback_but_missing_data_never_grants_gate_permission_and_used_tickets_freeze_suggestions",
+          "outcome": "Passed",
+          "duration": "00:00:03.1545757"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Concurrent_login_and_refresh_cannot_leave_a_session_active_after_an_admin_lock",
+          "outcome": "Passed",
+          "duration": "00:00:00.6331240"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Provider_transport_failure_keeps_the_durable_attempt_unresolved_and_blocks_another_charge",
+          "outcome": "Passed",
+          "duration": "00:00:03.3706689"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CancellationRefundExchangeEndpointsTests.Refund_flow_enforces_auth_role_permissions_and_preserves_payment_record",
+          "outcome": "Passed",
+          "duration": "00:00:00.3057988"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Two_callbacks_and_two_workers_keep_one_ticket_and_current_credential",
+          "outcome": "Passed",
+          "duration": "00:00:00.3131189"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Composite_foreign_key_rejects_a_payment_for_another_operators_order",
+          "outcome": "Passed",
+          "duration": "00:00:00.0408672"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Confirmed_paid_right_without_a_ticket_blocks_overlap_before_another_charge",
+          "outcome": "Passed",
+          "duration": "00:00:00.2084012"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Lifecycle_save_or_commit_failure_keeps_evidence_downloadable_and_does_not_delete_storage",
+          "outcome": "Passed",
+          "duration": "00:00:05.1138317"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Expired_consent_or_original_order_deadline_cannot_be_extended_by_a_revision",
+          "outcome": "Passed",
+          "duration": "00:00:00.1554608"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Phone_lookup_returns_minimal_ticket_and_audits_without_exposing_the_number",
+          "outcome": "Passed",
+          "duration": "00:00:00.5181427"
+        },
+        {
+          "testName": "Metro.IntegrationTests.ModelMappingTests.Model_Does_Not_Map_Legacy_Capacity_Tables",
+          "outcome": "Passed",
+          "duration": "00:00:00.0009704"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Discount_uses_the_recipient_and_revocation_requires_a_new_confirmed_price",
+          "outcome": "Passed",
+          "duration": "00:00:00.4606557"
+        },
+        {
+          "testName": "Metro.IntegrationTests.ModelMappingTests.Model_Contains_All_Core_Entities_In_Metro_Schema",
+          "outcome": "Passed",
+          "duration": "00:00:01.3560401"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Concurrent_upload_batches_cannot_exceed_three_attachments_or_leave_orphan_objects",
+          "outcome": "Passed",
+          "duration": "00:00:02.1203958"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Exit_ignores_expiry_holder_lock_full_load_and_trip_but_periodic_ticket_can_start_again_only_while_valid",
+          "outcome": "Passed",
+          "duration": "00:00:03.5499880"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Critical_partial_unique_indexes_are_preserved(entityType: typeof(Metro.Domain.Entities.Ticketing.Journey), indexName: \"uq_ticket_open_journey\", predicate: \"'OPEN'\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0004730"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.Publishing_and_recovery_update_cached_routes_notices_notifications_and_keep_paid_rights",
+          "outcome": "Passed",
+          "duration": "00:00:04.0301048"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Contracts.SwaggerContractTests.OpenApi_exposes_report_filters_authentication_and_csv_contract",
+          "outcome": "Passed",
+          "duration": "00:00:00.2539191"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ReportEndpointsTests.All_report_routes_require_authentication",
+          "outcome": "Passed",
+          "duration": "00:00:00.0100877"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AuthEndpointsTests.Authentication_logs_do_not_contain_pii_or_secrets",
+          "outcome": "Passed",
+          "duration": "00:00:00.2697393"
+        },
+        {
+          "testName": "Metro.IntegrationTests.OperatorQueryFilterTests.Attached_Foreign_Update_Delete_And_Operator_Reassignment_Are_Rejected",
+          "outcome": "Passed",
+          "duration": "00:00:00.0104083"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Passenger_data_is_not_returned_when_the_access_audit_cannot_be_saved",
+          "outcome": "Passed",
+          "duration": "00:00:02.1708506"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Verified_QR_replacement_writes_an_audit_record",
+          "outcome": "Passed",
+          "duration": "00:00:00.6288375"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Reissuing_the_same_roles_repairs_an_account_left_without_operator_membership",
+          "outcome": "Passed",
+          "duration": "00:00:00.5916176"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AuthEndpointsTests.Concurrent_logins_for_one_account_issue_distinct_valid_sessions",
+          "outcome": "Passed",
+          "duration": "00:00:00.4949213"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Legacy_revoked_verification_keeps_identity_fields_locked_without_verified_history",
+          "outcome": "Passed",
+          "duration": "00:00:02.0008761"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Display_keeps_the_same_QR_and_proof_is_bound_to_the_staff_session_and_current_profile",
+          "outcome": "Passed",
+          "duration": "00:00:01.0915679"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.A_train_still_boarding_at_the_origin_is_considered_without_inventing_a_new_departure_time",
+          "outcome": "Passed",
+          "duration": "00:00:01.1032848"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Every_enum_value_roundtrips_to_upper_snake_case_text",
+          "outcome": "Passed",
+          "duration": "00:00:00.1801643"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Caching.DistributedCatalogCacheTests.InvalidateOperatorAsync_EvictsOnlyTargetOperatorKeys",
+          "outcome": "Passed",
+          "duration": "00:00:00.0015996"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.MetroMapEndpointsTests.Admin_geometry_and_color_writes_are_validated_audited_and_idempotent",
+          "outcome": "Passed",
+          "duration": "00:00:00.7019849"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.QR_decision_local_smoke_has_P95_below_one_second_for_100_requests_at_20_concurrent_clients",
+          "outcome": "Passed",
+          "duration": "00:00:05.7353300"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Frozen_first_leg_controls_transfer_entry_without_requiring_destination_on_the_first_train",
+          "outcome": "Passed",
+          "duration": "00:00:00.6732637"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.Published_delay_requires_real_ETA_and_trip_recovery_never_resurrects_later_cancellation",
+          "outcome": "Passed",
+          "duration": "00:00:01.1239141"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminEligibilityPolicyEndpointsTests.Admin_eligibility_policies_enforce_auth_srs_groups_maker_checker_idempotency_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:01.3954937"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Integrated_model_uses_one_entity_per_core_table_and_filters_all_extensions",
+          "outcome": "Passed",
+          "duration": "00:00:00.0015580"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Email_code_expiring_while_waiting_for_the_holder_lock_is_not_consumed_or_used_to_replace_QR",
+          "outcome": "Passed",
+          "duration": "00:00:01.7806259"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Future_single_has_no_QR_before_service_day",
+          "outcome": "Passed",
+          "duration": "00:00:00.3302234"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ReportEndpointsTests.Export_rolls_back_report_job_when_audit_save_fails",
+          "outcome": "Passed",
+          "duration": "00:00:01.9423567"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Version_freeze_and_signature_are_enforced_inside_SQL",
+          "outcome": "Passed",
+          "duration": "00:00:00.2502175"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Hardening.HardeningEndpointsTests.Rate_limit_returns_429_problem_details_after_configured_burst",
+          "outcome": "Passed",
+          "duration": "00:00:01.9051743"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Paid_SQL_is_idempotent_and_worker_creates_stable_private_QR",
+          "outcome": "Passed",
+          "duration": "00:00:00.9204665"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.OperationsEndpointsTests.ETA_cancellation_and_missing_fallback_recompute_one_current_suggestion_without_touching_money",
+          "outcome": "Passed",
+          "duration": "00:00:01.4922307"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Lifecycle_cleanup_commit_failure_preserves_queue_for_idempotent_retry",
+          "outcome": "Passed",
+          "duration": "00:00:02.2606212"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ProfileEndpointsTests.Reviewer_requires_evidence_reason_and_valid_transition_and_decisions_are_audited",
+          "outcome": "Passed",
+          "duration": "00:00:03.1294097"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CatalogEndpointsTests.Public_journeys_finds_direct_reverse_and_transfer_routes_and_handles_400_404_422",
+          "outcome": "Passed",
+          "duration": "00:00:00.0773456"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminProductEndpointsTests.Admin_products_enforce_401_403_duration_validation_idempotency_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:00.9062331"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.All_pass_products_use_paid_time_and_calendar_EndExclusive",
+          "outcome": "Passed",
+          "duration": "00:00:00.9596452"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Inactive_accounts_cannot_gain_staff_roles_but_locked_staff_can_be_demoted",
+          "outcome": "Passed",
+          "duration": "00:00:01.3467102"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.History_pagination_cross_operator_and_invalid_keys_are_protected",
+          "outcome": "Passed",
+          "duration": "00:00:00.3187766"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Payments_and_verified_events_roundtrip_defaults_and_reject_duplicate_callbacks",
+          "outcome": "Passed",
+          "duration": "00:00:00.0749461"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CancellationRefundExchangeEndpointsTests.Ticket_change_validates_stations_and_past_dates",
+          "outcome": "Passed",
+          "duration": "00:00:00.2455957"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Replayed_event_cannot_change_payload_and_used_or_expired_ticket_has_no_entry_QR",
+          "outcome": "Passed",
+          "duration": "00:00:00.4847202"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Ticket_change_partial_unique_indexes_keep_distinct_model_metadata(indexName: \"uq_ticket_change_applied\", filter: \"status = 'APPLIED'\")",
+          "outcome": "Passed",
+          "duration": "00:00:00.0010011"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CatalogEndpointsTests.Public_service_status_returns_active_incidents_published_notices_manual_eta_and_404",
+          "outcome": "Passed",
+          "duration": "00:00:00.1473397"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinanceModelTests.Composite_foreign_keys_preserve_operator_and_order_version_boundaries",
+          "outcome": "Passed",
+          "duration": "00:00:00.0067922"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Unknown_QR_is_durably_denied_without_fake_ticket_and_operator_boundaries_and_logs_are_private",
+          "outcome": "Passed",
+          "duration": "00:00:00.5335955"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Fare.FareMappingPostgresTests.Fare_and_eligibility_mappings_enforce_null_safe_uniqueness_duration_and_operator_isolation",
+          "outcome": "Passed",
+          "duration": "00:00:02.0523056"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Locking_an_account_also_locks_its_operator_membership",
+          "outcome": "Passed",
+          "duration": "00:00:00.5858845"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdministrationEndpointsTests.Commit_failure_rolls_back_roles_sessions_audit_and_notifications",
+          "outcome": "Passed",
+          "duration": "00:00:02.2259926"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Email_code_limits_are_shared_with_signup_reset_and_across_devices",
+          "outcome": "Passed",
+          "duration": "00:00:00.6672371"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Two_orders_for_one_beneficiary_cannot_start_payments_concurrently_even_on_different_dates",
+          "outcome": "Passed",
+          "duration": "00:00:00.3640649"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CancellationRefundExchangeEndpointsTests.Cancel_unpaid_order_enforces_auth_idempotency_and_cancels_correctly",
+          "outcome": "Passed",
+          "duration": "00:00:00.1597669"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Persistence.TicketingFinancePostgresTests.Inspection_roundtrips_credential_replacement_paired_journey_and_entry_trip_context",
+          "outcome": "Passed",
+          "duration": "00:00:00.2199734"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.CatalogEndpointsTests.Public_catalog_lines_and_stations_support_filters_200_400_404_and_short_cache",
+          "outcome": "Passed",
+          "duration": "00:00:00.2521430"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.BookingEndpointsTests.Every_booking_route_requires_authentication_and_unrelated_users_cannot_write",
+          "outcome": "Passed",
+          "duration": "00:00:00.1315502"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AdminNoticeEndpointsTests.Admin_notices_enforce_auth_maker_checker_expiry_emergency_fasttrack_catalog_sync_and_audit",
+          "outcome": "Passed",
+          "duration": "00:00:00.9519269"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.TicketEndpointsTests.Paid_under_six_and_free_pass_are_rejected_without_tickets",
+          "outcome": "Passed",
+          "duration": "00:00:00.5701789"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Caching.DistributedCatalogCacheTests.GetOrCreateAsync_WhenRedisThrows_FailsOpenToFactoryWithoutCrashing",
+          "outcome": "Passed",
+          "duration": "00:00:00.0015232"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.ReportEndpointsTests.Admin_without_active_operator_membership_is_forbidden",
+          "outcome": "Passed",
+          "duration": "00:00:00.1947917"
+        },
+        {
+          "testName": "Metro.IntegrationTests.ModelMappingTests.Npgsql_Model_Has_No_Shadow_Foreign_Keys_And_Maps_Changed_Columns",
+          "outcome": "Passed",
+          "duration": "00:00:00.3353802"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Payments.PaymentOwnershipTests.Another_account_in_same_operator_cannot_read_buyers_payment",
+          "outcome": "Passed",
+          "duration": "00:00:00.1250404"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.GateEndpointsTests.Wrong_station_direction_departed_train_missing_actual_arrival_and_revoked_QR_cannot_authorize_entry",
+          "outcome": "Passed",
+          "duration": "00:00:00.8885048"
+        },
+        {
+          "testName": "Metro.IntegrationTests.Endpoints.AuthEndpointsTests.Auth_flow_preserves_verification_role_refresh_and_logout_contracts",
+          "outcome": "Passed",
+          "duration": "00:00:00.9645578"
+        }
+      ],
+      "performanceSmoke": [
+        "QR smoke: samples=100, concurrency=20, P95=163.82 ms, max=195.16 ms; configured DB transport=loopback. Includes TestServer HTTP/auth, database work, connection-pool waits and all application-to-database transport latency. Excludes camera and browser-to-API network. A loopback address may still be a tunnel/proxy. This is not the full SRS reference-dataset benchmark.",
+        "Sequential DB SELECT 1 probe: samples=5, min=0.08 ms, median=0.10 ms, max=0.31 ms. Measured outside scan samples; does not isolate the cause of latency or establish SRS acceptance."
+      ]
+    }
+  ]
+}

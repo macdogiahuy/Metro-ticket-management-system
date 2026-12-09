@@ -1,0 +1,702 @@
+[
+  {
+    "method": "get",
+    "path": "/api/v1/admin/eligibility-policies",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/eligibility-policies",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/eligibility-policies/{id}/approve",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/eligibility-policies/{id}/publish",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/fares",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/fares",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/fares/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/fares/{id}/entries",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "delete",
+    "path": "/api/v1/admin/fares/{id}/entries/{entryId}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/fares/{id}/approve",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/fares/{id}/publish",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/lines",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/lines",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/lines/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/lines/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "delete",
+    "path": "/api/v1/admin/lines/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/lines/{id}/stations",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/stations",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/stations",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/stations/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/stations/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "delete",
+    "path": "/api/v1/admin/stations/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/products",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/products",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/products/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/schedules/calendars",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/schedules/calendars",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/schedules",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/schedules",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/schedules/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/schedules/{id}/approve",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/schedules/{id}/publish",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/notices",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/notices",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/notices/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/notices/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/notices/{id}/approve",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/notices/{id}/publish",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/notices/{id}/cancel",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/trip-load/trainsets/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trip-load/profiles/{id}/approve",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trip-load/profiles/{id}/publish",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/trip-load",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trip-load/observations",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trip-load/eta",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/trips",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trips",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/trips/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/trips/{id}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trips/{id}/allocations",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/accounts",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/roles",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/accounts/{userId}/roles",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/accounts/{userId}/status",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/passengers/{userId}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/passengers/{userId}",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/metro/lines/{lineId}/geometry",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/metro/lines/{lineId}/color",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trips/{id}/eta",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/trips/{id}/load",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "put",
+    "path": "/api/v1/admin/trips/{id}/status",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/trips/{id}/operations",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/disruptions",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "get",
+    "path": "/api/v1/admin/disruptions",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/disruptions/{id}/publish",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  },
+  {
+    "method": "post",
+    "path": "/api/v1/admin/disruptions/{id}/resolve",
+    "guest": 401,
+    "guestExpected": 401,
+    "passenger": 403,
+    "passengerExpected": 403,
+    "staff": 403,
+    "staffExpected": 403
+  }
+]

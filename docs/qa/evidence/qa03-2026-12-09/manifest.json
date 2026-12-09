@@ -1,0 +1,426 @@
+{
+  "baseline": "0428cf1d4f0a0f34fbe67228d95415e5254261fe",
+  "scope": "local QA-03; no commit or push",
+  "files": [
+    {
+      "path": "backend/tests/Run-PostgresTests.ps1",
+      "bytes": 3845,
+      "sha256": "ec74ee8b5c6a937ed075855050f6f0655f4b2838f1d2cecd3d27aab7bfffcacd"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/backend-build.txt",
+      "bytes": 839,
+      "sha256": "1f15d76986cbbb7bcdb5bfa3f12c0f197a35860d08b9ae0046bd44ed6f90fe11"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/case-ledger.json",
+      "bytes": 77242,
+      "sha256": "443defdd88fbbbf23a3503c16e11d0d76129fa344486b92d07117100cd4af6c5"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/authorization-matrix.json",
+      "bytes": 15080,
+      "sha256": "299a43b81e1715b4011b33d7bf2477a86a623a56bb3ce2f84ad68645a61b25d0"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/http.json",
+      "bytes": 51846,
+      "sha256": "e5402386909b5f651f9f629d0de842c364508f0323d7204c3ead970b7631af73"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/password-boundaries.json",
+      "bytes": 552,
+      "sha256": "a62e6d4edb46b27f99ea172c705a0b2c900088993db682f2d46979d53249f42e"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-booking-audit.json",
+      "bytes": 2125,
+      "sha256": "8b91f2848ed30a6ab98d6f3ab6f618e50d385c27044aab479bbeecb3951d1719"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-fare-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-guide-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-home-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-journeys-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-login-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-network-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-routes-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-service-status-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-stations-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/PUBLIC-support-audit.json",
+      "bytes": 213,
+      "sha256": "7db1b37779151e0b78f75fdc8d6e41cc74e33e9c1931ec55729614b2aba061f8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/recovery.json",
+      "bytes": 269,
+      "sha256": "42553301b3e14d6ee85b1a05c26eb815b6eb472c40eaea59126b19a78f26f2ee"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/results.json",
+      "bytes": 27338,
+      "sha256": "ccc1954170dba0604a758fb7c0953a388a29e83dd47f23ffd5482c260f958492"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ADMIN-notice-publish-cancel.png",
+      "bytes": 457184,
+      "sha256": "a88752e6af7931f6f4ba550a9f40beb8eccf01583119685a3fea4049e0a7a75e"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ADMIN-notice-published.png",
+      "bytes": 454794,
+      "sha256": "17b523f312fed34858313a53892daa810514950478b50b3fc1e780265ca18fae"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/AUTH-password-policy.png",
+      "bytes": 1341188,
+      "sha256": "65d679635ff8638f34c7f162777718f21759d345680a987ad0c7d0fdb452fc87"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/AUTH-recovery.png",
+      "bytes": 1351187,
+      "sha256": "f93e0d6bd845a04917fbe378f0f02de78c426f72fb76b2c8e45b206b1b10d202"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/AUTH-register-profile-logout.png",
+      "bytes": 1342114,
+      "sha256": "7c69a968854c65f98db471a0c762e68531dbfc4dcd42e6d9f082e44889c8ad5d"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/AUTH-validation.png",
+      "bytes": 1367593,
+      "sha256": "3babb4bff605ed7d6853ed3eacb0724dce711317c90287fc956ac7a474d8d7a8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/BOOKING-payment-issuance-replay.png",
+      "bytes": 555205,
+      "sha256": "130035437e45618f3d6804ccf7c0a4b75814219e06e8b86aa36a98db751152d0"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/CATALOG-journey-quote.png",
+      "bytes": 1673849,
+      "sha256": "8fc98e906a06f6f3d324cc22a442ff212cda8e5c44101ab84348a662e10a00c1"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/GATE-entry-allow.png",
+      "bytes": 414207,
+      "sha256": "10f557905cf6f5b845b58cd7133a1031e6cc3db52265d6843d5564a516f0d8d1"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/GATE-entry-replay-exit.png",
+      "bytes": 377807,
+      "sha256": "eeb4d717504799e9411a3705e608fa552965454763864a30169c927537b12d44"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-booking.png",
+      "bytes": 1376862,
+      "sha256": "5aaea7d93011e6d25035321dead3a25d6a82cffdcd6e916bd516c69874c84a98"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-fare.png",
+      "bytes": 1740621,
+      "sha256": "8a22e35f402b2a01ffc201aef2cef7cdd6aad6b43ddab10b467b41118d9b2276"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-guide.png",
+      "bytes": 1860729,
+      "sha256": "d2f9ad6750efe49b82fc86bb8f021ac5011f878b394728f544a32f65a4b5dd4c"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-home.png",
+      "bytes": 3953113,
+      "sha256": "5c8fe8c2397463f26ee5e8762bbd96a641584ffc5ab7a79b647dbbd95ce76315"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-journeys.png",
+      "bytes": 1629793,
+      "sha256": "97acef5975c8c9813af834c8ca14a59aec364b30ad8a6e1e0ee11cc803d7c21e"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-login.png",
+      "bytes": 1341154,
+      "sha256": "f6658038125f747b4217788dcb65eb466b8bb8f4516d2824cb25954ece870777"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-network.png",
+      "bytes": 1631062,
+      "sha256": "b7a7d6ef007a2bf20f8e9556d03a1bcc273bb04cccf88f86d3412ad607285d17"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-routes.png",
+      "bytes": 1555633,
+      "sha256": "aebf71c3d6cb3e75fa69c367966a1274667acfb0bc02957bb10ebfde910b6f45"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-service-status.png",
+      "bytes": 1532804,
+      "sha256": "e229e2cf9991462539647b15be60eedf999dcc6ef63cc44f2fe403e5c3e41cda"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-stations.png",
+      "bytes": 2269367,
+      "sha256": "fa55aca62340a6b321929440b91d5a9361a41f54e917047eec9040e8484748d6"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/PUBLIC-support.png",
+      "bytes": 1665053,
+      "sha256": "c89ef227c9b9dbdb768e966f5558902bf0fa827944eb48cc5c81fb49f5e8001a"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-accounts.png",
+      "bytes": 120417,
+      "sha256": "320d8f6098a75d2251256a039e1e4aeb8d52870b05cca6b20325fb1163bcf1ee"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-eligibility-reviews.png",
+      "bytes": 163640,
+      "sha256": "68cc5b4bf12082c713fe4c149143ea3e63338f8516e2e2c916f3f3f6e14bfcad"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-eligibility.png",
+      "bytes": 162242,
+      "sha256": "66d2491664979cd3cb03c86958519e198557197a529436360a34e67f286588ad"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-fares.png",
+      "bytes": 164006,
+      "sha256": "ebfbedd062ac5fdb11984d100d06640e79c1758f4c7721c5472b541f5c5f96b1"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-gate-escalations.png",
+      "bytes": 137971,
+      "sha256": "910f6ec343012dba06285fa01a6b9352f271aa9ed7536a8c5121751ca2e54cd9"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-network.png",
+      "bytes": 146642,
+      "sha256": "8b75dcd75e0555b8f4ebb177413f0e410f16c7a8dbbf927bbe99ca1dc365726f"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-notices.png",
+      "bytes": 133778,
+      "sha256": "660b8248e5df4948c856b7fa126ff769ee087812457e995c36f40ed364c31a2e"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-operations.png",
+      "bytes": 113478,
+      "sha256": "2bba3b73d378ff25972ef1c17984940e1ce09c8d64891691aea8a5773c4f0f7c"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-passengers.png",
+      "bytes": 118594,
+      "sha256": "3f752da399694991f522caa84475832f5e402da8bc5d5b40814477ff4740ca55"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-products.png",
+      "bytes": 167101,
+      "sha256": "6443694b4103108b2dc59bb5c8b81f32f03f548708b08455ff43e11e0ca4858f"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-reports.png",
+      "bytes": 241850,
+      "sha256": "8a1b9ea9d3aeea05a7b53e80114802cf35d8cc8e3cfd014218b9ed4a7d92fdd5"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-admin-schedules.png",
+      "bytes": 168017,
+      "sha256": "00e27550be6c3a2ae004b5bf3390fb318c86caba22bbe0ec4badc61379f09c3e"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-passenger-bookings.png",
+      "bytes": 124595,
+      "sha256": "a1f496d0a9e917ad1ca65e68c1f01d02716d5b612d6c619f5c6c1dff08f40527"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-passenger-eligibility.png",
+      "bytes": 174764,
+      "sha256": "b338b6a4820507f3b275e6462eabd3c455001f10a2235aaec1888ad1cf749ad9"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-passenger-orders.png",
+      "bytes": 208906,
+      "sha256": "d9dd7a4d1d97b3edb149fb342e2881e09ba3b2679210ee42aae037e92c2ac615"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-passenger-payments.png",
+      "bytes": 223902,
+      "sha256": "ef8e0dc6e2093c9e36f2d1cca49c64fb77aa699359f1038d0264aee162847c1f"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-passenger-profile.png",
+      "bytes": 99032,
+      "sha256": "3a5c0af878bf59da15f1e71c4fd532e0ca35ea1d78fd5e00e1397bcb47406d09"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-passenger-tickets.png",
+      "bytes": 205370,
+      "sha256": "a158d2e594a7d082ee416bf1bc4a4034b019218de4a009e8455d5c6304930bfc"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-staff-gate-qr-support.png",
+      "bytes": 131002,
+      "sha256": "97cab41fe108c35f419f8c5b25a8828f993b28cee2585c7c4e4ab17874210dd8"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-staff-gate.png",
+      "bytes": 124029,
+      "sha256": "b6807ab52ef8bba4a3979121de8a05660277a49e94c2034c47291f1e4166bf44"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/ROLE-staff-lookup.png",
+      "bytes": 150429,
+      "sha256": "58f1d8e97826e56ed1f142b2efc4d114df3d40f036d08cc0413551f2ee484236"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/SECURITY-admin-route-matrix.png",
+      "bytes": 673592,
+      "sha256": "190b93452488cdcbbae8e034daece833d61f1b2ff9969cee9b4d33b57e33a5b4"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/SECURITY-anonymous-guard.png",
+      "bytes": 1341154,
+      "sha256": "f6658038125f747b4217788dcb65eb466b8bb8f4516d2824cb25954ece870777"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/SECURITY-ownership.png",
+      "bytes": 1341202,
+      "sha256": "9afb5162f9f13976b0d50e0072f5f99400a47a0da65e75660021def8c9d9474e"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/STAFF-audited-lookup.png",
+      "bytes": 391146,
+      "sha256": "a23e38f6908a948cdb804c5c2b75346b84bf243c148353e2d88368ed2c682192"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/final/screenshots/STAFF-camera-denied.png",
+      "bytes": 371902,
+      "sha256": "3619fbf9fe37248c366032a26034128bd1aae28e9179fa1680fb8e27a77d70d7"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/frontend-build.txt",
+      "bytes": 2962,
+      "sha256": "aa58deca5683d793ca77a6e7fbda04a73142fa2270cc704f71987cf821eec427"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/frontend-lint.txt",
+      "bytes": 1402,
+      "sha256": "d5de54c9c1f4308bd4fb23cb19fc293faf0d8a2f6f7a73ce96cd189e38c60fc6"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/frontend-tests.json",
+      "bytes": 19856,
+      "sha256": "9b471b66e26c0cfd18f520a85f6336ab25255c4413ec67647ba177e9955cd811"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/regression.json",
+      "bytes": 109470,
+      "sha256": "25a6721e81b9efe698c6be470b0bb5e85c98ea0dfa85a3b4d351829406be3b7a"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/runner-guard.json",
+      "bytes": 185,
+      "sha256": "e1b527c7bb2f71309e6b53275032df3fe832d9f4c998d5eab53b6e425578f69b"
+    },
+    {
+      "path": "docs/qa/evidence/qa03-2026-12-09/schema-verify.txt",
+      "bytes": 2054,
+      "sha256": "f0f5a384318565463a50e9edc4f6864953aa59bdb08ed09ae7e77efa8b624bd2"
+    },
+    {
+      "path": "docs/qa/QA-03-BUG-BASH.md",
+      "bytes": 5561,
+      "sha256": "8563f8e8d98a42c2e3fac78717618c0506bc2e1b6beede979a03944950e77ff7"
+    },
+    {
+      "path": "docs/qa/QA-03-REPORT.md",
+      "bytes": 8328,
+      "sha256": "6ccac0054a11c778b46d8e594e5fa30619f4bf6b3c17b6971588c4a78e15ccb5"
+    },
+    {
+      "path": "docs/qa/QA-03-RUNBOOK.md",
+      "bytes": 5788,
+      "sha256": "72034a5410f6fa077da7708228894045973d8d870f3125554640c32add4e528b"
+    },
+    {
+      "path": "docs/qa/QA-03-UAT.md",
+      "bytes": 3654,
+      "sha256": "43dbfa3254424f614eb21423bb4ee92925750c5c8022221f5c7b40455ecd2609"
+    },
+    {
+      "path": "docs/qa/README.md",
+      "bytes": 3776,
+      "sha256": "dd4939878b14a6e8fcd995309231c4945433c44f610c9ce43a1784474ddca915"
+    },
+    {
+      "path": "frontend/package.json",
+      "bytes": 1516,
+      "sha256": "b6ff2ec1c9046b7ca119df32b6bffd8489e6cabff952814502168bd49e5f023b"
+    },
+    {
+      "path": "frontend/scripts/qa03-browser.mjs",
+      "bytes": 32744,
+      "sha256": "c68321f30b245182de279f9ea1b7cf9ed5a81671de3d69d09d97eb60f52ff0e8"
+    },
+    {
+      "path": "frontend/scripts/qa03-environment.mjs",
+      "bytes": 8105,
+      "sha256": "81f2fbdf34115dca987784490219526fb685176c6ab6361ca3496c4adf72883f"
+    },
+    {
+      "path": "frontend/scripts/qa03-evidence.py",
+      "bytes": 6000,
+      "sha256": "baffc6db66ea5574866caf077ae0fcd8ca9c6a03c17c324c0b83f5d2841886e2"
+    },
+    {
+      "path": "frontend/scripts/qa03-fixture.sql",
+      "bytes": 3034,
+      "sha256": "d649326c437819f2f8d87c05cc7e0b83df8e339d2bd482cd662b1723bedaf785"
+    },
+    {
+      "path": "frontend/scripts/qa03-regression.ps1",
+      "bytes": 1422,
+      "sha256": "b7bc73ab9bc3030978bbe988283724d435ce942c03c91a087b4741a2e616f540"
+    }
+  ],
+  "checks": {
+    "localLinks": "Pass",
+    "sensitiveTokenPatternScan": "Pass",
+    "screenshots": 47
+  }
+}

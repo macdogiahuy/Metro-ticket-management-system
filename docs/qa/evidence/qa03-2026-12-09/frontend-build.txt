@@ -1,0 +1,47 @@
+
+> frontend@0.0.0 build
+> tsc -b && vite build
+
+vite v8.3.5 building client environment for production...
+transforming...
+✓ 3643 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                1.44 kB │ gzip:   0.64 kB
+dist/assets/shared-CrMOSdla.css                2.32 kB │ gzip:   0.82 kB
+dist/assets/index-zW_uIHWC.css               137.13 kB │ gzip:  28.07 kB
+dist/assets/rolldown-runtime-XKyaHtl9.js       0.72 kB │ gzip:   0.42 kB
+dist/assets/PurePanel-BtTan1a4.js              1.09 kB │ gzip:   0.67 kB
+dist/assets/modal-B9AfMqmc.js                  1.44 kB │ gzip:   0.78 kB
+dist/assets/CreditCardOutlined-GJaJJpiV.js     1.64 kB │ gzip:   0.71 kB
+dist/assets/useMutation-DGUf5r1T.js            2.36 kB │ gzip:   0.98 kB
+dist/assets/Pages-DPrFqhmA.js                  2.69 kB │ gzip:   1.35 kB
+dist/assets/authProblem-CY2Wc0AZ.js            3.71 kB │ gzip:   1.94 kB
+dist/assets/divider-k9Nmjo-b.js                4.72 kB │ gzip:   1.80 kB
+dist/assets/shared-DlKj9pxU.js                 4.72 kB │ gzip:   2.27 kB
+dist/assets/MetroBrand-CedJFGc3.js             5.25 kB │ gzip:   1.65 kB
+dist/assets/AdminNotices-CteZbmJI.js           5.50 kB │ gzip:   2.44 kB
+dist/assets/endpoints-BC5q2iPj.js              5.90 kB │ gzip:   1.92 kB
+dist/assets/MyTicketsPage-CTvW2wIK.js          5.93 kB │ gzip:   2.21 kB
+dist/assets/context-CeIk_iqT.js                6.23 kB │ gzip:   2.94 kB
+dist/assets/HistoryWorkspace-Cs-INiDs.js       6.62 kB │ gzip:   2.10 kB
+dist/assets/empty-Btl9tgT1.js                 14.39 kB │ gzip:   5.44 kB
+dist/assets/StaffWorkspaces-CISMJN_y.js       21.28 kB │ gzip:   6.90 kB
+dist/assets/input-0p3py_Ts.js                 22.20 kB │ gzip:   8.58 kB
+dist/assets/message-By14WCrU.js               26.80 kB │ gzip:  10.43 kB
+dist/assets/PassengerWorkspaces-CiQIcPBj.js   28.01 kB │ gzip:   8.38 kB
+dist/assets/AppShell-Dk7tjv3R.js              30.67 kB │ gzip:  11.28 kB
+dist/assets/radio-9HXRJmIG.js                 31.77 kB │ gzip:  10.90 kB
+dist/assets/AdminCommon-D1bxC3cC.js           32.87 kB │ gzip:  12.35 kB
+dist/assets/useModal-DxZC4XRK.js              59.45 kB │ gzip:  20.39 kB
+dist/assets/FigmaPublicPages-DDxUGRE6.js      84.40 kB │ gzip:  22.39 kB
+dist/assets/axios-BtfqIrN2.js                 93.29 kB │ gzip:  32.17 kB
+dist/assets/index-CfzuYIXS.js                136.39 kB │ gzip:  44.75 kB
+dist/assets/tag-CVt8ur_o.js                  196.59 kB │ gzip:  61.72 kB
+dist/assets/table-DsW9ZyYJ.js                218.97 kB │ gzip:  66.31 kB
+dist/assets/BookingWizard-D8F_pLBl.js        233.24 kB │ gzip:  73.82 kB
+dist/assets/esm-CXxoY3HS.js                  368.48 kB │ gzip: 108.03 kB
+dist/assets/button-jxYBBcr3.js               386.37 kB │ gzip: 126.32 kB
+dist/assets/AdminWorkspaces-C5u5MfMF.js      431.63 kB │ gzip: 122.54 kB
+
+✓ built in 764ms

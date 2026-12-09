@@ -1,0 +1,12 @@
+  Metro.Domain -> F:\Metro-ticket-management-system\backend\src\Metro.Domain\bin\Release\net9.0\Metro.Domain.dll
+  Metro.Application -> F:\Metro-ticket-management-system\backend\src\Metro.Application\bin\Release\net9.0\Metro.Application.dll
+  Metro.Infrastructure -> F:\Metro-ticket-management-system\backend\src\Metro.Infrastructure\bin\Release\net9.0\Metro.Infrastructure.dll
+  Metro.API -> F:\Metro-ticket-management-system\backend\src\Metro.API\bin\Release\net9.0\Metro.API.dll
+  Metro.UnitTests -> F:\Metro-ticket-management-system\backend\tests\Metro.UnitTests\bin\Release\net9.0\Metro.UnitTests.dll
+  Metro.IntegrationTests -> F:\Metro-ticket-management-system\backend\tests\Metro.IntegrationTests\bin\Release\net9.0\Metro.IntegrationTests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:38.34

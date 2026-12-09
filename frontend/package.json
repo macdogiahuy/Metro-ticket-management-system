@@ -10,6 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:fe09:a11y": "node scripts/fe09-browser-audit.mjs",
+    "test:qa03": "node scripts/qa03-browser.mjs",
+    "qa03:environment": "node scripts/qa03-environment.mjs",
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {

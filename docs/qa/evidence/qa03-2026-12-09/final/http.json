@@ -1,0 +1,2198 @@
+[
+  {
+    "case": "PUBLIC-home",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-home",
+    "method": "GET",
+    "path": "/api/v1/lines",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-network",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-network",
+    "method": "GET",
+    "path": "/api/v1/metro/map",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-routes",
+    "method": "GET",
+    "path": "/api/v1/lines",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-journeys",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-fare",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-stations",
+    "method": "GET",
+    "path": "/api/v1/lines",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-stations",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-service-status",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-service-status",
+    "method": "GET",
+    "path": "/api/v1/lines",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-service-status",
+    "method": "GET",
+    "path": "/api/v1/service-status",
+    "status": 200
+  },
+  {
+    "case": "PUBLIC-booking",
+    "method": "GET",
+    "path": "/api/v1/lines",
+    "status": 200
+  },
+  {
+    "case": "CATALOG-journey-quote",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "CATALOG-journey-quote",
+    "method": "GET",
+    "path": "/api/v1/journeys",
+    "status": 200
+  },
+  {
+    "case": "CATALOG-journey-quote",
+    "method": "GET",
+    "path": "/api/v1/fares/quote",
+    "status": 200
+  },
+  {
+    "case": "AUTH-password-policy",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 400
+  },
+  {
+    "case": "AUTH-password-policy",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 400
+  },
+  {
+    "case": "AUTH-password-policy",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 400
+  },
+  {
+    "case": "AUTH-password-policy",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 400
+  },
+  {
+    "case": "AUTH-password-policy",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 201
+  },
+  {
+    "case": "AUTH-password-policy",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 201
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 201
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "POST",
+    "path": "/api/v1/auth/verify-email",
+    "status": 204
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "GET",
+    "path": "/api/v1/tickets",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "GET",
+    "path": "/api/v1/me/eligibility",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "PUT",
+    "path": "/api/v1/me",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "status": 200
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "POST",
+    "path": "/api/v1/auth/logout",
+    "status": 204
+  },
+  {
+    "case": "AUTH-register-profile-logout",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 401
+  },
+  {
+    "case": "ROLE-passenger-tickets",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-tickets",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-tickets",
+    "method": "GET",
+    "path": "/api/v1/tickets",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-bookings",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-bookings",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-bookings",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-orders",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-orders",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-orders",
+    "method": "GET",
+    "path": "/api/v1/orders",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-payments",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-payments",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-payments",
+    "method": "GET",
+    "path": "/api/v1/payments",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-profile",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-profile",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-profile",
+    "method": "GET",
+    "path": "/api/v1/me/eligibility",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-profile",
+    "method": "GET",
+    "path": "/api/v1/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-eligibility",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-eligibility",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-passenger-eligibility",
+    "method": "GET",
+    "path": "/api/v1/me/eligibility",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-gate",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-gate",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-gate",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-lookup",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-lookup",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-gate-qr-support",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-staff-gate-qr-support",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-accounts",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-accounts",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-accounts",
+    "method": "GET",
+    "path": "/api/v1/admin/roles",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-accounts",
+    "method": "GET",
+    "path": "/api/v1/admin/accounts",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-passengers",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-passengers",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-passengers",
+    "method": "GET",
+    "path": "/api/v1/admin/roles",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-passengers",
+    "method": "GET",
+    "path": "/api/v1/admin/accounts",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility-reviews",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility-reviews",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility-reviews",
+    "method": "GET",
+    "path": "/api/v1/eligibility",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-products",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-products",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-products",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-fares",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-fares",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-fares",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-fares",
+    "method": "GET",
+    "path": "/api/v1/admin/stations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-fares",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-fares",
+    "method": "GET",
+    "path": "/api/v1/admin/fares",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-eligibility",
+    "method": "GET",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-network",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-network",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-network",
+    "method": "GET",
+    "path": "/api/v1/admin/stations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-network",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-network",
+    "method": "GET",
+    "path": "/api/v1/metro/map",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/stations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-schedules",
+    "method": "GET",
+    "path": "/api/v1/admin/trips",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-operations",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-operations",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-operations",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-operations",
+    "method": "GET",
+    "path": "/api/v1/admin/trips",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-notices",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-notices",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-notices",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-gate-escalations",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-gate-escalations",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-gate-escalations",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-gate-escalations",
+    "method": "GET",
+    "path": "/api/v1/gate/escalations",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-reports",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-reports",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-reports",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-reports",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 200
+  },
+  {
+    "case": "ROLE-admin-reports",
+    "method": "GET",
+    "path": "/api/v1/reports/revenue",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/tickets",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies/00000000-0000-0000-0000-000000000001/approve",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies/00000000-0000-0000-0000-000000000001/publish",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/eligibility-policies/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/fares",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/fares",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/fares",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/entries",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/entries",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/entries",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/entries/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/entries/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/entries/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/approve",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/publish",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/fares/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/lines",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/lines",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/lines",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/lines",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001/stations",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001/stations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/lines/00000000-0000-0000-0000-000000000001/stations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/stations",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/stations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/stations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/stations",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/stations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/stations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "DELETE",
+    "path": "/api/v1/admin/stations/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/products",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/products",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/products",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/products",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/products/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/products/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/products/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/calendars",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001/approve",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001/publish",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/schedules/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/approve",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/publish",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/cancel",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/cancel",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/00000000-0000-0000-0000-000000000001/cancel",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/trainsets",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trip-load/trainsets/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trip-load/trainsets/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trip-load/trainsets/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles/00000000-0000-0000-0000-000000000001/approve",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles/00000000-0000-0000-0000-000000000001/approve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles/00000000-0000-0000-0000-000000000001/publish",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/profiles/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trip-load",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/observations",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/observations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/observations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/eta",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/eta",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trip-load/eta",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/allocations",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/allocations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/allocations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/accounts",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/accounts",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/accounts",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/roles",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/roles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/roles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/accounts/00000000-0000-0000-0000-000000000001/roles",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/accounts/00000000-0000-0000-0000-000000000001/roles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/accounts/00000000-0000-0000-0000-000000000001/roles",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/accounts/00000000-0000-0000-0000-000000000001/status",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/accounts/00000000-0000-0000-0000-000000000001/status",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/accounts/00000000-0000-0000-0000-000000000001/status",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/passengers/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/passengers/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/passengers/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/passengers/00000000-0000-0000-0000-000000000001",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/passengers/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/passengers/00000000-0000-0000-0000-000000000001",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/metro/lines/00000000-0000-0000-0000-000000000001/geometry",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/metro/lines/00000000-0000-0000-0000-000000000001/geometry",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/metro/lines/00000000-0000-0000-0000-000000000001/geometry",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/metro/lines/00000000-0000-0000-0000-000000000001/color",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/metro/lines/00000000-0000-0000-0000-000000000001/color",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/metro/lines/00000000-0000-0000-0000-000000000001/color",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/eta",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/eta",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/eta",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/load",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/load",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/load",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/status",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/status",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "PUT",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/status",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/operations",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/operations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/trips/00000000-0000-0000-0000-000000000001/operations",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/disruptions",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/disruptions",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "GET",
+    "path": "/api/v1/admin/disruptions",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions/00000000-0000-0000-0000-000000000001/publish",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions/00000000-0000-0000-0000-000000000001/publish",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions/00000000-0000-0000-0000-000000000001/resolve",
+    "status": 401
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions/00000000-0000-0000-0000-000000000001/resolve",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-admin-route-matrix",
+    "method": "POST",
+    "path": "/api/v1/admin/disruptions/00000000-0000-0000-0000-000000000001/resolve",
+    "status": 403
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 201
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "POST",
+    "path": "/api/v1/auth/verify-email",
+    "status": 204
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "POST",
+    "path": "/api/v1/orders",
+    "status": 201
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "POST",
+    "path": "/api/v1/orders/980c691e-255d-4ab7-a846-c5c40e903271/confirm",
+    "status": 200
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "POST",
+    "path": "/api/v1/payments",
+    "status": 201
+  },
+  {
+    "case": "BOOKING-payment-issuance-replay",
+    "method": "GET",
+    "path": "/api/v1/tickets",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "POST",
+    "path": "/api/v1/auth/register",
+    "status": 201
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "POST",
+    "path": "/api/v1/auth/verify-email",
+    "status": 204
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "GET",
+    "path": "/api/v1/orders/980c691e-255d-4ab7-a846-c5c40e903271",
+    "status": 403
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "GET",
+    "path": "/api/v1/payments/a6309dde-4903-49b3-bd54-2d61bfa78a1d",
+    "status": 404
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "GET",
+    "path": "/api/v1/tickets/556473ba-ea53-4a79-9b6d-fc22c4106738",
+    "status": 404
+  },
+  {
+    "case": "SECURITY-ownership",
+    "method": "GET",
+    "path": "/api/v1/tickets/556473ba-ea53-4a79-9b6d-fc22c4106738/qr",
+    "status": 404
+  },
+  {
+    "case": "GATE-entry-replay-exit",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "GATE-entry-replay-exit",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "GATE-entry-replay-exit",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "GATE-entry-replay-exit",
+    "method": "POST",
+    "path": "/api/v1/gate/scans",
+    "status": 200
+  },
+  {
+    "case": "GATE-entry-replay-exit",
+    "method": "POST",
+    "path": "/api/v1/gate/scans",
+    "status": 200
+  },
+  {
+    "case": "GATE-entry-replay-exit",
+    "method": "POST",
+    "path": "/api/v1/gate/scans",
+    "status": 200
+  },
+  {
+    "case": "STAFF-camera-denied",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "STAFF-camera-denied",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "STAFF-camera-denied",
+    "method": "GET",
+    "path": "/api/v1/stations",
+    "status": 200
+  },
+  {
+    "case": "STAFF-audited-lookup",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "STAFF-audited-lookup",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "STAFF-audited-lookup",
+    "method": "POST",
+    "path": "/api/v1/gate/lookup",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "POST",
+    "path": "/api/v1/auth/login",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/auth/me",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "POST",
+    "path": "/api/v1/admin/notices",
+    "status": 201
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/914fa4a2-caa7-42c3-b2c5-b146738f3ed8/publish",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/service-status",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "POST",
+    "path": "/api/v1/admin/notices/914fa4a2-caa7-42c3-b2c5-b146738f3ed8/cancel",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/service-status",
+    "status": 200
+  },
+  {
+    "case": "ADMIN-notice-publish-cancel",
+    "method": "GET",
+    "path": "/api/v1/admin/notices",
+    "status": 200
+  }
+]
