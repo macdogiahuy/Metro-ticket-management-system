@@ -1,0 +1,105 @@
+name: QA-02 Newman API Regression
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev, "feature/**"]
+
+jobs:
+  newman-regression:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install and start PostgreSQL 17
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-17
+          database_port="$(pg_lsclusters --no-header | awk '$1 == "17" && $2 == "main" { print $3 }')"
+          if [[ -z "${database_port}" ]]; then
+            sudo pg_createcluster 17 main --port 55432 --start
+            database_port="$(pg_lsclusters --no-header | awk '$1 == "17" && $2 == "main" { print $3 }')"
+          else
+            sudo pg_ctlcluster 17 main start || true
+          fi
+          database_name="metro_qa02_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          database_password="$(openssl rand -hex 32)"
+          echo "::add-mask::${database_password}"
+          sudo -u postgres psql --port "${database_port}" -v ON_ERROR_STOP=1 \
+            --command "CREATE ROLE metro_qa LOGIN PASSWORD '${database_password}'"
+          sudo -u postgres createdb --port "${database_port}" --owner=metro_qa "${database_name}"
+          {
+            echo "PGHOST=127.0.0.1"
+            echo "PGPORT=${database_port}"
+            echo "PGDATABASE=${database_name}"
+            echo "PGUSER=metro_qa"
+            echo "PGPASSWORD=${database_password}"
+            echo "ConnectionStrings__DefaultConnection=Host=127.0.0.1;Port=${database_port};Database=${database_name};Username=metro_qa;Password=${database_password};Include Error Detail=false"
+          } >> "${GITHUB_ENV}"
+      - name: Deploy schema and demo seed
+        shell: bash
+        run: |
+          set -euo pipefail
+          psql -v ON_ERROR_STOP=1 -f infra/database/deploy.sql
+          psql -v ON_ERROR_STOP=1 -f infra/database/demo_seed.sql
+      - name: Build backend
+        working-directory: backend
+        run: |
+          dotnet restore Metro.sln
+          dotnet build Metro.sln --configuration Release --no-restore --warnaserror
+      - name: Run API + Newman 6-scenario regression
+        shell: bash
+        run: |
+          set -euo pipefail
+          qr_key="$(openssl rand -base64 32)"
+          webhook_secret="$(openssl rand -hex 24)"
+          echo "::add-mask::${qr_key}"
+          echo "::add-mask::${webhook_secret}"
+
+          node -e "require('http').createServer((_,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({resultCode:0,orderId:'MOMO-CI-'+Date.now(),payUrl:'http://127.0.0.1:5199/pay'}));}).listen(5199,'127.0.0.1')" &
+          MOMO_PID=$!
+
+          ASPNETCORE_ENVIRONMENT=Development \
+          ASPNETCORE_URLS=http://127.0.0.1:5192 \
+          TicketQr__ActiveKeyId=v1 \
+          TicketQr__Keys__v1="${qr_key}" \
+          Payment__Provider=MOMO_TEST \
+          Payment__Endpoint=http://127.0.0.1:5199/create \
+          Payment__PartnerCode=MOMO_MOCK \
+          Payment__AccessKey=qa02-ci-access \
+          Payment__SecretKey=qa02-ci-secret \
+          Payment__WebhookSecret="${webhook_secret}" \
+          dotnet backend/src/Metro.API/bin/Release/net9.0/Metro.API.dll &
+          API_PID=$!
+          trap 'kill ${API_PID} ${MOMO_PID} 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:5192/health/live > /dev/null; then break; fi
+            sleep 1
+          done
+
+          npx --yes newman@6.2.3 run docs/postman/Metro.QA02.Regression.postman_collection.json \
+            --env-var baseUrl=http://127.0.0.1:5192 \
+            --env-var webhookSecret="${webhook_secret}" \
+            --reporters cli,junit,json \
+            --reporter-junit-export "${RUNNER_TEMP}/newman-report.xml" \
+            --reporter-json-export "${RUNNER_TEMP}/newman-report.json"
+      - name: Upload Newman report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: newman-regression-report
+          path: |
+            ${{ runner.temp }}/newman-report.xml
+            ${{ runner.temp }}/newman-report.json
+          if-no-files-found: warn
