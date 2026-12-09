@@ -274,7 +274,7 @@
               "const crypto = require('crypto-js');",
               "const raw = JSON.stringify({ eventId: 'evt-' + Date.now(), idempotencyKey: 'wh-' + Date.now(), paymentId: pm.collectionVariables.get('paymentId'), amount: Number(pm.collectionVariables.get('paymentAmount')), currency: 'VND' });",
               "pm.request.body.raw = raw;",
-              "const sig = crypto.HmacSHA256(raw, pm.collectionVariables.get('webhookSecret')).toString(crypto.enc.Hex);",
+              "const sig = crypto.HmacSHA256(raw, pm.variables.get('webhookSecret')).toString(crypto.enc.Hex);",
               "pm.request.headers.upsert({ key: 'X-MoMo-Signature', value: sig });"
             ] } },
             { "listen": "test", "script": { "type": "text/javascript", "exec": [
