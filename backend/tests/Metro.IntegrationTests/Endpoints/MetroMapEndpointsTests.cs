@@ -154,6 +154,124 @@ public sealed class MetroMapEndpointsTests(MetroWebApplicationFactory factory)
         Assert.DoesNotContain(seed.Admin.Password, logs, StringComparison.Ordinal);
     }
 
+    [PostgreSqlFact]
+    [Trait("Category", "PostgreSQL")]
+    public async Task Station_reference_returns_published_content_and_empty_collections_without_leaks()
+    {
+        var seed = await SeedAsync();
+        await SeedReferenceAsync(seed);
+        using var client = factory.CreateClient();
+
+        var response = await client.GetAsync($"/api/v1/metro/stations/{seed.S1}/reference?operatorCode={seed.Code}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var root = doc.RootElement;
+        Assert.Equal(seed.Code, root.GetProperty("operatorCode").GetString());
+        Assert.Equal("MAP-S1", root.GetProperty("stationCode").GetString());
+        Assert.Equal("Cat Linh", root.GetProperty("stationName").GetString());
+
+        var amenities = root.GetProperty("amenities").EnumerateArray().ToArray();
+        Assert.Equal(2, amenities.Length);
+        Assert.Equal("ELEV", amenities[0].GetProperty("code").GetString());
+        Assert.Equal("Thang máy", amenities[0].GetProperty("name").GetString());
+        Assert.True(amenities[0].GetProperty("isAvailable").GetBoolean());
+        Assert.False(amenities[1].GetProperty("isAvailable").GetBoolean());
+        Assert.Equal("Đang bảo trì", amenities[1].GetProperty("note").GetString());
+
+        var exits = root.GetProperty("exits").EnumerateArray().ToArray();
+        Assert.Equal(2, exits.Length);
+        Assert.Equal("A", exits[0].GetProperty("exitCode").GetString());
+        Assert.Equal("Giảng Võ", exits[0].GetProperty("name").GetString());
+        Assert.Equal("B", exits[1].GetProperty("exitCode").GetString());
+
+        var images = root.GetProperty("images").EnumerateArray().ToArray();
+        Assert.Equal(2, images.Length);
+        Assert.Equal("https://example.invalid/main.jpg", images[0].GetProperty("url").GetString());
+        Assert.Equal("Sảnh chính", images[0].GetProperty("altText").GetString());
+
+        var busRoutes = root.GetProperty("busRoutes").EnumerateArray().ToArray();
+        var bus = Assert.Single(busRoutes);
+        Assert.Equal("B01", bus.GetProperty("code").GetString());
+        Assert.Equal("Bến xe Giáp Bát", bus.GetProperty("name").GetString());
+        Assert.Equal("Hướng Giáp Bát", bus.GetProperty("directionNote").GetString());
+
+        var pois = root.GetProperty("pois").EnumerateArray().ToArray();
+        var poi = Assert.Single(pois);
+        Assert.Equal($"ho-hoang-cau-{seed.Suffix.ToLowerInvariant()}", poi.GetProperty("slug").GetString());
+        Assert.Equal("park", poi.GetProperty("categoryCode").GetString());
+        Assert.Equal("Công viên", poi.GetProperty("categoryName").GetString());
+        var hours = poi.GetProperty("openingHours").EnumerateArray().Select(x => x.GetString()).ToArray();
+        Assert.Single(hours);
+        Assert.Equal("06:00-22:00", hours[0]);
+
+        var empty = await client.GetAsync($"/api/v1/metro/stations/{seed.S3}/reference?operatorCode={seed.Code}");
+        Assert.Equal(HttpStatusCode.OK, empty.StatusCode);
+        using var emptyDoc = JsonDocument.Parse(await empty.Content.ReadAsStringAsync());
+        foreach (var name in new[] { "amenities", "exits", "images", "busRoutes", "pois" })
+            Assert.Equal(0, emptyDoc.RootElement.GetProperty(name).GetArrayLength());
+
+        // Reference rows bump operation_revisions, so the cached response is rebuilt.
+        await Sql("""
+            INSERT INTO metro.station_images(operator_id,station_id,url,alt_text,sort_order)
+            VALUES(@op,@station,'https://example.invalid/extra.jpg','Lối ra',2)
+            """, ("op", seed.OperatorId), ("station", seed.S1));
+        var refreshed = await client.GetAsync($"/api/v1/metro/stations/{seed.S1}/reference?operatorCode={seed.Code}");
+        using var refreshedDoc = JsonDocument.Parse(await refreshed.Content.ReadAsStringAsync());
+        Assert.Equal(3, refreshedDoc.RootElement.GetProperty("images").GetArrayLength());
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await client.GetAsync($"/api/v1/metro/stations/{Guid.Empty}/reference?operatorCode={seed.Code}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await client.GetAsync($"/api/v1/metro/stations/{Guid.NewGuid()}/reference?operatorCode={seed.Code}")).StatusCode);
+    }
+
+    private static async Task SeedReferenceAsync(Seed seed)
+    {
+        var suffix = seed.Suffix;
+        var elevator = Guid.NewGuid();
+        var parking = Guid.NewGuid();
+        var activeBus = Guid.NewGuid();
+        var suspendedBus = Guid.NewGuid();
+        var category = Guid.NewGuid();
+        var activePoi = Guid.NewGuid();
+        var hiddenPoi = Guid.NewGuid();
+
+        await Sql("""
+            INSERT INTO metro.amenity_types(id,operator_id,code,name,sort_order,status) VALUES
+            (@elevator,@op,'ELEV','Thang máy',0,'ACTIVE'),
+            (@parking,@op,'PARK','Bãi đỗ xe',1,'ACTIVE');
+            INSERT INTO metro.station_amenities(operator_id,station_id,amenity_type_id,is_available,note) VALUES
+            (@op,@station,@elevator,true,NULL),
+            (@op,@station,@parking,false,'Đang bảo trì');
+            INSERT INTO metro.station_exits(operator_id,station_id,exit_code,name,sort_order) VALUES
+            (@op,@station,'B','Hào Nam',1),
+            (@op,@station,'A','Giảng Võ',0);
+            INSERT INTO metro.station_images(operator_id,station_id,url,alt_text,sort_order) VALUES
+            (@op,@station,'https://example.invalid/second.jpg',NULL,1),
+            (@op,@station,'https://example.invalid/main.jpg','Sảnh chính',0);
+            INSERT INTO metro.bus_routes(id,operator_id,code,name,status) VALUES
+            (@activeBus,@op,'B01','Bến xe Giáp Bát','ACTIVE'),
+            (@suspendedBus,@op,'B02','Tuyến tạm ngừng','SUSPENDED');
+            INSERT INTO metro.station_bus_routes(operator_id,station_id,bus_route_id,direction_note) VALUES
+            (@op,@station,@activeBus,'Hướng Giáp Bát'),
+            (@op,@station,@suspendedBus,NULL);
+            INSERT INTO metro.poi_categories(id,operator_id,code,name,sort_order) VALUES
+            (@category,@op,'park','Công viên',0);
+            INSERT INTO metro.pois(id,operator_id,category_id,slug,name,address,opening_hours,status) VALUES
+            (@activePoi,@op,@category,@slug,'Hồ Hoàng Cầu','Đống Đa, Hà Nội','["06:00-22:00"]'::jsonb,'ACTIVE'),
+            (@hiddenPoi,@op,@category,@hiddenSlug,'POI ẩn',NULL,'[]'::jsonb,'HIDDEN');
+            INSERT INTO metro.station_pois(operator_id,station_id,poi_id,sort_order) VALUES
+            (@op,@station,@activePoi,0),
+            (@op,@station,@hiddenPoi,1);
+            """,
+            ("op", seed.OperatorId), ("station", seed.S1),
+            ("elevator", elevator), ("parking", parking),
+            ("activeBus", activeBus), ("suspendedBus", suspendedBus),
+            ("category", category), ("activePoi", activePoi), ("hiddenPoi", hiddenPoi),
+            ("slug", $"ho-hoang-cau-{suffix.ToLowerInvariant()}"),
+            ("hiddenSlug", $"poi-an-{suffix.ToLowerInvariant()}"));
+    }
+
     private static object GeometryBody() => new
     {
         direction = (short)0,
@@ -229,7 +347,7 @@ public sealed class MetroMapEndpointsTests(MetroWebApplicationFactory factory)
             VALUES(@op,@line,0,'{"type":"LineString","coordinates":[[105.8,21.0],[106.0,21.1]]}'::jsonb,
                    'VERIFIED_IMPORT','Synthetic test geometry')
             """, ("op", op), ("line", line1));
-        return new(suffix, code, op, line1, line2, s1, passenger, admin);
+        return new(suffix, code, op, line1, line2, s1, s3, passenger, admin);
     }
 
     private static async Task<Actor> CreateUserAsync(
@@ -248,5 +366,5 @@ public sealed class MetroMapEndpointsTests(MetroWebApplicationFactory factory)
     }
 
     private sealed record Actor(string Id, string Email, string Password);
-    private sealed record Seed(string Suffix, string Code, Guid OperatorId, Guid Line1, Guid Line2, Guid S1, Actor Passenger, Actor Admin);
+    private sealed record Seed(string Suffix, string Code, Guid OperatorId, Guid Line1, Guid Line2, Guid S1, Guid S3, Actor Passenger, Actor Admin);
 }

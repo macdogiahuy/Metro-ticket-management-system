@@ -58,6 +58,98 @@ public sealed class MetroMapService(
             ?? throw new MetroMapException("STATION_NOT_FOUND", StatusCodes.Status404NotFound, "Station was not found.");
     }
 
+    public async Task<MetroStationReferenceResponse> GetStationReferenceAsync(
+        Guid stationId, string? operatorCode, CancellationToken ct)
+    {
+        if (stationId == Guid.Empty)
+            throw new MetroMapException("INVALID_STATION_ID", StatusCodes.Status400BadRequest, "stationId is required.");
+        var op = await ResolveOperatorAsync(operatorCode, ct);
+        if (op is null) throw new MetroMapException("STATION_NOT_FOUND", StatusCodes.Status404NotFound, "Station was not found.");
+        var station = await db.Stations.AsNoTracking()
+            .Where(s => s.Id == stationId && s.OperatorId == op.Value.Id)
+            .Select(s => new ValueTuple<string, string>(s.Code, s.Name)).SingleOrDefaultAsync(ct);
+        if (station == default)
+            throw new MetroMapException("STATION_NOT_FOUND", StatusCodes.Status404NotFound, "Station was not found.");
+        var revision = await RevisionAsync(op.Value.Id, ct);
+        return await cache.GetOrCreateAsync(
+            $"metro:station-reference:{op.Value.Id:N}:{stationId:N}:rev={revision}", Ttl,
+            async token => await LoadStationReferenceAsync(op.Value, stationId, station, token), ct);
+    }
+
+    private async Task<MetroStationReferenceResponse> LoadStationReferenceAsync(
+        (Guid Id, string Code) op, Guid stationId, (string Code, string Name) station, CancellationToken ct)
+    {
+        var amenities = await db.Database.SqlQuery<AmenityRow>($"""
+            SELECT a.code AS "Code", a.name AS "Name", sa.is_available AS "IsAvailable", sa.note AS "Note"
+            FROM metro.station_amenities sa
+            JOIN metro.amenity_types a ON a.operator_id = sa.operator_id AND a.id = sa.amenity_type_id
+            WHERE sa.operator_id = {op.Id} AND sa.station_id = {stationId} AND a.status = 'ACTIVE'
+            ORDER BY a.sort_order, a.code
+            """).ToListAsync(ct);
+
+        var exits = await db.Database.SqlQuery<ExitRow>($"""
+            SELECT exit_code AS "ExitCode", name AS "Name"
+            FROM metro.station_exits
+            WHERE operator_id = {op.Id} AND station_id = {stationId}
+            ORDER BY sort_order, exit_code
+            """).ToListAsync(ct);
+
+        var images = await db.Database.SqlQuery<ImageRow>($"""
+            SELECT url AS "Url", alt_text AS "AltText"
+            FROM metro.station_images
+            WHERE operator_id = {op.Id} AND station_id = {stationId}
+            ORDER BY sort_order, url
+            """).ToListAsync(ct);
+
+        var busRoutes = await db.Database.SqlQuery<BusRouteRow>($"""
+            SELECT b.code AS "Code", b.name AS "Name", sbr.direction_note AS "DirectionNote"
+            FROM metro.station_bus_routes sbr
+            JOIN metro.bus_routes b ON b.operator_id = sbr.operator_id AND b.id = sbr.bus_route_id
+            WHERE sbr.operator_id = {op.Id} AND sbr.station_id = {stationId} AND b.status = 'ACTIVE'
+            ORDER BY b.code
+            """).ToListAsync(ct);
+
+        var pois = await db.Database.SqlQuery<PoiRow>($"""
+            SELECT p.slug AS "Slug", p.name AS "Name", p.address AS "Address",
+                   p.thumbnail_url AS "ThumbnailUrl", c.code AS "CategoryCode",
+                   c.name AS "CategoryName", c.icon_url AS "CategoryIconUrl",
+                   p.opening_hours::text AS "OpeningHoursJson"
+            FROM metro.station_pois sp
+            JOIN metro.pois p ON p.operator_id = sp.operator_id AND p.id = sp.poi_id
+            LEFT JOIN metro.poi_categories c ON c.operator_id = p.operator_id AND c.id = p.category_id
+            WHERE sp.operator_id = {op.Id} AND sp.station_id = {stationId} AND p.status = 'ACTIVE'
+            ORDER BY sp.sort_order, p.name
+            """).ToListAsync(ct);
+
+        return new MetroStationReferenceResponse(
+            op.Code, DateTime.UtcNow, stationId, station.Code, station.Name,
+            amenities.Select(a => new MetroStationAmenityItem(a.Code, a.Name, a.IsAvailable, a.Note)).ToArray(),
+            exits.Select(e => new MetroStationExitItem(e.ExitCode, e.Name)).ToArray(),
+            images.Select(i => new MetroStationImageItem(i.Url, i.AltText)).ToArray(),
+            busRoutes.Select(b => new MetroStationBusRouteItem(b.Code, b.Name, b.DirectionNote)).ToArray(),
+            pois.Select(p => new MetroStationPoiItem(p.Slug, p.Name, p.Address, p.ThumbnailUrl,
+                p.CategoryCode, p.CategoryName, p.CategoryIconUrl, ParseOpeningHours(p.OpeningHoursJson))).ToArray());
+    }
+
+    /// <summary>opening_hours is a JSONB array of published strings; ignore malformed rows
+    /// instead of failing the whole station view.</summary>
+    private static IReadOnlyList<string> ParseOpeningHours(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return [];
+            return doc.RootElement.EnumerateArray()
+                .Where(item => item.ValueKind == JsonValueKind.String)
+                .Select(item => item.GetString()!)
+                .ToArray();
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
     public async Task<MetroLineDetailResponse> GetLineAsync(Guid lineId, string? operatorCode, CancellationToken ct)
     {
         var op = await ResolveOperatorAsync(operatorCode, ct);
@@ -168,4 +260,11 @@ public sealed class MetroMapService(
     }
 
     private sealed record GeometryRow(Guid LineId, short Direction, string Geometry, string Source, DateTime UpdatedAt);
+    private sealed record AmenityRow(string Code, string Name, bool IsAvailable, string? Note);
+    private sealed record ExitRow(string ExitCode, string Name);
+    private sealed record ImageRow(string Url, string? AltText);
+    private sealed record BusRouteRow(string Code, string Name, string? DirectionNote);
+    private sealed record PoiRow(
+        string Slug, string Name, string? Address, string? ThumbnailUrl,
+        string? CategoryCode, string? CategoryName, string? CategoryIconUrl, string OpeningHoursJson);
 }

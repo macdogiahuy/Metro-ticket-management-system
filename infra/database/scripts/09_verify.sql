@@ -46,6 +46,12 @@ BEGIN
     IF NOT EXISTS(SELECT 1 FROM metro.schema_migrations WHERE version=17 AND name='017_gate_support_review.sql') THEN
         RAISE EXCEPTION 'Missing BE-10 support review migration 017';
     END IF;
+    IF NOT EXISTS(SELECT 1 FROM metro.schema_migrations WHERE version=20 AND name='020_reference_content.sql')
+       OR (SELECT count(*) FROM information_schema.tables WHERE table_schema='metro' AND table_name IN (
+            'amenity_types','station_amenities','station_exits','station_images',
+            'bus_routes','station_bus_routes','poi_categories','pois','station_pois')) <> 9 THEN
+        RAISE EXCEPTION 'Missing published reference content migration 020';
+    END IF;
     IF (SELECT count(*) FROM information_schema.columns WHERE table_schema='metro' AND table_name='payments'
         AND column_name IN ('attempt_number','checkout_url')) <> 2
        OR to_regclass('metro.uq_booking_payment_attempt') IS NULL THEN

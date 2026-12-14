@@ -33,6 +33,20 @@ export type UpsertLineGeometryRequest = {
 export type MetroMapResponse = { operatorCode: string; dataAsOf: string; stations: MetroMapStation[]; lines: MetroMapLine[];
   geometries: MetroMapGeometry[]; stationsWithoutCoordinates: number };
 export type MetroStationSearchResponse = { query: string; total: number; items: MetroMapStation[] };
+export type MetroStationAmenity = { code: string; name: string; isAvailable: boolean; note?: string | null };
+export type MetroStationExit = { exitCode: string; name: string };
+export type MetroStationImage = { url: string; altText?: string | null };
+export type MetroStationBusRoute = { code: string; name: string; directionNote?: string | null };
+export type MetroStationPoi = {
+  slug: string; name: string; address?: string | null; thumbnailUrl?: string | null;
+  categoryCode?: string | null; categoryName?: string | null; categoryIconUrl?: string | null;
+  openingHours: string[];
+};
+export type MetroStationReferenceResponse = {
+  operatorCode: string; dataAsOf: string; stationId: string; stationCode: string; stationName: string;
+  amenities: MetroStationAmenity[]; exits: MetroStationExit[]; images: MetroStationImage[];
+  busRoutes: MetroStationBusRoute[]; pois: MetroStationPoi[];
+};
 
 export type JourneyStop = { stationId: string; code: string; name: string };
 export type JourneyLeg = {
