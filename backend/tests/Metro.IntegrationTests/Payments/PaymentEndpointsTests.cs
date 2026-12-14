@@ -1,7 +1,5 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Metro.Infrastructure.Persistence.Context;
 using Metro.IntegrationTests.Infrastructure;
@@ -28,14 +26,14 @@ public sealed class PaymentEndpointsTests(PaymentTestFactory factory)
         using var paymentDoc = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
         var paymentId = paymentDoc.RootElement.GetProperty("id").GetGuid();
 
-        var body = BuildWebhookBody(paymentId, "evt-1", "idem-1", 15000);
-        var first = await PostWebhookAsync(client, body);
+        var query = BuildWebhookQuery(paymentId, "evt-1", "idem-1", 15000);
+        var first = await PostWebhookAsync(client, query);
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         using var firstDoc = JsonDocument.Parse(await first.Content.ReadAsStringAsync());
         Assert.Equal(1, firstDoc.RootElement.GetProperty("issuedTickets").GetInt32());
 
-        // Exact same callback again → SQL payment_events unique + ON CONFLICT make it a no-op.
-        var second = await PostWebhookAsync(client, body);
+        // Exact same callback again: SQL payment_events unique + ON CONFLICT make it a no-op.
+        var second = await PostWebhookAsync(client, query);
         Assert.Equal(HttpStatusCode.OK, second.StatusCode);
         using var secondDoc = JsonDocument.Parse(await second.Content.ReadAsStringAsync());
         Assert.Equal(1, secondDoc.RootElement.GetProperty("issuedTickets").GetInt32());
@@ -87,34 +85,30 @@ public sealed class PaymentEndpointsTests(PaymentTestFactory factory)
     public async Task Webhook_with_bad_signature_is_rejected()
     {
         using var client = factory.CreateClient();
-        var body = BuildWebhookBody(Guid.NewGuid(), "evt-bad", "idem-bad", 15000);
-        var response = await client.PostAsync("/api/v1/webhooks/momo",
-            new StringContent(body, Encoding.UTF8, "application/json"));
+        var query = BuildWebhookQuery(Guid.NewGuid(), "evt-bad", "idem-bad", 15000, signature: "BAD");
+        var response = await client.GetAsync("/api/v1/webhooks/vnpay?" + query);
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
-    private static async Task<HttpResponseMessage> PostWebhookAsync(HttpClient client, string body)
-    {
-        var signature = Convert.ToHexString(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo")
-        {
-            Content = new StringContent(body, Encoding.UTF8, "application/json"),
-        };
-        request.Headers.TryAddWithoutValidation("X-MoMo-Signature", signature);
-        return await client.SendAsync(request);
-    }
+    private static Task<HttpResponseMessage> PostWebhookAsync(HttpClient client, string signedQuery) =>
+        client.GetAsync("/api/v1/webhooks/vnpay?" + signedQuery);
 
-    private static string BuildWebhookBody(Guid paymentId, string eventId, string idem, long amount) =>
-        JsonSerializer.Serialize(new
+    private static string BuildWebhookQuery(Guid paymentId, string eventId, string idem, long amount, string? signature = null)
+    {
+        var parameters = new Dictionary<string, string>
         {
-            eventId,
-            idempotencyKey = idem,
-            paymentId = paymentId.ToString(),
-            amount,
-            currency = "VND",
-            orderId = "ignored-by-server",
-        });
+            ["vnp_Amount"] = (amount * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={paymentId:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = eventId,
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = idem,
+        };
+        var signed = StubPaymentGateway.BuildSignedQuery(parameters);
+        if (signature is null) return signed;
+        var unsigned = signed[..signed.LastIndexOf("&vnp_SecureHash=", StringComparison.Ordinal)];
+        return $"{unsigned}&vnp_SecureHash={Uri.EscapeDataString(signature)}";
+    }
 
     private async Task<(string UserId, Guid OperatorId, Guid OrderId)> SeedAsync()
     {

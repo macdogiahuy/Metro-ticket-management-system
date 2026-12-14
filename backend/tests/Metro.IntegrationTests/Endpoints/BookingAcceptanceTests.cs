@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -260,7 +260,7 @@ public sealed partial class BookingEndpointsTests
 
     private sealed class TransportFailureGateway : IPaymentGateway
     {
-        public Task<(string ProviderReference, string? CheckoutUrl)> CreateTransactionAsync(string paymentCode, long amountMinor,
+        public Task<(string ProviderReference, string? CheckoutUrl)> CreateTransactionAsync(Guid paymentId, string paymentCode, long amountMinor,
             string idempotencyKey, CancellationToken cancellationToken) => throw new HttpRequestException("Transport unavailable");
         public bool VerifySignature(string rawBody, string signature) => false;
     }
@@ -372,3 +372,4 @@ public sealed partial class BookingEndpointsTests
         await Expect(await buyer.SendAsync(webhook), HttpStatusCode.OK);
     }
 }
+
