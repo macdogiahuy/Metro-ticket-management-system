@@ -365,10 +365,16 @@ public sealed partial class BookingEndpointsTests
         var response = await buyer.PostAsJsonAsync("/api/v1/payments", new CreatePaymentRequest(order.Id, Guid.NewGuid().ToString(), order.OrderVersion));
         await Expect(response, HttpStatusCode.Created);
         var payment = (await response.Content.ReadFromJsonAsync<PaymentResponse>())!;
-        var payload = JsonSerializer.Serialize(new { eventId = Guid.NewGuid().ToString(), idempotencyKey = Guid.NewGuid().ToString(),
-            paymentId = payment.Id.ToString(), amount = payment.AmountMinor, currency = "VND" });
-        using var webhook = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo") { Content = new StringContent(payload, Encoding.UTF8, "application/json") };
-        webhook.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(payload))));
+        var payload = Metro.IntegrationTests.Payments.StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
+        {
+            ["vnp_Amount"] = ((long)(payment.AmountMinor) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={payment.Id:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = (Guid.NewGuid().ToString()).ToString(),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = (Guid.NewGuid().ToString()).ToString(),
+        });
+        using var webhook = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/webhooks/vnpay?{payload}");
         await Expect(await buyer.SendAsync(webhook), HttpStatusCode.OK);
     }
 }

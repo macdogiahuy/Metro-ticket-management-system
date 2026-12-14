@@ -639,7 +639,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('200 webhook processed', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().RspCode).to.eql('00'); });"
+                  "pm.test('200 webhook processed', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().rspCode).to.eql('00'); });"
                 ]
               }
             }
