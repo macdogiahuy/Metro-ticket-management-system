@@ -35,6 +35,31 @@ public sealed record MetroMapGeometry(
 public sealed record MetroStationSearchResponse(
     string Query, int Total, IReadOnlyList<MetroMapStation> Items);
 
+/// <summary>Published station reference content: facilities, exits, images, city bus
+/// connections and nearby points of interest. Empty collections mean the operator has
+/// not published that content for the station; clients must not infer or invent it.</summary>
+public sealed record MetroStationReferenceResponse(
+    string OperatorCode, DateTime DataAsOf,
+    Guid StationId, string StationCode, string StationName,
+    IReadOnlyList<MetroStationAmenityItem> Amenities,
+    IReadOnlyList<MetroStationExitItem> Exits,
+    IReadOnlyList<MetroStationImageItem> Images,
+    IReadOnlyList<MetroStationBusRouteItem> BusRoutes,
+    IReadOnlyList<MetroStationPoiItem> Pois);
+
+public sealed record MetroStationAmenityItem(string Code, string Name, bool IsAvailable, string? Note);
+
+public sealed record MetroStationExitItem(string ExitCode, string Name);
+
+public sealed record MetroStationImageItem(string Url, string? AltText);
+
+public sealed record MetroStationBusRouteItem(string Code, string Name, string? DirectionNote);
+
+public sealed record MetroStationPoiItem(
+    string Slug, string Name, string? Address, string? ThumbnailUrl,
+    string? CategoryCode, string? CategoryName, string? CategoryIconUrl,
+    IReadOnlyList<string> OpeningHours);
+
 public sealed record MetroLineDetailResponse(
     MetroMapLine Line, IReadOnlyList<MetroMapGeometry> Geometries);
 
@@ -51,6 +76,7 @@ public interface IMetroMapService
     Task<MetroMapResponse> GetOverviewAsync(string? operatorCode, CancellationToken ct);
     Task<MetroStationSearchResponse> SearchStationsAsync(string? query, Guid? lineId, string? operatorCode, CancellationToken ct);
     Task<MetroMapStation> GetStationAsync(Guid stationId, string? operatorCode, CancellationToken ct);
+    Task<MetroStationReferenceResponse> GetStationReferenceAsync(Guid stationId, string? operatorCode, CancellationToken ct);
     Task<MetroLineDetailResponse> GetLineAsync(Guid lineId, string? operatorCode, CancellationToken ct);
     Task<MetroLineStationsResponse> GetLineStationsAsync(Guid lineId, string? operatorCode, CancellationToken ct);
 }

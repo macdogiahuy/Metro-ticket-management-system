@@ -29,6 +29,13 @@ public static class MetroMapEndpoints
             .WithName("GetMetroMapStation")
             .Produces<MetroMapStation>().ProducesProblem(StatusCodes.Status400BadRequest).ProducesProblem(StatusCodes.Status404NotFound);
 
+        map.MapGet("/stations/{stationId:guid}/reference", (Guid stationId, string? operatorCode, IMetroMapService service, CancellationToken ct) =>
+                service.GetStationReferenceAsync(stationId, operatorCode, ct))
+            .WithName("GetMetroStationReference")
+            .WithSummary("Published station reference content: amenities, exits, images, city bus routes and nearby POIs")
+            .Produces<MetroStationReferenceResponse>().ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         map.MapGet("/lines/{lineId:guid}", (Guid lineId, string? operatorCode, IMetroMapService service, CancellationToken ct) =>
                 service.GetLineAsync(lineId, operatorCode, ct))
             .WithName("GetMetroMapLine")
