@@ -3,7 +3,7 @@
 Implements UC05/UC06 from SRS v1.2. Authenticate through `/api/v1/auth/login`
 and send `Authorization: Bearer <accessToken>` for every route below.
 
-Migration 019 extends this workflow with CCCD, atomic image submission,
+Migration 020 extends this workflow with CCCD, atomic image submission,
 CHILD_UNDER_6, owner deletion and an optional separate identity registry.
 See [current setup and verification contract](CITIZEN-VERIFICATION.md).
 
@@ -73,8 +73,12 @@ for NEEDS_INFO resubmits the same request as PENDING without erasing its previou
 decision. VERIFIED permits REJECTED (revocation); legacy input REVOKED also stores
 the request as REJECTED while preserving the REVOKED action in its history. Repeated
 and invalid transitions return 409. Student/child approvals require evidence;
-manual decisions require a reason and self-approval is rejected. Approval cannot
-extend past the requested document end date. ELDERLY has no expiry. For ELDERLY
+manual decisions require a reason and self-approval is rejected. Identity registry
+matches never replace student-card or child-certificate review; those submissions
+remain PENDING with MANUAL verification source. Only ELDERLY can auto-approve from
+a registry match. Approval cannot start before today or extend past the requested
+document end date. Student/child approval ends at most twelve months from today.
+ELDERLY has no expiry. For ELDERLY
 and CHILD_UNDER_6 the reviewer must supply documentBirthDate matching the profile;
 the API checks age at the requested start date. Ticketing also rechecks age at
 payment/travel.

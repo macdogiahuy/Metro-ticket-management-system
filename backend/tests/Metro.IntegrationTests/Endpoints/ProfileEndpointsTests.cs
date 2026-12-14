@@ -280,7 +280,32 @@ public sealed partial class ProfileEndpointsTests(MetroWebApplicationFactory fac
             decision = "VERIFIED", reason = "Cannot exceed twelve months", validFrom = today, validTo = today.AddMonths(13)
         }))
             Assert.Equal(HttpStatusCode.BadRequest, beyondYear.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, id, "VERIFIED", "Valid dates")).StatusCode);
+        // Keep the document valid beyond a year so only the twelve-month cap can reject this request.
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.profile_eligibility_requests SET valid_to={today.AddMonths(18)} WHERE id={id}");
+        }
+        using (var beyondYearOnly = await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
+        {
+            decision = "VERIFIED", reason = "Document is valid but approval exceeds twelve months", validFrom = today, validTo = today.AddMonths(13)
+        }))
+            Assert.Equal(HttpStatusCode.BadRequest, beyondYearOnly.StatusCode);
+        // A past start is rejected independently of the document start and end constraints.
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.profile_eligibility_requests SET valid_from={today.AddDays(-2)} WHERE id={id}");
+        }
+        using (var pastStart = await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
+        {
+            decision = "VERIFIED", reason = "Cannot backdate approval", validFrom = today.AddDays(-1), validTo = today.AddMonths(6)
+        }))
+            Assert.Equal(HttpStatusCode.BadRequest, pastStart.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
+        {
+            decision = "VERIFIED", reason = "Exactly twelve months is permitted", validFrom = today, validTo = today.AddMonths(12)
+        })).StatusCode);
     }
 
     [PostgreSqlFact]

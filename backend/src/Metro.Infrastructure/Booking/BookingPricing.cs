@@ -100,7 +100,7 @@ public sealed class BookingPricing(ApplicationDbContext db, ICatalogService cata
         var canApply = evidence is not null && (group != "ELDERLY" ||
             birth <= referenceDate && FareRules.CalculateAgeYears(birth, referenceDate) >= FareRules.ElderlyMinInclusiveAge);
         var freeChild = group == "CHILD_UNDER_6";
-        if (freeChild && evidence is null && await db.EligibilityEvidence.AnyAsync(e => e.UserId == beneficiaryId, ct))
+        if (freeChild && evidence is null && await db.EligibilityEvidence.AnyAsync(e => e.UserId == beneficiaryId && e.Category == "CHILD_UNDER_6", ct))
             throw new BookingException("CHILD_PROFILE_REQUIRED", 422);
         var policies = canApply && !freeChild ? await LoadEligibilityPolicyAsync(group, product.Code, utc, ct) : [];
         var result = calculator.Calculate(new FareCalculationInput(product.Id, product.Code, product.ProductType,

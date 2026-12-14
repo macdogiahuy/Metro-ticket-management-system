@@ -65,8 +65,6 @@ migration ownership and compatibility with the unmerged BE-14 branch. Do not reu
 
 ## Seed data
 
-The demo now uses the [Hanoi Metro station reference](documentation/HANOI-DEMO-STATIONS.md): 12 stations on Line 2A and 8 operating elevated stations on Line 3, with both travel directions. Use `refresh_demo_hanoi_network.sql` for a scoped update of an existing demo network; it does not reset demo credentials or seed transactions. `demo_seed.sql` remains the full fresh-demo setup. Verify with `tests/hanoi_demo_network_test.sql` on a dedicated demo/test database.
-
 No production operator, user, credential, role assignment, fare, timetable, capacity, or retention policy is silently seeded. These values require an approved operator source/version. Test-only deterministic fixtures are under `tests/00_test_fixture.sql` and must never be loaded into production.
 
 ## Transactional API

@@ -58,6 +58,7 @@ public static partial class ProfileEndpoints
         if (!Categories.Contains(category)) errors["category"] = ["Vui lòng chọn nhóm ưu đãi hợp lệ."];
         var startValid = DateOnly.TryParseExact(form["validFrom"], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var start);
         if (!startValid) errors["validFrom"] = ["Vui lòng chọn hiệu lực từ."];
+        else if (category == "ELDERLY" && start < Today) errors["validFrom"] = ["Ngày bắt đầu hiệu lực không được trước hôm nay."];
         DateOnly? end = null;
         if (category != "ELDERLY")
         {
@@ -104,13 +105,15 @@ public static partial class ProfileEndpoints
                     if (match == CitizenMatch.Matched) profile.CitizenIdVerifiedAt = DateTime.UtcNow;
                     db.AuditLogs.Add(Audit(principal, "PROFILE_CITIZEN_ID_SUBMITTED", "user_profiles", profile.UserId, ["citizen_id"], null, HashProfile(profile, null)));
                 }
-                var approved = match == CitizenMatch.Matched;
+                // The registry proves identity/age, not student status or a birth certificate.
+                var approved = category == "ELDERLY" && match == CitizenMatch.Matched;
                 var item = new EligibilityEvidence
                 {
                     Id = requestId, UserId = profile.UserId, Category = category, ValidFrom = start, ValidTo = end,
                     Status = approved ? "VERIFIED" : "PENDING", VerificationSource = approved ? "REGISTRY" : "MANUAL",
                     DecidedAt = approved ? DateTime.UtcNow : null,
                     DecisionReason = approved ? "Thông tin hành khách khớp dữ liệu đối chiếu CCCD."
+                        : match == CitizenMatch.Matched ? "Danh tính đã được đối chiếu CCCD; minh chứng chờ quản trị viên kiểm tra."
                         : citizenId.Length > 0 ? "Chưa kết nối được DB đối chiếu CCCD; hồ sơ chờ quản trị viên kiểm tra." : null,
                 };
                 for (var i = 0; i < uploads.Count; i++)

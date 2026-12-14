@@ -9,7 +9,7 @@ END $$;
 -- not evidence that maker/checker approval was exercised through the UI.
 UPDATE metro.fare_policy_versions SET status = 'PUBLISHED' WHERE code = 'DEMO-FARE';
 UPDATE metro.service_calendars SET status = 'PUBLISHED' WHERE code = 'DEMO-WEEKDAY';
-UPDATE metro.schedule_versions SET status = 'PUBLISHED' WHERE code IN ('HN-2A-SCHEDULE-V1','HN-3-SCHEDULE-V1');
+UPDATE metro.schedule_versions SET status = 'PUBLISHED' WHERE code IN ('DEMO-L1-SCHEDULE-V1','DEMO-L2-SCHEDULE-V1');
 -- A trip for today's manual QR gate flow; the stock demo trips are dated 18/11.
 INSERT INTO metro.capacity_profiles(id,operator_id,code,version,line_id,seated_capacity,standing_capacity,effective_from,created_by_user_id,max_load_kg)
 VALUES('a1000000-0000-0000-0000-000000000003','10000000-0000-0000-0000-000000000018','QA03-KG',1,'20000000-0000-0000-0000-000000000018',100,100,clock_timestamp()-interval '1 day','demo-admin',18000);

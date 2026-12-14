@@ -1,9 +1,0 @@
-BEGIN
-SET
-DO
-                                                     result                                                      
------------------------------------------------------------------------------------------------------------------
- Hanoi demo network: 20 stations, correct names/order in both directions, preserved IDs, no invented interchange
-(1 row)
-
-ROLLBACK

@@ -17,14 +17,14 @@ public sealed partial class ProfileEndpointsTests
 {
     private static string NewCitizenId() => RandomNumberGenerator.GetInt32(0, 1000000000).ToString("D12");
     private static async Task<HttpResponseMessage> SendSubmissionAsync(HttpClient client, string category = "STUDENT",
-        string? citizenId = null, bool includeImage = true, bool includeDates = true)
+        string? citizenId = null, bool includeImage = true, bool includeDates = true, DateOnly? validFrom = null)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent(category), "category");
         if (includeDates)
         {
-            form.Add(new StringContent(today.ToString("yyyy-MM-dd")), "validFrom");
+            form.Add(new StringContent((validFrom ?? today).ToString("yyyy-MM-dd")), "validFrom");
             if (category != "ELDERLY") form.Add(new StringContent(today.AddMonths(3).ToString("yyyy-MM-dd")), "validTo");
         }
         if (citizenId != "") form.Add(new StringContent(citizenId ?? NewCitizenId()), "citizenId");
@@ -63,7 +63,7 @@ public sealed partial class ProfileEndpointsTests
     }
 
     [PostgreSqlFact]
-    public async Task Registry_mismatch_returns_exact_message_and_match_approves_atomically_then_owner_can_delete()
+    public async Task Registry_mismatch_returns_exact_message_and_matched_student_still_requires_admin_review()
     {
         var registry = new StubCitizenRegistry { Result = CitizenMatch.NotFound };
         using var baseApp = CreateApp(new MemoryObjectStorage());
@@ -76,8 +76,9 @@ public sealed partial class ProfileEndpointsTests
         registry.Result = CitizenMatch.Matched;
         using var approved = await ReadJsonAsync(await SendSubmissionAsync(client, citizenId: number), HttpStatusCode.Created);
         var id = approved.RootElement.GetProperty("id").GetGuid();
-        Assert.Equal("VERIFIED", approved.RootElement.GetProperty("status").GetString());
-        Assert.Equal("REGISTRY", approved.RootElement.GetProperty("verificationSource").GetString());
+        Assert.Equal("PENDING", approved.RootElement.GetProperty("status").GetString());
+        Assert.Equal("MANUAL", approved.RootElement.GetProperty("verificationSource").GetString());
+        Assert.Empty(approved.RootElement.GetProperty("decisions").EnumerateArray());
         Assert.Equal("Profile Test Passenger", registry.LastName);
         Assert.Equal(new DateOnly(2000, 1, 1), registry.LastBirthDate);
         using var blocked = await SendSubmissionAsync(client, citizenId: number);
@@ -85,6 +86,9 @@ public sealed partial class ProfileEndpointsTests
         var outsider = await CreatePassengerAsync(app);
         using var other = outsider.Client;
         Assert.Equal(HttpStatusCode.NotFound, (await other.DeleteAsync($"/api/v1/me/eligibility/{id}")).StatusCode);
+        using var admin = await CreateReviewerAsync(app);
+        using var reviewed = await ReadJsonAsync(await DecideAsync(admin, id, "VERIFIED", "Student card reviewed"), HttpStatusCode.OK);
+        Assert.Equal("VERIFIED", reviewed.RootElement.GetProperty("status").GetString());
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/v1/me/eligibility/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/v1/me/eligibility/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/me/eligibility/{id}")).StatusCode);
@@ -94,8 +98,41 @@ public sealed partial class ProfileEndpointsTests
         Assert.Equal("REVOKED", saved.Status);
         Assert.Contains(saved.Decisions, d => d.Status == "VERIFIED");
         Assert.Contains(saved.Decisions, d => d.Status == "REVOKED");
+        Assert.All(saved.Decisions, d => Assert.NotNull(d.ActorUserId));
+        Assert.NotNull((await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().UserProfiles.AsNoTracking()
+            .SingleAsync(p => p.UserId == owner.UserId)).CitizenIdVerifiedAt);
         using var replacement = await SendSubmissionAsync(client, citizenId: number);
         Assert.Equal(HttpStatusCode.Created, replacement.StatusCode);
+    }
+
+    [PostgreSqlFact]
+    public async Task Registry_match_does_not_approve_child_certificate_but_can_verify_elderly_age()
+    {
+        var registry = new StubCitizenRegistry { Result = CitizenMatch.Matched };
+        using var baseApp = CreateApp(new MemoryObjectStorage());
+        using var app = baseApp.WithWebHostBuilder(b => b.ConfigureTestServices(s => { s.RemoveAll<ICitizenRegistry>(); s.AddSingleton<ICitizenRegistry>(registry); }));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        foreach (var category in new[] { "CHILD_UNDER_6", "ELDERLY" })
+        {
+            var owner = await CreatePassengerAsync(app);
+            using var client = owner.Client;
+            var birth = today.AddYears(category == "ELDERLY" ? -65 : -5);
+            Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/me", new { fullName = "Profile Test Passenger", birthDate = birth, locale = "vi-VN" })).StatusCode);
+            if (category == "ELDERLY")
+            {
+                using var backdated = await ReadJsonAsync(await SendSubmissionAsync(client, category, validFrom: today.AddDays(-1)), HttpStatusCode.BadRequest);
+                Assert.True(backdated.RootElement.GetProperty("errors").TryGetProperty("validFrom", out _));
+            }
+            using var created = await ReadJsonAsync(await SendSubmissionAsync(client, category), HttpStatusCode.Created);
+            var elderly = category == "ELDERLY";
+            Assert.Equal(elderly ? "VERIFIED" : "PENDING", created.RootElement.GetProperty("status").GetString());
+            Assert.Equal(elderly ? "REGISTRY" : "MANUAL", created.RootElement.GetProperty("verificationSource").GetString());
+            Assert.Equal(elderly ? 1 : 0, created.RootElement.GetProperty("decisions").GetArrayLength());
+            await using var scope = app.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.NotNull((await db.UserProfiles.SingleAsync(p => p.UserId == owner.UserId)).CitizenIdVerifiedAt);
+            Assert.Equal(elderly ? 2 : 0, await db.Database.SqlQuery<int>($"SELECT count(*)::int AS \"Value\" FROM metro.notifications WHERE recipient_user_id = {owner.UserId} AND notification_type = 'ELIGIBILITY_DECISION'").SingleAsync());
+        }
     }
 
     [PostgreSqlFact]

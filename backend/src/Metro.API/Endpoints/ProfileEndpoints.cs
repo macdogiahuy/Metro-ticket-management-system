@@ -107,8 +107,12 @@ public static partial class ProfileEndpoints
 
     private static Task<bool> IdentityLockedAsync(ApplicationDbContext db, UserProfile profile, CancellationToken ct)
         => profile.CitizenIdVerifiedAt is not null ? Task.FromResult(true) : db.EligibilityEvidence
-            .AnyAsync(x => x.UserId == profile.UserId && (x.Status == "VERIFIED" || x.Status == "REVOKED" && x.DeletedAt == null ||
-                x.Decisions.Any(d => d.Status == "VERIFIED" || d.Status == "REVOKED" && x.DeletedAt == null)), ct);
+            // Deletion ends the concession, but never erases a verified identity.
+            // A revoked, never-approved request only locks identity while retained.
+            .AnyAsync(x => x.UserId == profile.UserId &&
+                (x.Status == "VERIFIED" ||
+                 x.Decisions.Any(d => d.Status == "VERIFIED") ||
+                 (x.DeletedAt == null && (x.Status == "REVOKED" || x.Decisions.Any(d => d.Status == "REVOKED")))), ct);
 
     private static async Task<IResult> GetEligibilityAsync(ClaimsPrincipal principal, ApplicationDbContext db, CancellationToken ct)
         => Results.Ok((await Requests(db).Where(x => x.UserId == UserId(principal) && x.DeletedAt == null).OrderByDescending(x => x.CreatedAt).ToListAsync(ct)).Select(ToResponse));
@@ -262,9 +266,9 @@ public static partial class ProfileEndpoints
             {
                 if (item.UserId == UserId(principal)) return Conflict("SELF_REVIEW_NOT_ALLOWED", "An administrator cannot approve their own concession request.");
                 if (item.Category != "ELDERLY" && !item.Attachments.Any(x => x.ObjectKey != null && x.ReplacedAt == null)) return Conflict("EVIDENCE_REQUIRED", "Upload supporting evidence before approval.");
-                if ((item.Category != "ELDERLY" && end is null) || end < start ||
-                    item.ValidFrom is { } docStart && start < docStart || item.ValidTo is { } docExpiry && end > docExpiry)
-                    return Invalid("INVALID_ELIGIBILITY_VALIDITY", "Ngày hiệu lực phải hợp lệ và không vượt quá thời hạn minh chứng đã đăng ký.");
+                if (start < Today || (item.Category != "ELDERLY" && (end is null || end > Today.AddMonths(12))) || end < start ||
+                    (item.ValidFrom is { } docStart && start < docStart) || (item.ValidTo is { } docExpiry && end > docExpiry))
+                    return Invalid("INVALID_ELIGIBILITY_VALIDITY", "Ngày bắt đầu không trước hôm nay; hiệu lực không vượt quá 12 tháng (trừ người cao tuổi) và thời hạn minh chứng đã đăng ký.");
                 if (!Categories.Contains(item.Category)) return Invalid("INVALID_ELIGIBILITY", "Unsupported concession category.");
                 if (await HasActiveEligibilityAsync(db, item.UserId, item.Id, ct))
                     return Conflict("ELIGIBILITY_ALREADY_ACTIVE", "Bạn đã có một hồ sơ ưu tiên đang hoạt động.");

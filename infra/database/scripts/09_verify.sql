@@ -14,11 +14,11 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 12) THEN
         RAISE EXCEPTION 'Migration 012 is not installed';
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 19)
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 20 AND name = '020_profile_citizen_verification.sql')
        OR (SELECT count(*) FROM information_schema.columns
            WHERE table_schema='metro' AND table_name='profile_eligibility_requests'
              AND column_name IN ('deleted_at','verification_source')) <> 2 THEN
-        RAISE EXCEPTION 'Missing CCCD/profile verification migration 019';
+        RAISE EXCEPTION 'Missing CCCD/profile verification migration 020';
     END IF;
 
     IF to_regclass('metro.ticket_issuance_jobs') IS NULL OR to_regclass('metro.ticket_issue_requests') IS NULL THEN

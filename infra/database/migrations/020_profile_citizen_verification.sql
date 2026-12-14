@@ -41,7 +41,7 @@ BEGIN
     -- Row locks serialize deletion with confirmation without changing the existing
     -- beneficiary/order advisory-lock order. Already confirmed orders are untouched.
     FOR request IN SELECT * FROM metro.profile_eligibility_requests
-        WHERE user_id=NEW.beneficiary_user_id FOR SHARE
+        WHERE user_id=NEW.beneficiary_user_id AND category='CHILD_UNDER_6' FOR SHARE
     LOOP
         has_profile := true;
         IF request.category='CHILD_UNDER_6' AND request.status='VERIFIED' AND request.deleted_at IS NULL

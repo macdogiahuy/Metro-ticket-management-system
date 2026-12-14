@@ -147,6 +147,9 @@ public sealed partial class BookingEndpointsTests
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var birth = seed.Date.AddYears(-4);
         await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.user_profiles SET birth_date={birth} WHERE user_id={seed.Recipient}");
+        // An unrelated category must not disable the established guardian free-ticket flow,
+        // either in pricing or in the free-confirmation database trigger.
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO metro.profile_eligibility_requests(user_id,category,status) VALUES ({seed.Recipient},'STUDENT','PENDING')");
         var childInput = new BookingSelection(seed.Single, seed.Recipient, seed.Date, seed.Origin, seed.Destination, EligibilityGroup: "CHILD_UNDER_6");
         var create = $"/api/v1/orders?operatorCode={seed.Code}";
         await Expect(await Send(guardian, HttpMethod.Post, create, childInput), HttpStatusCode.Forbidden);

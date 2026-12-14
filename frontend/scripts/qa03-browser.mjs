@@ -91,7 +91,7 @@ async function request(ctx, method, path, token, data, headers = {}) {
 }
 async function antSelect(page, field, text) {
   phase = `choose option ${text}`;
-  const index = text.endsWith('(HN-2A-S01)') ? 0 : 1;
+  const index = text.endsWith('(DEMO-L1-S01)') ? 0 : 1;
   await field.focus();
   await field.press('ArrowDown');
   await page.waitForTimeout(200);
@@ -137,7 +137,7 @@ try {
     assert.equal((await quote.json()).totalAmountMinor, 15000);
     await page.locator('.journey-results').waitFor();
     assert.equal(Number(sql('select count(*) from metro.orders')), before);
-    return { fare: 15000, ordersBefore: before, ordersAfter: before, fixture: 'HN-2A-S01 → S02 (không phải NET/F1 của QA-01)' };
+    return { fare: 15000, ordersBefore: before, ordersAfter: before, fixture: 'DEMO-L1-S01 → S02 (không phải NET/F1 của QA-01)' };
   });
   await run('AUTH-validation', ['TC-UC01-02 (UI subset)'], 'Form rỗng/mật khẩu yếu bị chặn trước khi gửi API', async page => {
     await page.goto(base + '/login');
@@ -256,8 +256,8 @@ try {
     assert.equal((await request(ctx, 'POST', '/api/v1/auth/verify-email', undefined, { email, code: registered.body.devVerificationCode })).status, 204);
     const tokens = await login(page, 'passenger', '/app/bookings', email);
     await page.getByPlaceholder('UUID sản phẩm vé lượt / ngày / tuần / tháng').fill('70000000-0000-0000-0000-000000000018');
-    await antSelect(page, page.getByRole('combobox').nth(0), 'Cát Linh (HN-2A-S01)');
-    await antSelect(page, page.getByRole('combobox').nth(1), 'La Thành (HN-2A-S02)');
+    await antSelect(page, page.getByRole('combobox').nth(0), 'Cát Linh (DEMO-L1-S01)');
+    await antSelect(page, page.getByRole('combobox').nth(1), 'La Thanh (DEMO-L1-S02)');
     const orderResponse = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === '/api/v1/orders');
     phase = 'create order';
     await page.getByRole('button', { name: 'Tạo đơn nháp' }).click();
@@ -326,7 +326,7 @@ try {
         return await reader.scanFile(new File([Uint8Array.from(atob(png), c => c.charCodeAt(0))], 'qa-local.png', { type: 'image/png' }), false);
       } finally { element.remove(); }
     }, issued.png);
-    await antSelect(page, page.getByLabel('Nhà ga', { exact: true }), 'Cát Linh (HN-2A-S01)');
+    await antSelect(page, page.getByLabel('Nhà ga', { exact: true }), 'Cát Linh (DEMO-L1-S01)');
     await page.getByLabel('Mã chuyến dự kiến cho cổng vào', { exact: true }).fill('a2000000-0000-0000-0000-000000000003');
     async function scan(expected) {
       await page.getByLabel('Mã QR vé chính', { exact: true }).fill(qrToken);
@@ -342,7 +342,7 @@ try {
     await shot(page, 'GATE-entry-allow');
     const replay = await scan('Deny');
     await antSelect(page, page.getByLabel('Cổng vào hoặc ra', { exact: true }), 'Cổng ra (EXIT)');
-    await antSelect(page, page.getByLabel('Nhà ga', { exact: true }), 'La Thành (HN-2A-S02)');
+    await antSelect(page, page.getByLabel('Nhà ga', { exact: true }), 'La Thanh (DEMO-L1-S02)');
     const exit = await scan('Allow');
     assert.equal(sql(`select status from metro.tickets where id='${issued.ticketId}'`), 'USED');
     const journeys = Number(sql(`select count(*) from metro.journeys where ticket_id='${issued.ticketId}'`));

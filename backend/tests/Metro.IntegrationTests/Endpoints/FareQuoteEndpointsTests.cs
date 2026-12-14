@@ -9,6 +9,7 @@ using Metro.Domain.Entities.Orders;
 using Metro.Infrastructure.Persistence.Context;
 using Metro.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Metro.IntegrationTests.Endpoints;
@@ -179,6 +180,58 @@ public sealed class FareQuoteEndpointsTests(MetroWebApplicationFactory factory)
         Assert.DoesNotContain(elderlyEmail, logs, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(elderlyPw, logs, StringComparison.Ordinal);
         Assert.DoesNotContain(token, logs, StringComparison.Ordinal);
+    }
+
+    [PostgreSqlFact]
+    public async Task Child_quote_ignores_unrelated_profile_but_never_resurrects_child_legacy_approval()
+    {
+        var seed = await SeedFareCatalogAsync();
+        using var client = factory.CreateClient();
+        var email = $"child-{Guid.NewGuid():N}@example.invalid";
+        var password = $"Metro!{Guid.NewGuid():N}Aa1";
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        using var registered = await client.PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            email, password, fullName = "Fare quote child", birthDate = today.AddYears(-4)
+        });
+        Assert.Equal(HttpStatusCode.Created, registered.StatusCode);
+        var registration = await registered.Content.ReadFromJsonAsync<JsonElement>();
+        var userId = registration.GetProperty("userId").GetString()!;
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PostAsJsonAsync("/api/v1/auth/verify-email", new
+        {
+            email, code = registration.GetProperty("devVerificationCode").GetString()
+        })).StatusCode);
+        using var loggedIn = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password });
+        Assert.Equal(HttpStatusCode.OK, loggedIn.StatusCode);
+        var login = await loggedIn.Content.ReadFromJsonAsync<JsonElement>();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", login.GetProperty("accessToken").GetString());
+        var childRequestId = Guid.NewGuid();
+        await using var scope = factory.Services.CreateAsyncScope();
+        scope.ServiceProvider.GetRequiredService<IOperatorContext>().CurrentOperatorId = seed.OperatorId;
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var policy = Guid.NewGuid();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO metro.eligibility_policies(id,operator_id,code,version,beneficiary_group,discount_type,discount_value,effective_from,created_by_user_id)
+            VALUES ({policy},{seed.OperatorId},'CHILD',1,'CHILD_UNDER_6','FREE',0,now(),{seed.ApproverUserId});
+            INSERT INTO metro.eligibility_applications(operator_id,application_code,applicant_user_id,eligibility_policy_id,status,reviewed_by_user_id,decided_at,valid_from,valid_to,decision_reason)
+            VALUES ({seed.OperatorId},'CHILD-APP',{userId},{policy},'APPROVED',{seed.ApproverUserId},now(),{today.AddDays(-1)},{today.AddMonths(1)},'Legacy child approval');
+            INSERT INTO metro.profile_eligibility_requests(user_id,category,status) VALUES ({userId},'STUDENT','PENDING');
+            """);
+        var url = $"/api/v1/fares/quote?productCode={seed.SingleCode}&originStationId={seed.S1Id}&destinationStationId={seed.S4Id}&eligibilityGroup=CHILD_UNDER_6&operatorCode={seed.OperatorCode}";
+        using var allowed = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
+        Assert.Equal(0, (await allowed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalAmountMinor").GetInt64());
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO metro.profile_eligibility_requests(id,user_id,category,status) VALUES ({childRequestId},{userId},'CHILD_UNDER_6','PENDING')");
+        foreach (var status in new[] { "PENDING", "REJECTED", "EXPIRED", "REVOKED" })
+        {
+            if (status != "PENDING")
+                await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.profile_eligibility_requests SET status={status},decided_at=now(),decided_by_user_id={seed.ApproverUserId},deleted_at=CASE WHEN {status}='REVOKED' THEN now() ELSE NULL END WHERE id={childRequestId}");
+            await AssertProblemAsync(await client.GetAsync(url), HttpStatusCode.UnprocessableEntity, "CHILD_FREE_INELIGIBLE");
+        }
+        await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE metro.profile_eligibility_requests SET status='VERIFIED',deleted_at=NULL,valid_from={today},valid_to={today.AddMonths(1)} WHERE id={childRequestId}");
+        using var verified = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, verified.StatusCode);
+        Assert.Equal(0, (await verified.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("totalAmountMinor").GetInt64());
     }
 
     private async Task<SeededFareCatalog> SeedFareCatalogAsync()

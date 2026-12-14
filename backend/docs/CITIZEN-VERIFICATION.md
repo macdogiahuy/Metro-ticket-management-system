@@ -6,8 +6,12 @@ hiện có. Không có cơ chế đăng nhập hoặc hệ thống duyệt thứ
 
 ## Triển khai
 
-1. Áp dụng `infra/database/deploy.sql` để chạy migration **019**. Bộ triển khai có
+1. Áp dụng `infra/database/deploy.sql` để chạy migration **020**. Bộ triển khai có
    kiểm tra checksum và bỏ qua các migration đã áp dụng. Không chỉnh migration cũ.
+   Slot **019** dành cho `019_reference_content.sql` của PR #139; file dependency
+   được giữ nguyên nội dung/checksum. Thứ tự tích hợp: PR #139 trước, thay đổi hồ sơ
+   này sau. DB test từng chạy bản nháp `019_profile_citizen_verification.sql` cần
+   tạo lại từ DB sạch; không sửa ledger/checksum để ép deploy qua.
 2. Cấu hình `CitizenIdentity__LookupKey` bằng bí mật ngẫu nhiên tối thiểu 32 byte
    (ví dụ chuỗi base64 của 32 byte ngẫu nhiên). Giữ nguyên khóa này qua các lần
    triển khai; không commit vào Git. Thiếu khóa: nhập CCCD trả 503
@@ -40,18 +44,24 @@ Khi có DB chính thức:
 khoảng trắng, chữ hoa/thường. Không bỏ dấu tiếng Việt. Nếu nguồn chính thức có
 hợp đồng khác, thay adapter `ICitizenRegistry`, giữ nguyên workflow.
 
-- Khớp và đủ điều kiện nhóm: tự duyệt, nguồn `REGISTRY`, lưu lịch sử và thông báo.
+- Khớp: xác minh danh tính CCCD. Chỉ nhóm `ELDERLY` đủ tuổi được tự duyệt,
+  nguồn `REGISTRY`, lưu lịch sử và thông báo. Ngày bắt đầu không trước hôm nay.
+  Nhóm `STUDENT` và `CHILD_UNDER_6` vẫn `PENDING`, nguồn `MANUAL`, không tạo
+  quyết định duyệt cho tới khi admin kiểm tra ảnh thẻ/giấy khai sinh.
 - Không có bản ghi hoặc không khớp: 422 `CITIZEN_ID_NOT_FOUND`, thông báo
   **“không tìm thấy thông tin hành khách”**, không tạo hồ sơ hoặc lưu CCCD mới.
-- Chưa bật/chưa kết nối/lỗi DB: không tự duyệt; tạo hồ sơ `PENDING`, ghi rõ cần
+- Chưa bật/chưa kết nối/lỗi DB hoặc cột tên/ngày sinh null, sai kiểu: không tự duyệt; tạo hồ sơ `PENDING`, ghi rõ cần
   quản trị viên kiểm tra. Không coi mất kết nối là “không tìm thấy”.
-- Trẻ không có CCCD: luôn chờ quản trị viên kiểm tra giấy khai sinh.
+- Trẻ có hoặc không có CCCD: luôn chờ quản trị viên kiểm tra giấy khai sinh.
 
 ## API và quy tắc
 
 - `PUT /api/v1/me`: thêm trường JSON tùy chọn `citizenId`; bỏ qua trường này khi
   không muốn đổi CCCD. CCCD không đổi khi có hồ sơ hoạt động hoặc danh tính đã
   được xác minh. Sau xóa một hồ sơ chưa từng được duyệt, có thể sửa CCCD rồi gửi lại.
+  Lịch sử `VERIFIED` luôn khóa tên/ngày sinh dù hồ sơ đã xóa hoặc thu hồi;
+  `CitizenIdVerifiedAt` cũng luôn khóa danh tính. Hồ sơ `REVOKED` chưa từng được
+  duyệt chỉ giữ khóa khi chưa xóa mềm.
 - `POST /api/v1/me/eligibility`: chuyển sang `multipart/form-data`, gồm
   `category`, `validFrom` (`yyyy-MM-dd`), `validTo`, `citizenId`, `files`.
   HSSV bắt buộc CCCD và ảnh thẻ; trẻ tùy chọn CCCD, bắt buộc ảnh khai sinh;
@@ -69,10 +79,17 @@ hợp đồng khác, thay adapter `ICitizenRegistry`, giữ nguyên workflow.
 - `DELETE /api/v1/me/eligibility/{id}`: chỉ chủ sở hữu, xóa mềm và chuyển
   `REVOKED`, lưu lịch sử. Xóa lại trả 204; người khác trả 404. Không đổi vé đã
   mua. Bộ tính giá không dùng lại hồ sơ đã xóa hay fallback sang phê duyệt cũ.
+  Việc chặn fallback chỉ áp dụng cùng category: hồ sơ `STUDENT` không vô hiệu
+  luồng vé trẻ em qua liên kết giám hộ/phê duyệt trẻ em cũ. Khi đã có hồ sơ
+  `CHILD_UNDER_6`, trạng thái chờ/từ chối/hết hạn/xóa vẫn chặn fallback của trẻ,
+  cả ở báo giá, checkout và trigger xác nhận miễn phí trong DB.
 - Duyệt thủ công nhóm người cao tuổi/trẻ cần `documentBirthDate` khớp hồ sơ,
   đồng thời kiểm tra tuổi (≥60 hoặc <6) tại ngày bắt đầu hiệu lực. Nhóm trẻ vẫn
   phải có liên kết giám hộ và vé người giám hộ theo quy tắc phát hành hiện có;
   duyệt giấy khai sinh không tự tạo liên kết giám hộ.
+- Duyệt thủ công không được có `validFrom` trước hôm nay. Nhóm sinh viên/trẻ
+  phải có ngày kết thúc không quá hôm nay + 12 tháng và không vượt hạn giấy tờ;
+  nhóm người cao tuổi vẫn không có ngày kết thúc.
 
 Frontend chọn sẵn ảnh nhưng chỉ upload sau khi bấm **Tạo yêu cầu**; việc gửi ảnh
 và thông tin là một request. Màn hình quản trị dùng endpoint tải minh chứng được
