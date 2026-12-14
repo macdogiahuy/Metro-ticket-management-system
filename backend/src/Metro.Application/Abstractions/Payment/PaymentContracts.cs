@@ -1,6 +1,6 @@
 namespace Metro.Application.Abstractions.Payment;
 
-/// <summary>BE-08 contracts: POST /payments, /payments/{id}/retry, /webhooks/momo.</summary>
+/// <summary>BE-08 contracts: POST /payments, /payments/{id}/retry, /webhooks/vnpay.</summary>
 public sealed record CreatePaymentRequest(Guid OrderId, string? IdempotencyKey, int? OrderVersion = null);
 public sealed record PaymentResponse(
     Guid Id, Guid OrderId, string PaymentCode, string Provider, string Status,
@@ -27,7 +27,7 @@ public interface IPaymentGateway
 {
     /// <summary>Returns a provider reference and optional hosted-checkout URL.</summary>
     Task<(string ProviderReference, string? CheckoutUrl)> CreateTransactionAsync(
-        string paymentCode, long amountMinor, string idempotencyKey, CancellationToken cancellationToken);
+        Guid paymentId, string paymentCode, long amountMinor, string idempotencyKey, CancellationToken cancellationToken);
 
     /// <summary>True when the provider signature covers the exact raw body bytes received.</summary>
     bool VerifySignature(string rawBody, string signature);
@@ -39,14 +39,15 @@ public sealed class PaymentException(string code, int status, string message) : 
     public int Status { get; } = status;
 }
 
-public sealed class MoMoOptions
+public sealed class VnPayOptions
 {
-    public string Provider { get; set; } = "MOMO_TEST";
-    public string Endpoint { get; set; } = "https://test-payment.momo.vn/v2/gateway/api/create";
-    public string PartnerCode { get; set; } = "MOMOBKUN20180529";
-    public string AccessKey { get; set; } = string.Empty;
-    public string SecretKey { get; set; } = string.Empty;
-    public string WebhookSecret { get; set; } = string.Empty;
-    public string RedirectUrl { get; set; } = "http://localhost:5173/payment/result";
+    public string Provider { get; set; } = "VNPAY_SANDBOX";
+    public string BaseUrl { get; set; } = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+    public string TmnCode { get; set; } = string.Empty;
+    public string HashSecret { get; set; } = string.Empty;
+    public string ReturnUrl { get; set; } = "http://localhost:5173/payment/result";
     public string IpnUrl { get; set; } = string.Empty;
+    public string Version { get; set; } = "2.1.0";
+    public string Locale { get; set; } = "vn";
+    public string CurrencyCode { get; set; } = "VND";
 }

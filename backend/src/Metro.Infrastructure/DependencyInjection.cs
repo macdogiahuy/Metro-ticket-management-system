@@ -1,4 +1,4 @@
-using Metro.Application.Abstractions.Auth;
+﻿using Metro.Application.Abstractions.Auth;
 using Metro.Application.Abstractions.Catalog;
 using Metro.Application.Abstractions.Fare;
 using Metro.Application.Abstractions.MultiTenancy;
@@ -128,8 +128,8 @@ public static class DependencyInjection
 
         services.AddProfileEligibilityLifecycle();
 
-        // BE-08: MoMo TEST gateway + payment orchestration.
-        services.Configure<MoMoOptions>(configuration.GetSection("Payment"));
+        // BE-08: VNPay sandbox gateway + payment orchestration.
+        services.Configure<VnPayOptions>(configuration.GetSection("Payment"));
         services.AddScoped<IPaymentService, PaymentService>();
 
         // BE-15: reports use administrator membership, never a client-selected operator.
@@ -139,3 +139,4 @@ public static class DependencyInjection
         return services;
     }
 }
+
