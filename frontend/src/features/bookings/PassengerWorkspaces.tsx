@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Card, Descriptions, Divider, Input, Select, Space, Switch, Table, Tag } from 'antd';
+import { Alert, Button, Card, Descriptions, Divider, Input, Popconfirm, Select, Space, Switch, Table, Tag } from 'antd';
 import { message } from '../../lib/antd-feedback';
 import { bookingApi, metroApi, paymentApi, profileApi, ticketChangeApi } from '../../api/endpoints';
 import { useSessionStore } from '../../app/session-store';
 import { formatUtc7, parseApiFieldErrors, validateEvidenceFiles, type FieldErrorMap } from '../auth/authProblem';
 import { ResourceState } from '../../shared/ui/ResourceState';
+import { EvidenceFilePicker } from '../../shared/ui/EvidenceFilePicker';
 
 export { HistoryWorkspace } from '../tickets/HistoryWorkspace';
 
@@ -446,10 +447,10 @@ export function TicketChangesWorkspace() {
   );
 }
 
-type ProfileField = 'fullName' | 'birthDate' | 'phoneNumber' | 'locale';
-const PROFILE_FIELDS: readonly ProfileField[] = ['fullName', 'birthDate', 'phoneNumber', 'locale'];
-const ELIG_STATUS: Record<string, string> = { PENDING: 'Đang chờ duyệt', NEEDS_INFO: 'Cần bổ sung minh chứng', VERIFIED: 'Đã xác minh', REJECTED: 'Bị từ chối', EXPIRED: 'Hết hiệu lực', REVOKED: 'Đã thu hồi' };
-const ELIG_CAT: Record<string, string> = { STUDENT: 'Học sinh - Sinh viên (−10%)', ELDERLY: 'Người cao tuổi ≥ 60 tuổi (−20%)' };
+type ProfileField = 'fullName' | 'birthDate' | 'phoneNumber' | 'locale' | 'citizenId';
+const PROFILE_FIELDS: readonly ProfileField[] = ['fullName', 'birthDate', 'phoneNumber', 'locale', 'citizenId'];
+const ELIG_STATUS: Record<string, string> = { PENDING: 'Đang chờ duyệt', NEEDS_INFO: 'Cần bổ sung thông tin', VERIFIED: 'Đã xác minh', REJECTED: 'Bị từ chối', EXPIRED: 'Hết hiệu lực', REVOKED: 'Đã thu hồi' };
+const ELIG_CAT: Record<string, string> = { STUDENT: 'Học sinh - Sinh viên (−10%)', ELDERLY: 'Người cao tuổi ≥ 60 tuổi (−20%)', CHILD_UNDER_6: 'Trẻ dưới 6 tuổi (Vé lượt miễn phí)' };
 const toEligItems = (data: unknown) => (Array.isArray(data) ? data : (data as { items?: import('../../api/types').EligibilityEvidenceItem[] } | undefined)?.items ?? []) as import('../../api/types').EligibilityEvidenceItem[];
 
 /** /app/profile — UC05 Passenger profile (BE-04: read-only CCCD/Bank, identityFieldsLocked, field errors). */
@@ -460,13 +461,13 @@ export function ProfileWorkspace() {
   const setSessionUser = useSessionStore((s) => s.setUser);
   const q = useQuery({ queryKey: ['me'], queryFn: () => profileApi.getMe() });
   const eligQ = useQuery({ queryKey: ['me', 'eligibility'], queryFn: () => profileApi.listMyEligibility() });
-  const [draft, setDraft] = useState<Partial<{ fullName: string; birthDate: string; phoneNumber: string; locale: string; emailNotifications: boolean }>>({});
+  const [draft, setDraft] = useState<Partial<{ fullName: string; birthDate: string; phoneNumber: string; locale: string; citizenId?: string; emailNotifications: boolean }>>({});
   const [fieldErrors, setFieldErrors] = useState<FieldErrorMap<ProfileField>>({});
   const [submitError, setSubmitError] = useState('');
   const [savedNotice, setSavedNotice] = useState('');
 
   const saveMut = useMutation({
-    mutationFn: (payload: { fullName: string; birthDate?: string; phoneNumber: string; locale: string; emailNotifications: boolean }) => profileApi.updateMe(payload),
+    mutationFn: (payload: { fullName: string; birthDate?: string; phoneNumber: string; locale: string; citizenId?: string; emailNotifications: boolean }) => profileApi.updateMe(payload),
     onSuccess: (updated) => {
       setDraft({}); setFieldErrors({}); setSubmitError(''); setSavedNotice('Đã cập nhật hồ sơ cá nhân thành công.');
       qc.setQueryData(['me'], updated);
@@ -486,6 +487,7 @@ export function ProfileWorkspace() {
   const p = q.data;
   const locked = Boolean(p.identityFieldsLocked);
   const values = {
+    citizenId: draft.citizenId ?? '',
     fullName: draft.fullName ?? p.fullName,
     birthDate: draft.birthDate ?? (p.birthDate ?? ''),
     phoneNumber: draft.phoneNumber ?? (p.phoneNumber ?? ''),
@@ -503,12 +505,13 @@ export function ProfileWorkspace() {
     if (!locked && (!name || name.length > 200)) errs.fullName = 'Họ và tên phải từ 1 đến 200 ký tự.';
     if (!locked && values.birthDate && values.birthDate >= new Date().toISOString().slice(0, 10)) errs.birthDate = 'Ngày sinh phải trước ngày hôm nay.';
     if (phone && !/^\+?[0-9]{9,15}$/.test(phone)) errs.phoneNumber = 'Số điện thoại phải gồm 9–15 chữ số (có thể bắt đầu bằng +).';
+    if (values.citizenId && !/^[0-9]{12}$/.test(values.citizenId.trim())) errs.citizenId = 'CCCD phải gồm đúng 12 chữ số.';
     if (!values.locale.trim() || values.locale.length > 20) errs.locale = 'Ngôn ngữ không hợp lệ.';
     if (Object.keys(errs).length > 0) { setFieldErrors(errs); setSubmitError('Vui lòng kiểm tra lại các trường được đánh dấu.'); return; }
     setFieldErrors({});
     saveMut.mutate({
       fullName: locked ? p.fullName : name, birthDate: locked ? (p.birthDate ?? undefined) : (values.birthDate || undefined),
-      phoneNumber: phone, locale: values.locale.trim(), emailNotifications: values.emailNotifications,
+      citizenId: values.citizenId.trim() || undefined, phoneNumber: phone, locale: values.locale.trim(), emailNotifications: values.emailNotifications,
     });
   };
 
@@ -549,6 +552,7 @@ export function ProfileWorkspace() {
           <Divider />
           <form onSubmit={handleSave} noValidate>
             <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+              {inputField('citizenId', 'Nhập CCCD (12 chữ số)', { disabled: locked, placeholder: p.citizenIdLast4 ? `••••••••${p.citizenIdLast4}` : '' })}
               {inputField('fullName', 'Họ và tên', { disabled: locked })}
               {inputField('birthDate', 'Ngày sinh', { type: 'date', disabled: locked })}
               {inputField('phoneNumber', 'Số điện thoại', { placeholder: '+84901234567' })}
@@ -572,160 +576,155 @@ export function ProfileWorkspace() {
   );
 }
 
-type EligField = 'category' | 'validFrom' | 'validTo';
-const ELIG_FIELDS: readonly EligField[] = ['category', 'validFrom', 'validTo'];
+type EligField = 'category' | 'validFrom' | 'validTo' | 'citizenId' | 'files';
+const ELIG_FIELDS: readonly EligField[] = ['category', 'validFrom', 'validTo', 'citizenId', 'files'];
+type EligibilityCategory = 'STUDENT' | 'ELDERLY' | 'CHILD_UNDER_6';
+const todayUtc7 = () => new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
 
-/** /app/eligibility — UC06 Concession verification (BE-04: create, 1–3 evidence upload/replace/download, decision audit). */
+/** UC06: submit metadata and private images together; reuse the existing review and evidence APIs. */
 export function EligibilityWorkspace() {
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['me', 'eligibility'], queryFn: () => profileApi.listMyEligibility() });
-  const [category, setCategory] = useState<'STUDENT' | 'ELDERLY'>('STUDENT');
+  const q = useQuery({ queryKey: ['me', 'eligibility'], queryFn: profileApi.listMyEligibility });
+  const [category, setCategory] = useState<EligibilityCategory>('STUDENT');
   const [validFrom, setValidFrom] = useState('');
   const [validTo, setValidTo] = useState('');
+  const [citizenId, setCitizenId] = useState('');
+  const [files, setFiles] = useState<File[]>([]);
   const [fieldErrors, setFieldErrors] = useState<FieldErrorMap<EligField>>({});
   const [createError, setCreateError] = useState('');
   const [actionMsg, setActionMsg] = useState<{ kind: 'error' | 'success'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
-
+  const items = toEligItems(q.data);
+  const active = items.find(e => ['PENDING', 'NEEDS_INFO'].includes(e.status) ||
+    e.status === 'VERIFIED' && (!e.validTo || e.validTo >= todayUtc7()));
+  const refresh = () => qc.invalidateQueries({ queryKey: ['me'] });
   const createMut = useMutation({
-    mutationFn: () => profileApi.createEligibility({ category, validFrom: validFrom || undefined, validTo: validTo || undefined }),
-    onSuccess: () => {
-      setFieldErrors({}); setCreateError(''); setValidFrom(''); setValidTo('');
-      setActionMsg({ kind: 'success', text: 'Đã tạo yêu cầu xác minh ưu đãi. Vui lòng tải 1–3 tệp minh chứng bên dưới.' });
-      void qc.invalidateQueries({ queryKey: ['me', 'eligibility'] });
+    mutationFn: () => profileApi.createEligibility({ category, validFrom, validTo: category === 'ELDERLY' ? undefined : validTo, citizenId: citizenId.trim() || undefined }, files),
+    onSuccess: (result) => {
+      setFieldErrors({}); setCreateError(''); setValidFrom(''); setValidTo(''); setCitizenId(''); setFiles([]);
+      setActionMsg({ kind: 'success', text: result.status === 'VERIFIED' ? 'Hồ sơ đã được tự động duyệt sau khi đối chiếu CCCD.'
+        : result.decisionReason || 'Đã gửi yêu cầu và ảnh minh chứng. Hồ sơ đang chờ quản trị viên kiểm tra.' });
+      void refresh();
     },
     onError: (err: unknown) => {
       const parsed = parseApiFieldErrors(err, ELIG_FIELDS);
       setFieldErrors(parsed.fieldErrors); setCreateError(parsed.summary);
     },
   });
-
   const handleCreate = (event: FormEvent) => {
     event.preventDefault(); setCreateError(''); setActionMsg(null);
-    if (validFrom && validTo && validTo < validFrom) {
-      setFieldErrors({ validTo: 'Ngày hết hiệu lực phải từ ngày bắt đầu trở đi.' });
-      setCreateError('Vui lòng kiểm tra khoảng thời gian hiệu lực giấy tờ.'); return;
+    if (q.isLoading || q.isError) {
+      setCreateError('Vui lòng tải lại danh sách hồ sơ trước khi gửi yêu cầu để kiểm tra hồ sơ đang hoạt động.');
+      return;
     }
-    setFieldErrors({}); createMut.mutate();
+    const errors: FieldErrorMap<EligField> = {};
+    if (!validFrom) errors.validFrom = 'Vui lòng chọn hiệu lực từ.';
+    if (category !== 'ELDERLY') {
+      if (!validTo) errors.validTo = 'Vui lòng chọn hiệu lực đến.';
+      else if (validTo < validFrom || validTo < todayUtc7()) errors.validTo = 'Ngày hết hiệu lực phải từ ngày bắt đầu và không trước hôm nay.';
+      const fileError = validateEvidenceFiles(files, 0);
+      if (fileError) errors.files = fileError;
+    }
+    if (category !== 'CHILD_UNDER_6' && !citizenId.trim()) errors.citizenId = 'Vui lòng nhập CCCD.';
+    else if (citizenId.trim() && !/^[0-9]{12}$/.test(citizenId.trim())) errors.citizenId = 'CCCD phải gồm đúng 12 chữ số.';
+    if (active) { setCreateError('Bạn đã có một hồ sơ ưu tiên đang hoạt động.'); return; }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length) { setCreateError('Vui lòng bổ sung các thông tin bắt buộc.'); return; }
+    createMut.mutate();
   };
-
-  const handleUpload = async (requestId: string, files: File[], activeCount: number, replaceId?: string) => {
-    setActionMsg(null);
-    const errText = validateEvidenceFiles(files, activeCount, Boolean(replaceId));
-    if (errText) { setActionMsg({ kind: 'error', text: errText }); return; }
-    setBusyId(requestId);
+  const handleDelete = async (id: string) => {
+    setBusyId(id); setActionMsg(null);
     try {
-      await profileApi.uploadEvidence(requestId, files, replaceId);
-      setActionMsg({ kind: 'success', text: replaceId ? 'Đã thay thế tệp minh chứng thành công.' : 'Đã tải minh chứng lên thành công.' });
-      await qc.invalidateQueries({ queryKey: ['me', 'eligibility'] });
-    } catch (err) {
-      setActionMsg({ kind: 'error', text: parseApiFieldErrors(err, []).summary });
-    } finally { setBusyId(null); }
+      await profileApi.deleteEligibility(id);
+      setActionMsg({ kind: 'success', text: 'Đã xóa yêu cầu. Ưu đãi của hồ sơ này không còn áp dụng cho lần mua vé tiếp theo.' });
+      await refresh();
+    } catch (err) { setActionMsg({ kind: 'error', text: parseApiFieldErrors(err, []).summary }); }
+    finally { setBusyId(null); }
   };
-
-  const handleDownload = async (requestId: string, attachmentId: string, fileName: string) => {
-    setActionMsg(null); setBusyId(attachmentId);
+  const handleUpload = async (id: string, selected: File[], activeCount: number, replaceId?: string) => {
+    const error = validateEvidenceFiles(selected, activeCount, Boolean(replaceId));
+    if (error) { setActionMsg({ kind: 'error', text: error }); return; }
+    setBusyId(id);
     try {
-      const url = URL.createObjectURL(await profileApi.downloadEvidence(requestId, attachmentId));
-      const a = document.createElement('a'); a.href = url; a.download = fileName; a.click(); URL.revokeObjectURL(url);
-    } catch (err) {
-      setActionMsg({ kind: 'error', text: parseApiFieldErrors(err, []).summary });
-    } finally { setBusyId(null); }
+      await profileApi.uploadEvidence(id, selected, replaceId);
+      setActionMsg({ kind: 'success', text: 'Đã bổ sung minh chứng và gửi lại hồ sơ để xét duyệt.' });
+      await refresh();
+    } catch (err) { setActionMsg({ kind: 'error', text: parseApiFieldErrors(err, []).summary }); }
+    finally { setBusyId(null); }
   };
-
-  const items = toEligItems(q.data);
-  const current = items.find((e) => e.status === 'VERIFIED') ?? items[0];
-
-  return (
-    <section className="page-wrap workspace-page">
-      <div className="eyebrow">HÀNH KHÁCH · THẺ ƯU TIÊN</div>
-      <h1>Hồ sơ ưu tiên (HSSV −10% / Người cao tuổi −20%)</h1>
-      <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-        {!q.isLoading && !q.isError && current && (
-          <Alert showIcon type={current.status === 'VERIFIED' ? 'success' : current.status === 'NEEDS_INFO' ? 'warning' : current.status === 'REJECTED' || current.status === 'EXPIRED' ? 'error' : 'info'}
-            title={`Trạng thái ưu đãi hiện tại: ${ELIG_STATUS[current.status] ?? current.status} (${ELIG_CAT[current.category] ?? current.category})`}
-            description={current.status === 'VERIFIED' ? `Hiệu lực: ${current.validFrom || '—'} → ${current.validTo || 'Không giới hạn'}. Ưu đãi sẽ tự động áp dụng khi tính giá vé đủ điều kiện.`
-              : current.status === 'REJECTED' || current.status === 'EXPIRED' ? 'Bạn có thể tạo yêu cầu xác minh mới ở khung bên dưới; hồ sơ cũ và lịch sử duyệt vẫn được giữ để tra cứu.'
-              : 'Hồ sơ đang trong quy trình xác minh. Kiểm tra mục minh chứng bên dưới nếu cần bổ sung.'} />
-        )}
-        <Card title="Gửi yêu cầu xác thực mới">
-          <form onSubmit={handleCreate} noValidate>
-            <Space wrap align="start">
+  const handleDownload = async (id: string, attachmentId: string, name: string) => {
+    setBusyId(id);
+    try {
+      const url = URL.createObjectURL(await profileApi.downloadEvidence(id, attachmentId));
+      const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+    } catch (err) { setActionMsg({ kind: 'error', text: parseApiFieldErrors(err, []).summary }); }
+    finally { setBusyId(null); }
+  };
+  const errorFor = (field: EligField) => fieldErrors[field] && <span className="fe-field-error" role="alert">{fieldErrors[field]}</span>;
+  return <section className="page-wrap workspace-page">
+    <div className="eyebrow">HÀNH KHÁCH · THẺ ƯU TIÊN</div>
+    <h1>Hồ sơ ưu tiên</h1>
+    <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+      {active && <Alert type={active.status === 'VERIFIED' ? 'success' : 'info'} showIcon
+        title={`${ELIG_STATUS[active.status]} · ${ELIG_CAT[active.category]}`}
+        description={`Mỗi hành khách chỉ có một hồ sơ đang hoạt động. Hiệu lực: ${active.validFrom || '—'} → ${active.validTo || 'Không giới hạn'}. Bạn có thể xóa hồ sơ để tạo yêu cầu mới.`} />}
+      <Card title="Gửi yêu cầu xác thực mới">
+        {q.isError && <Alert type="warning" showIcon style={{ marginBottom: 'var(--space-4)' }}
+          title="Chưa tải được danh sách hồ sơ ưu tiên"
+          description="Bạn vẫn có thể nhập thông tin và chọn ảnh. Cần tải lại danh sách thành công trước khi tạo yêu cầu để kiểm tra hồ sơ đang hoạt động."
+          action={<Button htmlType="button" loading={q.isFetching} onClick={() => void q.refetch()}>Thử lại</Button>} />}
+        <form onSubmit={handleCreate} noValidate>
+          <fieldset disabled={Boolean(active) || createMut.isPending} style={{ border: 0, padding: 0, margin: 0 }}>
+            <Space orientation="vertical" size="middle" style={{ width: '100%', maxWidth: 680 }}>
               <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-category">Nhóm ưu đãi</label>
-                <Select id="elig-category" value={category} onChange={setCategory} style={{ width: 280 }}
-                  options={[{ value: 'STUDENT', label: ELIG_CAT.STUDENT }, { value: 'ELDERLY', label: ELIG_CAT.ELDERLY }]} /></div>
-              <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-validFrom">Hiệu lực từ (tuỳ chọn)</label>
-                <Input id="elig-validFrom" type="date" value={validFrom} status={fieldErrors.validFrom ? 'error' : undefined} onChange={(e) => { setValidFrom(e.target.value); setFieldErrors((f) => ({ ...f, validFrom: undefined })); }} />
-                {fieldErrors.validFrom && <span className="fe-field-error" role="alert">{fieldErrors.validFrom}</span>}</div>
-              <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-validTo">Hiệu lực đến (tuỳ chọn)</label>
-                <Input id="elig-validTo" type="date" value={validTo} status={fieldErrors.validTo ? 'error' : undefined} onChange={(e) => { setValidTo(e.target.value); setFieldErrors((f) => ({ ...f, validTo: undefined })); }} />
-                {fieldErrors.validTo && <span className="fe-field-error" role="alert">{fieldErrors.validTo}</span>}</div>
-              <Button type="primary" htmlType="submit" loading={createMut.isPending} style={{ marginTop: 24 }}>Tạo yêu cầu</Button>
+                <Select id="elig-category" value={category} disabled={Boolean(active) || createMut.isPending}
+                  options={Object.entries(ELIG_CAT).map(([value, label]) => ({ value, label }))}
+                  onChange={(value: EligibilityCategory) => { setCategory(value); setFiles([]); setFieldErrors({}); if (value === 'ELDERLY') setValidTo(''); }} />{errorFor('category')}</div>
+              <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-validFrom">Hiệu lực từ *</label>
+                <Input id="elig-validFrom" type="date" value={validFrom} onChange={e => setValidFrom(e.target.value)} status={fieldErrors.validFrom ? 'error' : undefined} />{errorFor('validFrom')}</div>
+              {category !== 'ELDERLY' && <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-validTo">Hiệu lực đến *</label>
+                <Input id="elig-validTo" type="date" min={validFrom || todayUtc7()} value={validTo} onChange={e => setValidTo(e.target.value)} status={fieldErrors.validTo ? 'error' : undefined} />{errorFor('validTo')}</div>}
+              <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-citizenId">CCCD {category === 'CHILD_UNDER_6' ? '(tùy chọn)' : '*'}</label>
+                <Input id="elig-citizenId" inputMode="numeric" maxLength={12} autoComplete="off" value={citizenId} onChange={e => setCitizenId(e.target.value)} status={fieldErrors.citizenId ? 'error' : undefined} />{errorFor('citizenId')}</div>
+              {category !== 'ELDERLY' && <div className="fe-form-field"><label className="fe-form-label" htmlFor="elig-files">{category === 'CHILD_UNDER_6' ? 'Ảnh giấy khai sinh' : 'Ảnh thẻ học sinh/sinh viên'} *</label>
+                <EvidenceFilePicker id="elig-files" label={category === 'CHILD_UNDER_6' ? 'Ảnh giấy khai sinh *' : 'Ảnh thẻ học sinh/sinh viên *'}
+                  disabled={Boolean(active) || createMut.isPending} files={files} onSelect={selected => {
+                    setFiles(selected);
+                    setFieldErrors(errors => ({ ...errors, files: selected.length ? validateEvidenceFiles(selected, 0) ?? undefined : undefined }));
+                  }} />
+                <span className="metro-note">Chọn 1–3 ảnh JPG hoặc PNG, tối đa 5 MiB/ảnh.</span>{errorFor('files')}</div>}
+              {category === 'CHILD_UNDER_6' && <p className="metro-note">Không nhập CCCD: quản trị viên sẽ kiểm tra giấy khai sinh. Việc mua vé trẻ vẫn cần liên kết người giám hộ đã được xác minh.</p>}
+              <Button type="primary" htmlType="submit" disabled={Boolean(active) || q.isLoading || q.isError} loading={createMut.isPending}>Tạo yêu cầu</Button>
             </Space>
-            {createError && <div className="fe-alert fe-alert-error" role="alert">{createError}</div>}
-          </form>
-          <p className="metro-note">Chấp nhận 1–3 tệp JPG, PNG hoặc PDF (tối đa 5 MiB/tệp). Liên kết giám hộ Trẻ &lt; 6 tuổi chưa có API tự đăng ký.</p>
-        </Card>
-        {actionMsg && <div className={`fe-alert ${actionMsg.kind === 'error' ? 'fe-alert-error' : 'fe-alert-success'}`} role={actionMsg.kind === 'error' ? 'alert' : 'status'}>{actionMsg.text}</div>}
-        {q.isLoading ? <ResourceState status="loading" title="Đang tải hồ sơ ưu tiên..." /> :
-          q.isError ? <ResourceState status="error" title="Không tải được hồ sơ ưu tiên" description={(q.error as Error).message} onRetry={() => void q.refetch()} /> :
-          items.length === 0 ? <ResourceState status="empty" title="Chưa có hồ sơ ưu tiên" description="Tạo yêu cầu phía trên và tải lên 1–3 tệp minh chứng (JPG, PNG hoặc PDF ≤ 5 MiB)." /> : (
-            <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-              {items.map((r) => {
-                const canUpload = ['PENDING', 'NEEDS_INFO'].includes(r.status);
-                const activeFiles = (r.attachments ?? []).filter((a) => !a.replacedAt && !a.purgedAt);
-                return (
-                  <Card key={r.id} title={ELIG_CAT[r.category] ?? r.category} extra={<Tag color={statusColor(r.status)}>{ELIG_STATUS[r.status] ?? r.status}</Tag>}>
-                    {r.status === 'NEEDS_INFO' && <Alert type="warning" showIcon style={{ marginBottom: 'var(--space-3)' }} title="Cần bổ sung minh chứng" description="Tải thêm hoặc thay thế tệp minh chứng để hệ thống tự động gửi lại hồ sơ sang trạng thái Đang chờ duyệt." />}
-                    <Descriptions size="small" column={1}>
-                      <Descriptions.Item label="Hiệu lực">{r.validFrom ? `${r.validFrom} → ${r.validTo || 'Không giới hạn'}` : 'Chưa ấn định'}</Descriptions.Item>
-                      <Descriptions.Item label="Cập nhật">{formatUtc7(r.updatedAt ?? r.createdAt)}</Descriptions.Item>
-                      {r.decisionReason && <Descriptions.Item label="Lý do quyết định">{r.decisionReason}</Descriptions.Item>}
-                    </Descriptions>
-                    <div className="fe-elig-section">
-                      <Space wrap style={{ justifyContent: 'space-between', width: '100%', marginBottom: 'var(--space-2)' }}>
-                        <strong>Minh chứng ({activeFiles.length}/3 tệp)</strong>
-                        {canUpload && activeFiles.length < 3 && (
-                          <label className="fe-file-trigger"><span>{busyId === r.id ? 'Đang tải...' : 'Tải tệp minh chứng'}</span>
-                            <input type="file" multiple accept=".jpg,.jpeg,.png,.pdf" disabled={busyId === r.id} aria-label={`Tải tệp minh chứng cho hồ sơ ${r.id}`}
-                              onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; if (f.length) void handleUpload(r.id, f, activeFiles.length); }} />
-                          </label>
-                        )}
-                      </Space>
-                      {activeFiles.length === 0 ? <span className="fe-field-hint">{(r.attachments?.length ?? 0) > 0 ? 'Tệp minh chứng cũ đã được thay thế hoặc tự động xóa sau thời hạn lưu trữ.' : 'Chưa có tệp minh chứng nào được tải lên.'}</span> : (
-                        <Space orientation="vertical" size="small" style={{ width: '100%' }}>
-                          {activeFiles.map((att) => (
-                            <div key={att.id} className="fe-elig-file-row">
-                              <span>{att.fileName} ({Math.max(1, Math.round(att.size / 1024))} KB)</span>
-                              <Space size="small">
-                                <Button size="small" loading={busyId === att.id} onClick={() => void handleDownload(r.id, att.id, att.fileName)}>Tải xuống</Button>
-                                {canUpload && <label className="fe-file-trigger"><span>Thay thế</span>
-                                  <input type="file" accept=".jpg,.jpeg,.png,.pdf" disabled={busyId === r.id} aria-label={`Thay thế tệp ${att.fileName}`}
-                                    onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; if (f.length) void handleUpload(r.id, f, activeFiles.length, att.id); }} />
-                                </label>}
-                              </Space>
-                            </div>
-                          ))}
-                        </Space>
-                      )}
-                    </div>
-                    {(r.decisions?.length ?? 0) > 0 && (
-                      <div className="fe-elig-section">
-                        <strong>Lịch sử xét duyệt</strong>
-                        {(r.decisions ?? []).map((d, idx) => (
-                          <div key={d.id ?? `${r.id}-d-${idx}`} className="fe-decision-item">
-                            <Tag color={statusColor(d.status)}>{ELIG_STATUS[d.status] ?? d.status}</Tag>
-                            <span>{d.reason || 'Không có ghi chú'} · {formatUtc7(d.occurredAt)}</span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </Card>
-                );
-              })}
-            </Space>
-          )}
-      </Space>
-    </section>
-  );
+          </fieldset>
+          {createError && <div className="fe-alert fe-alert-error" role="alert">{createError}</div>}
+        </form>
+      </Card>
+      {actionMsg && <div className={`fe-alert fe-alert-${actionMsg.kind}`} role={actionMsg.kind === 'error' ? 'alert' : 'status'}>{actionMsg.text}</div>}
+      {q.isLoading ? <ResourceState status="loading" title="Đang tải hồ sơ ưu tiên..." /> : q.isError ? null : items.length === 0 ?
+          <ResourceState status="empty" title="Chưa có hồ sơ ưu tiên" description="Điền thông tin và chọn ảnh minh chứng trước khi tạo yêu cầu." /> : items.map(r => {
+            const attachments = (r.attachments ?? []).filter(a => !a.replacedAt && !a.purgedAt);
+            const canUpload = r.category !== 'ELDERLY' && ['PENDING', 'NEEDS_INFO'].includes(r.status);
+            return <Card key={r.id} title={ELIG_CAT[r.category] ?? r.category} extra={<Space><Tag color={statusColor(r.status)}>{ELIG_STATUS[r.status] ?? r.status}</Tag>
+              <Popconfirm title="Xóa hồ sơ ưu tiên?" description="Ưu đãi sẽ ngừng áp dụng cho lần mua vé tiếp theo." onConfirm={() => handleDelete(r.id)} okText="Xóa yêu cầu" cancelText="Giữ lại">
+                <Button danger disabled={busyId !== null} loading={busyId === r.id}>Xóa yêu cầu</Button>
+              </Popconfirm></Space>}>
+              <Descriptions size="small" column={1}>
+                <Descriptions.Item label="Hiệu lực">{r.validFrom || '—'} → {r.validTo || 'Không giới hạn'}</Descriptions.Item>
+                <Descriptions.Item label="Cập nhật">{formatUtc7(r.updatedAt ?? r.createdAt)}</Descriptions.Item>
+                {r.decisionReason && <Descriptions.Item label="Ghi chú xét duyệt">{r.decisionReason}</Descriptions.Item>}
+              </Descriptions>
+              {r.status === 'NEEDS_INFO' && <Alert showIcon type="warning" title="Vui lòng bổ sung thông tin theo ghi chú xét duyệt" description="Bạn có thể bổ sung ảnh minh chứng; nếu cần sửa CCCD hoặc ngày hiệu lực, hãy xóa hồ sơ rồi tạo yêu cầu mới." />}
+              {attachments.map(a => <Space key={a.id} wrap style={{ marginBlock: 8, display: 'flex' }}>
+                <Button type="link" disabled={busyId !== null} onClick={() => void handleDownload(r.id, a.id, a.fileName)}>{a.fileName}</Button>
+                {canUpload && <EvidenceFilePicker id={`replace-${a.id}`} label={`Thay ảnh ${a.fileName}`} buttonLabel="Thay ảnh" multiple={false}
+                  disabled={busyId !== null} onSelect={selected => void handleUpload(r.id, selected, attachments.length, a.id)} />}
+              </Space>)}
+              {canUpload && attachments.length < 3 && <EvidenceFilePicker id={`supplement-${r.id}`} label={`Bổ sung ảnh cho hồ sơ ${r.id}`} buttonLabel="Bổ sung ảnh minh chứng"
+                disabled={busyId !== null} onSelect={selected => void handleUpload(r.id, selected, attachments.length)} />}
+              {!!r.decisions?.length && <div className="fe-elig-section"><strong>Lịch sử xét duyệt</strong>{r.decisions.map((d, i) => <p key={d.id ?? i}><Tag>{ELIG_STATUS[d.status] ?? d.status}</Tag>{d.reason} · {formatUtc7(d.occurredAt)}</p>)}</div>}
+            </Card>;
+          })}
+    </Space>
+  </section>;
 }

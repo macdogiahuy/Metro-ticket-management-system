@@ -3,6 +3,10 @@
 Implements UC05/UC06 from SRS v1.2. Authenticate through `/api/v1/auth/login`
 and send `Authorization: Bearer <accessToken>` for every route below.
 
+Migration 019 extends this workflow with CCCD, atomic image submission,
+CHILD_UNDER_6, owner deletion and an optional separate identity registry.
+See [current setup and verification contract](CITIZEN-VERIFICATION.md).
+
 ## Profile
 
 `GET /api/v1/me` returns name, birth date, email, phone, locale, notification
@@ -15,7 +19,8 @@ preference, masked identity/bank values and `identityFieldsLocked`.
   "birthDate": "2000-01-01",
   "phoneNumber": "+84912345678",
   "locale": "vi-VN",
-  "emailNotifications": true
+  "emailNotifications": true,
+  "citizenId": "001200123456"
 }
 ```
 
@@ -26,15 +31,19 @@ no extra audit entry. Profile changes and their audit commit together.
 
 ## Passenger concession requests
 
-- `POST /api/v1/me/eligibility`: `{ "category": "STUDENT", "validFrom": "2026-11-20", "validTo": "2027-05-20" }`.
-  Categories are STUDENT and ELDERLY. Dates describe the supporting document's
-  validity; an approval cannot extend past its end. Only one pending request per
-  passenger/category is accepted. A rejected/expired request may be followed by a
-  new request; the original version and decisions remain available.
+- `POST /api/v1/me/eligibility`: multipart `category`, `validFrom`, `validTo`,
+  `citizenId`, `files`. Categories: STUDENT, ELDERLY, CHILD_UNDER_6. Start date is
+  required; end date is required except ELDERLY. CCCD is required except for
+  children. Supporting images are required for students/children; elderly
+  passengers do not upload images. Only one active request across all categories
+  is accepted: PENDING, NEEDS_INFO or VERIFIED not yet expired.
+- `DELETE /api/v1/me/eligibility/{id}` soft-deletes an owned request, including
+  VERIFIED, retaining decision history and ending future discounts.
 - `GET /api/v1/me/eligibility` and `GET /api/v1/me/eligibility/{id}` show owned
   requests, attachment metadata and decision history.
 - `POST /api/v1/me/eligibility/{id}/evidence`: multipart `file` or `files`
-  fields, one to three JPG/PNG/PDF files, each at most 5 MiB. The total per request
+  fields, one to three JPG/PNG images, each at most 5 MiB. Previously stored PDF
+  evidence can still be downloaded. The total per request
   is three current files. MIME, extension and file signatures are checked before any storage write.
   Files append rather than replace; old references are preserved.
   To correct a file (including when all three slots are filled), upload one file
@@ -63,11 +72,12 @@ PENDING permits NEEDS_INFO, VERIFIED or REJECTED. Uploading additional evidence
 for NEEDS_INFO resubmits the same request as PENDING without erasing its previous
 decision. VERIFIED permits REJECTED (revocation); legacy input REVOKED also stores
 the request as REJECTED while preserving the REVOKED action in its history. Repeated
-and invalid transitions return 409. Approvals require evidence and a reason;
-self-approval is rejected. Validity is capped at twelve months from approval and
-the document end date. For ELDERLY, the reviewer must supply documentBirthDate
-matching the profile. Age eligibility is separately calculated at payment/travel
-by the ticketing workflow; this API does not grant age eligibility by itself.
+and invalid transitions return 409. Student/child approvals require evidence;
+manual decisions require a reason and self-approval is rejected. Approval cannot
+extend past the requested document end date. ELDERLY has no expiry. For ELDERLY
+and CHILD_UNDER_6 the reviewer must supply documentBirthDate matching the profile;
+the API checks age at the requested start date. Ticketing also rechecks age at
+payment/travel.
 
 Decisions, history, audit, and IN_APP/EMAIL_MOCK notification outbox rows commit
 in the same SQL transaction. EMAIL_MOCK is the repository's delivery convention;

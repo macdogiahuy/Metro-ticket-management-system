@@ -20,6 +20,8 @@ public sealed class EligibilityEvidence
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public bool EvidenceHold { get; set; }
+    public DateTime? DeletedAt { get; set; }
+    public string VerificationSource { get; set; } = "MANUAL";
     public List<EligibilityAttachment> Attachments { get; set; } = [];
     public List<EligibilityDecision> Decisions { get; set; } = [];
 }

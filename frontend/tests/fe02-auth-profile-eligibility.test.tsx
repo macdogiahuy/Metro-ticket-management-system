@@ -84,11 +84,12 @@ describe('FE-02 helpers & in-memory token refresh', () => {
     expect(resolvePostLoginPath(['Passenger'], '/admin/accounts')).toBe('/app/tickets');
     expect(resolvePostLoginPath(['Admin'], '//evil.example')).toBe('/admin');
 
-    const okPdf = new File(['%PDF-1.4'], 'student-card.pdf', { type: 'application/pdf' });
+    const okPdf = new File(['photo'], 'student-card.png', { type: 'image/png' });
     const badExe = new File(['MZ'], 'virus.exe', { type: 'application/octet-stream' });
     const huge = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' });
     expect(validateEvidenceFiles([okPdf], 0)).toBeNull();
-    expect(validateEvidenceFiles([badExe], 0)).toContain('JPG, PNG hoặc PDF');
+    expect(validateEvidenceFiles([badExe], 0)).toContain('JPG hoặc PNG');
+    expect(validateEvidenceFiles([new File(['%PDF'], 'card.pdf', { type: 'application/pdf' })], 0)).toContain('JPG hoặc PNG');
     expect(validateEvidenceFiles([huge], 0)).toContain('5 MiB');
     expect(validateEvidenceFiles([okPdf, okPdf], 2)).toContain('Tối đa 3');
     expect(validateEvidenceFiles([okPdf, okPdf], 1, true)).toContain('đúng 1 tệp');
@@ -310,7 +311,7 @@ describe('FE-02 Profile & Eligibility workspaces (UC05–UC06)', () => {
           decisionReason: 'Ảnh thẻ sinh viên bị mờ',
           updatedAt: '2026-12-03T07:00:00Z',
           attachments: [
-            { id: 'att-1', fileName: 'the-sv.pdf', contentType: 'application/pdf', size: 20480 },
+            { id: 'att-1', fileName: 'the-sv.png', contentType: 'image/png', size: 20480 },
           ],
           decisions: [
             { id: 'dec-1', status: 'NEEDS_INFO', reason: 'Ảnh thẻ sinh viên bị mờ', occurredAt: '2026-12-03T07:00:00Z' },
@@ -331,28 +332,138 @@ describe('FE-02 Profile & Eligibility workspaces (UC05–UC06)', () => {
     renderWithProviders(<EligibilityWorkspace />);
     expect(await screen.findByText('Chưa có hồ sơ ưu tiên')).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('Hiệu lực từ (tuỳ chọn)'), { target: { value: '2026-09-01' } });
-    fireEvent.change(screen.getByLabelText('Hiệu lực đến (tuỳ chọn)'), { target: { value: '2027-08-31' } });
+    fireEvent.change(screen.getByLabelText('Hiệu lực từ *'), { target: { value: '2026-09-01' } });
+    fireEvent.change(screen.getByLabelText('Hiệu lực đến *'), { target: { value: '2027-08-31' } });
+    fireEvent.change(screen.getByLabelText('CCCD *'), { target: { value: '001200123456' } });
+    const image = new File(['image'], 'card.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Ảnh thẻ học sinh/sinh viên *'), { target: { files: [image] } });
     fireEvent.click(screen.getByRole('button', { name: 'Tạo yêu cầu' }));
 
     await waitFor(() => expect(createSpy).toHaveBeenCalledWith({
       category: 'STUDENT',
       validFrom: '2026-09-01',
       validTo: '2027-08-31',
-    }));
+      citizenId: '001200123456',
+    }, [image]));
 
-    expect(await screen.findByText('the-sv.pdf (20 KB)')).toBeTruthy();
+    expect(await screen.findByText('the-sv.png')).toBeTruthy();
     expect(screen.getByText(/Lịch sử xét duyệt/i)).toBeTruthy();
     expect(screen.getAllByText(/Ảnh thẻ sinh viên bị mờ/).length).toBeGreaterThan(0);
 
-    const replaceInput = screen.getByLabelText('Thay thế tệp the-sv.pdf');
+    const replaceInput = screen.getByLabelText('Thay ảnh the-sv.png');
     const badFile = new File(['abc'], 'bad.exe', { type: 'application/octet-stream' });
     fireEvent.change(replaceInput, { target: { files: [badFile] } });
-    expect(await screen.findByText(/không thuộc định dạng JPG, PNG hoặc PDF/i)).toBeTruthy();
+    expect(await screen.findByText(/không thuộc định dạng JPG hoặc PNG/i)).toBeTruthy();
     expect(uploadSpy).not.toHaveBeenCalled();
 
-    const goodFile = new File(['%PDF-1.4'], 'the-sv-ro.pdf', { type: 'application/pdf' });
+    const goodFile = new File(['image'], 'the-sv-ro.png', { type: 'image/png' });
     fireEvent.change(replaceInput, { target: { files: [goodFile] } });
     await waitFor(() => expect(uploadSpy).toHaveBeenCalledWith('elig-1', [goodFile], 'att-1'));
+  });
+
+  it('requires missing fields before submitting and hides end date and evidence for elderly passengers', async () => {
+    vi.spyOn(profileApi, 'listMyEligibility').mockResolvedValue([]);
+    const create = vi.spyOn(profileApi, 'createEligibility').mockResolvedValue({ id: 'elderly-1', category: 'ELDERLY', status: 'PENDING' });
+    renderWithProviders(<EligibilityWorkspace />);
+    await screen.findByText('Chưa có hồ sơ ưu tiên');
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo yêu cầu' }));
+    expect(await screen.findByText('Vui lòng chọn hiệu lực từ.')).toBeTruthy();
+    expect(screen.getByText('Vui lòng nhập CCCD.')).toBeTruthy();
+    expect(create).not.toHaveBeenCalled();
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByText('Người cao tuổi ≥ 60 tuổi (−20%)'));
+    expect(screen.queryByLabelText('Hiệu lực đến *')).toBeNull();
+    expect(screen.queryByLabelText('Ảnh thẻ học sinh/sinh viên *')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Hiệu lực từ *'), { target: { value: '2026-12-14' } });
+    fireEvent.change(screen.getByLabelText('CCCD *'), { target: { value: '001200123456' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo yêu cầu' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ category: 'ELDERLY', validFrom: '2026-12-14', validTo: undefined, citizenId: '001200123456' }, []));
+  });
+
+  it('submits child birth certificate without CCCD for manual review', async () => {
+    vi.spyOn(profileApi, 'listMyEligibility').mockResolvedValue([]);
+    const create = vi.spyOn(profileApi, 'createEligibility').mockResolvedValue({ id: 'child-1', category: 'CHILD_UNDER_6', status: 'PENDING' });
+    renderWithProviders(<EligibilityWorkspace />);
+    await screen.findByText('Chưa có hồ sơ ưu tiên');
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    fireEvent.click(await screen.findByText('Trẻ dưới 6 tuổi (Vé lượt miễn phí)'));
+    fireEvent.change(screen.getByLabelText('Hiệu lực từ *'), { target: { value: '2026-12-14' } });
+    fireEvent.change(screen.getByLabelText('Hiệu lực đến *'), { target: { value: '2099-01-01' } });
+    const image = new File(['birth certificate'], 'birth.png', { type: 'image/png' });
+    fireEvent.change(screen.getByLabelText('Ảnh giấy khai sinh *'), { target: { files: [image] } });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo yêu cầu' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ category: 'CHILD_UNDER_6', validFrom: '2026-12-14', validTo: '2099-01-01', citizenId: undefined }, [image]));
+  });
+
+  it('blocks another request while approved and lets owner delete it before creating another', async () => {
+    vi.spyOn(profileApi, 'listMyEligibility').mockResolvedValueOnce([{ id: 'approved-1', category: 'ELDERLY', status: 'VERIFIED', validFrom: '2026-01-01', validTo: null }]).mockResolvedValue([]);
+    const remove = vi.spyOn(profileApi, 'deleteEligibility').mockResolvedValue(undefined);
+    renderWithProviders(<EligibilityWorkspace />);
+    await screen.findByRole('button', { name: 'Xóa yêu cầu' });
+    expect(screen.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Xóa yêu cầu' }));
+    const buttons = await screen.findAllByRole('button', { name: 'Xóa yêu cầu' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() => expect(remove).toHaveBeenCalledWith('approved-1'));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo yêu cầu' })).not.toBeDisabled());
+  });
+
+  it('keeps dates, CCCD and image selection editable while the profile list is loading', async () => {
+    let resolveList!: (items: []) => void;
+    vi.spyOn(profileApi, 'listMyEligibility').mockImplementation(() => new Promise<[]>(resolve => { resolveList = resolve; }));
+    renderWithProviders(<EligibilityWorkspace />);
+    const start = screen.getByLabelText('Hiệu lực từ *');
+    const end = screen.getByLabelText('Hiệu lực đến *');
+    const citizen = screen.getByLabelText('CCCD *');
+    expect(start).not.toBeDisabled();
+    expect(end).not.toBeDisabled();
+    expect(citizen).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Chọn ảnh minh chứng' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled();
+    fireEvent.change(start, { target: { value: '2026-12-14' } });
+    fireEvent.change(end, { target: { value: '2099-01-01' } });
+    fireEvent.change(citizen, { target: { value: '001200123456' } });
+    resolveList([]);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo yêu cầu' })).not.toBeDisabled());
+    expect(start).toHaveValue('2026-12-14');
+    expect(end).toHaveValue('2099-01-01');
+    expect(citizen).toHaveValue('001200123456');
+  });
+
+  it('allows filling and choosing images after list failure, preserves the draft on retry and submits once recovered', async () => {
+    vi.spyOn(profileApi, 'listMyEligibility').mockRejectedValueOnce(makeApiError(500, undefined, 'Server unavailable')).mockResolvedValue([]);
+    const create = vi.spyOn(profileApi, 'createEligibility').mockResolvedValue({ id: 'new-1', category: 'STUDENT', status: 'PENDING' });
+    const upload = vi.spyOn(profileApi, 'uploadEvidence');
+    renderWithProviders(<EligibilityWorkspace />);
+    await screen.findByText('Chưa tải được danh sách hồ sơ ưu tiên');
+    const start = screen.getByLabelText('Hiệu lực từ *');
+    const end = screen.getByLabelText('Hiệu lực đến *');
+    const citizen = screen.getByLabelText('CCCD *');
+    const fileInput = screen.getByLabelText('Ảnh thẻ học sinh/sinh viên *');
+    for (const input of [start, end, citizen, fileInput]) expect(input).not.toBeDisabled();
+    fireEvent.change(start, { target: { value: '2026-12-14' } });
+    fireEvent.change(end, { target: { value: '2099-01-01' } });
+    fireEvent.change(citizen, { target: { value: '001200123456' } });
+    const openPicker = vi.spyOn(fileInput as HTMLInputElement, 'click');
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn ảnh minh chứng' }));
+    expect(openPicker).toHaveBeenCalledOnce();
+    const image = new File(['image'], 'student-card.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [image] } });
+    expect(screen.getByRole('list', { name: 'Ảnh đã chọn' })).toHaveTextContent('student-card.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Bỏ ảnh student-card.png' }));
+    expect(screen.queryByRole('list', { name: 'Ảnh đã chọn' })).toBeNull();
+    fireEvent.change(fileInput, { target: { files: [image] } });
+    expect(screen.getByRole('button', { name: 'Tạo yêu cầu' })).toBeDisabled();
+    fireEvent.submit(start.closest('form')!);
+    expect(create).not.toHaveBeenCalled();
+    expect(upload).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tạo yêu cầu' })).not.toBeDisabled());
+    expect(start).toHaveValue('2026-12-14');
+    expect(end).toHaveValue('2099-01-01');
+    expect(citizen).toHaveValue('001200123456');
+    expect(screen.getByRole('list', { name: 'Ảnh đã chọn' })).toHaveTextContent('student-card.png');
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo yêu cầu' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith({ category: 'STUDENT', validFrom: '2026-12-14', validTo: '2099-01-01', citizenId: '001200123456' }, [image]));
   });
 });

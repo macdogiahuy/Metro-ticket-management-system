@@ -22,7 +22,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Metro.IntegrationTests.Endpoints;
 
 [Collection(DatabaseIntegrationCollection.Name)]
-public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
+public sealed partial class ProfileEndpointsTests(MetroWebApplicationFactory factory)
 {
     [PostgreSqlFact]
     [Trait("Category", "PostgreSQL")]
@@ -69,16 +69,17 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         var owner = await CreatePassengerAsync(app);
         using var client = owner.Client;
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/v1/me", new { fullName = " ", locale = "vi-VN", emailNotifications = true })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = (string?)null })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = "UNKNOWN" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = "DISABILITY" })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = "STUDENT", validFrom = "2027-12-31", validTo = "2027-01-01" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendSubmissionAsync(client, category: "")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendSubmissionAsync(client, category: "UNKNOWN")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendSubmissionAsync(client, category: "DISABILITY")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await SendSubmissionAsync(client, includeDates: false)).StatusCode);
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         Assert.Equal("Profile Test Passenger", (await db.UserProfiles.AsNoTracking().SingleAsync(x => x.UserId == owner.UserId)).FullName);
         Assert.Empty(await db.EligibilityEvidence.AsNoTracking().Where(x => x.UserId == owner.UserId).ToListAsync());
         _ = await SubmitAsync(client);
-        Assert.Equal(HttpStatusCode.Conflict, (await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = "STUDENT" })).StatusCode);
+        using var duplicate = await SendSubmissionAsync(client);
+        Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
     }
 
     [PostgreSqlFact]
@@ -92,7 +93,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         using var client = owner.Client;
         using var other = outsider.Client;
         var id = await SubmitAsync(client);
-        var first = Pdf("first private evidence");
+        var first = Png("first private evidence");
         Guid firstAttachmentId;
         using (var response = await UploadAsync(client, id, first))
         using (var payload = await ReadJsonAsync(response, HttpStatusCode.OK))
@@ -104,16 +105,16 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
             Assert.False(payload.RootElement.TryGetProperty("evidenceSha256", out _));
         }
         Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/v1/me/eligibility/{id}/evidence")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await UploadAsync(other, id, Pdf("foreign upload"))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await UploadAsync(other, id, Png("foreign upload"))).StatusCode);
         using (var list = await ReadJsonAsync(await other.GetAsync("/api/v1/me/eligibility"), HttpStatusCode.OK))
             Assert.Empty(list.RootElement.EnumerateArray());
         using (var download = await client.GetAsync($"/api/v1/me/eligibility/{id}/evidence"))
         {
             Assert.Equal(HttpStatusCode.OK, download.StatusCode);
             Assert.Equal(first, await download.Content.ReadAsByteArrayAsync());
-            Assert.Equal("application/pdf", download.Content.Headers.ContentType?.MediaType);
+            Assert.Equal("image/png", download.Content.Headers.ContentType?.MediaType);
         }
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("second document"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("second document"))).StatusCode);
         Assert.Equal(2, storage.Objects.Count);
         Assert.Empty(storage.DeletedKeys);
         using (var oldAttachment = await client.GetAsync($"/api/v1/me/eligibility/{id}/evidence?evidenceId={firstAttachmentId}"))
@@ -121,8 +122,8 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
             Assert.Equal(HttpStatusCode.OK, oldAttachment.StatusCode);
             Assert.Equal(first, await oldAttachment.Content.ReadAsByteArrayAsync());
         }
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("third document"))).StatusCode);
-        using (var excess = await UploadAsync(client, id, Pdf("fourth document")))
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("third document"))).StatusCode);
+        using (var excess = await UploadAsync(client, id, Png("fourth document")))
             Assert.Contains(excess.StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.Conflict });
         Assert.Equal(3, storage.Objects.Count);
         await using var scope = app.Services.CreateAsyncScope();
@@ -143,17 +144,17 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         var id = await SubmitAsync(client);
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await client.PostAsJsonAsync($"/api/v1/me/eligibility/{id}/evidence", new { file = "invalid" })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await UploadAsync(client, id, Encoding.UTF8.GetBytes("not pdf"))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await UploadAsync(client, id, Pdf("valid bytes wrong media type"), "text/plain")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await UploadAsync(client, id, Png("valid bytes wrong media type"), "text/plain")).StatusCode);
         using (var tooLarge = await UploadAsync(client, id, new byte[5 * 1024 * 1024 + 1]))
             Assert.Contains(tooLarge.StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.RequestEntityTooLarge });
         using (var mixedBatch = new MultipartFormDataContent())
         {
-            var good = new ByteArrayContent(Pdf("valid first part"));
-            good.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-            mixedBatch.Add(good, "files", "first.pdf");
+            var good = new ByteArrayContent(Png("valid first part"));
+            good.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            mixedBatch.Add(good, "files", "first.png");
             var bad = new ByteArrayContent(Encoding.UTF8.GetBytes("spoofed second PDF"));
-            bad.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-            mixedBatch.Add(bad, "files", "second.pdf");
+            bad.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+            mixedBatch.Add(bad, "files", "second.png");
             Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsync($"/api/v1/me/eligibility/{id}/evidence", mixedBatch)).StatusCode);
         }
         Assert.Empty(storage.Objects);
@@ -176,9 +177,9 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
             using var body = new MultipartFormDataContent();
             for (var i = 0; i < 2; i++)
             {
-                var file = new ByteArrayContent(Pdf($"{label} document {i}"));
-                file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-                body.Add(file, "files", $"{label}-{i}.pdf");
+                var file = new ByteArrayContent(Png($"{label} document {i}"));
+                file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+                body.Add(file, "files", $"{label}-{i}.png");
             }
             return await client.PostAsync($"/api/v1/me/eligibility/{id}/evidence", body);
         }
@@ -208,9 +209,9 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         {
             for (var i = 0; i < 2; i++)
             {
-                var file = new ByteArrayContent(Pdf($"private document {i}"));
-                file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-                body.Add(file, "files", $"document-{i}.pdf");
+                var file = new ByteArrayContent(Png($"private document {i}"));
+                file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+                body.Add(file, "files", $"document-{i}.png");
             }
             Assert.Equal(HttpStatusCode.InternalServerError, (await client.PostAsync($"/api/v1/me/eligibility/{id}/evidence", body)).StatusCode);
         }
@@ -222,7 +223,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
             Assert.Empty(await db.AuditLogs.IgnoreQueryFilters().Where(x => x.EntityId == id.ToString() && x.Action == "ELIGIBILITY_EVIDENCE_UPLOADED").ToListAsync());
         }
         // The failed batch must leave the request able to receive a later retry.
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("retry after failure"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("retry after failure"))).StatusCode);
         Assert.Single(storage.Objects);
     }
 
@@ -240,10 +241,10 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         Assert.Equal(HttpStatusCode.Forbidden, (await DecideAsync(stationStaff, id, "VERIFIED", "Station staff cannot approve")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await DecideAsync(staff, id, "VERIFIED", " ")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await DecideAsync(staff, id, "VERIFIED", "Missing evidence")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("student document"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("student document"))).StatusCode);
         using (var result = await ReadJsonAsync(await DecideAsync(staff, id, "VERIFIED", "Document reviewed"), HttpStatusCode.OK))
             Assert.Equal("VERIFIED", result.RootElement.GetProperty("status").GetString());
-        Assert.Equal(HttpStatusCode.Conflict, (await UploadAsync(client, id, Pdf("closed request"))).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await UploadAsync(client, id, Png("closed request"))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await DecideAsync(staff, id, "VERIFIED", "Duplicate approval")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await DecideAsync(staff, id, "REVOKED", "Document no longer valid")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await DecideAsync(staff, id, "REVOKED", "Duplicate revocation")).StatusCode);
@@ -268,7 +269,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         using var admin = await CreateReviewerAsync(app);
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
         var id = await SubmitAsync(client);
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("student proof"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("student proof"))).StatusCode);
         using (var beyondDocument = await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
         {
             decision = "VERIFIED", reason = "Cannot exceed document expiry", validFrom = today, validTo = today.AddMonths(7)
@@ -292,9 +293,9 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         using var admin = await CreateReviewerAsync(app);
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/v1/me", new { fullName = "Profile Test Passenger", locale = "vi-VN", birthDate = "1950-01-01", emailNotifications = true })).StatusCode);
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        using var submitted = await ReadJsonAsync(await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = "ELDERLY", validFrom = today, validTo = today.AddMonths(6) }), HttpStatusCode.Created);
+        using var submitted = await ReadJsonAsync(await SendSubmissionAsync(client, "ELDERLY"), HttpStatusCode.Created);
         var id = submitted.RootElement.GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("elderly identity proof"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await UploadAsync(client, id, Png("elderly identity proof"))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await DecideAsync(admin, id, "VERIFIED", "Document birth date is required")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new { decision = "VERIFIED", reason = "Mismatched birth date", documentBirthDate = "1951-01-01" })).StatusCode);
         using var accepted = await ReadJsonAsync(await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new { decision = "VERIFIED", reason = "Birth date matches", documentBirthDate = "1950-01-01" }), HttpStatusCode.OK);
@@ -340,7 +341,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         }
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/api/v1/eligibility/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, id, "NEEDS_INFO", "Please add student proof")).StatusCode);
-        var bytes = Pdf("student proof");
+        var bytes = Png("student proof");
         using (var upload = await ReadJsonAsync(await UploadAsync(client, id, bytes), HttpStatusCode.OK))
             Assert.Equal("PENDING", upload.RootElement.GetProperty("status").GetString());
         using (var evidence = await admin.GetAsync($"/api/v1/eligibility/{id}/evidence"))
@@ -377,12 +378,12 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         using var admin = await CreateReviewerAsync(app);
         var id = await SubmitAsync(client);
         Guid originalId;
-        using (var first = await ReadJsonAsync(await UploadAsync(client, id, Pdf("original proof")), HttpStatusCode.OK))
+        using (var first = await ReadJsonAsync(await UploadAsync(client, id, Png("original proof")), HttpStatusCode.OK))
             originalId = Assert.Single(first.RootElement.GetProperty("attachments").EnumerateArray()).GetProperty("id").GetGuid();
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("second proof"))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("third proof"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("second proof"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("third proof"))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, id, "NEEDS_INFO", "Replace unreadable original proof")).StatusCode);
-        var corrected = Pdf("corrected readable proof");
+        var corrected = Png("corrected readable proof");
         using (var replaced = await ReadJsonAsync(await UploadAsync(client, id, corrected, replaceEvidenceId: originalId), HttpStatusCode.OK))
         {
             Assert.Equal("PENDING", replaced.RootElement.GetProperty("status").GetString());
@@ -410,8 +411,8 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         using var admin = await CreateReviewerAsync(app);
         var id = await SubmitAsync(client);
         var heldId = await SubmitAsync(heldClient);
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf("purge after retention"))).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(heldClient, heldId, Pdf("retain for dispute"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("purge after retention"))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await UploadAsync(heldClient, heldId, Png("retain for dispute"))).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, id, "VERIFIED", "Proof valid")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, heldId, "VERIFIED", "Proof valid")).StatusCode);
         await using (var setup = app.Services.CreateAsyncScope())
@@ -445,7 +446,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         Assert.Single(audits);
     }
 
-    private WebApplicationFactory<Program> CreateApp(MemoryObjectStorage storage) => factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+    private WebApplicationFactory<Program> CreateApp(MemoryObjectStorage storage) => factory.WithWebHostBuilder(builder => builder.UseSetting("CitizenIdentity:LookupKey", "test-only-citizen-lookup-key-32-bytes-long").ConfigureTestServices(services =>
     {
         services.RemoveAll<IObjectStorage>();
         services.AddSingleton<IObjectStorage>(storage);
@@ -473,7 +474,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
             using (var download = await client.GetAsync($"/api/v1/me/eligibility/{id}/evidence"))
             {
                 Assert.Equal(HttpStatusCode.OK, download.StatusCode);
-                Assert.Equal(Pdf("retained private evidence 0"), await download.Content.ReadAsByteArrayAsync());
+                Assert.Equal(Png("retained private evidence 0"), await download.Content.ReadAsByteArrayAsync());
             }
             await using (var db = LifecycleDb())
             {
@@ -574,7 +575,7 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
     {
         var id = await SubmitAsync(client);
         for (var i = 0; i < files; i++)
-            Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Pdf($"retained private evidence {i}"))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png($"retained private evidence {i}"))).StatusCode);
         using var admin = await CreateReviewerAsync(app);
         Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, id, "REJECTED", "Retention regression fixture")).StatusCode);
         await using var db = LifecycleDb();
@@ -647,21 +648,27 @@ public sealed class ProfileEndpointsTests(MetroWebApplicationFactory factory)
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", payload.RootElement.GetProperty("accessToken").GetString());
     }
 
+    // Legacy empty requests remain valid fixtures for upload, retention and review
+    // regressions. The public atomic submission contract is covered separately.
     private static async Task<Guid> SubmitAsync(HttpClient client)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        using var result = await ReadJsonAsync(await client.PostAsJsonAsync("/api/v1/me/eligibility", new { category = "STUDENT", validFrom = today, validTo = today.AddMonths(6) }), HttpStatusCode.Created);
-        return result.RootElement.GetProperty("id").GetGuid();
+        using var identity = await ReadJsonAsync(await client.GetAsync("/api/v1/auth/me"), HttpStatusCode.OK);
+        await using var db = LifecycleDb();
+        var item = new EligibilityEvidence { UserId = identity.RootElement.GetProperty("userId").GetString()!, Category = "STUDENT", ValidFrom = today, ValidTo = today.AddMonths(6) };
+        db.EligibilityEvidence.Add(item);
+        await db.SaveChangesAsync();
+        return item.Id;
     }
 
     private static Task<HttpResponseMessage> DecideAsync(HttpClient client, Guid id, string decision, string reason) => client.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new { decision, reason });
-    private static byte[] Pdf(string text) => Encoding.UTF8.GetBytes("%PDF-1.7\n" + text + "\n%%EOF");
-    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, Guid id, byte[] data, string contentType = "application/pdf", Guid? replaceEvidenceId = null)
+    private static byte[] Png(string text) => new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }.Concat(Encoding.UTF8.GetBytes(text)).ToArray();
+    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, Guid id, byte[] data, string contentType = "image/png", Guid? replaceEvidenceId = null)
     {
         using var body = new MultipartFormDataContent();
         var file = new ByteArrayContent(data);
         file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
-        body.Add(file, "file", "proof.pdf");
+        body.Add(file, "file", "proof.png");
         var suffix = replaceEvidenceId.HasValue ? $"?replaceEvidenceId={replaceEvidenceId}" : string.Empty;
         return await client.PostAsync($"/api/v1/me/eligibility/{id}/evidence{suffix}", body);
     }

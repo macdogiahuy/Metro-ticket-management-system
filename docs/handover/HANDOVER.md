@@ -8,7 +8,7 @@
 **Đã hoàn tất (merge vào `dev`)**
 
 - **Database** (`infra/database`): migration SQL thuần **001–017**; `deploy.sql` là artifact được build từ `migrations/` bằng `build_deploy.py`, verify bằng `scripts/09_verify.sql`. Nguồn chuẩn **SRS v1.2** (UC v1.6 là đầu vào hỗ trợ).
-- **Backend** BE-01→BE-10 và BE-12→BE-17 (BE-11 còn To Do): nền API ProblemDetails RFC 9457 + validation + logging + `/health` + Swagger; EF mapping; identity/JWT; profile & ưu đãi; catalog & cache; fare engine; booking; payment MoMo TEST; ticket/QR; gate validation; network admin; ETA/load/gián đoạn; báo cáo + CSV; hủy/hoàn/đổi vé; seed demo (2 tuyến, 12 ga, giá mẫu, tài khoản demo).
+- **Backend** BE-01→BE-10 và BE-12→BE-17 (BE-11 còn To Do): nền API ProblemDetails RFC 9457 + validation + logging + `/health` + Swagger; EF mapping; identity/JWT; profile & ưu đãi; catalog & cache; fare engine; booking; payment MoMo TEST; ticket/QR; gate validation; network admin; ETA/load/gián đoạn; báo cáo + CSV; hủy/hoàn/đổi vé; seed demo (2 tuyến, 20 ga Hà Nội, giá mẫu, tài khoản demo).
 - **Hardening BE-17** (PR #96): security headers, fixed-window rate limit, PII masking, audit guard; 229 unit + 173 integration test xanh.
 - **QA-01**: test plan + ma trận test case + mẫu bug report.
 - **Frontend**: scaffold React 19 + TypeScript + Vite; `npm ci && npm run build` xanh (FE-01→FE-09 đang là việc của M02–M06).

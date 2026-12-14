@@ -91,20 +91,23 @@ public sealed class BookingPricing(ApplicationDbContext db, ICatalogService cata
         var referenceDate = selection.ServiceDate ?? today;
         // Evidence is valid at checkout/payment start. For a single ride the travel date is the separate age reference.
         var evidence = group == "ORDINARY" ? null : await db.EligibilityEvidence.AsNoTracking()
-            .Where(e => e.UserId == beneficiaryId && e.Category == group && e.Status == "VERIFIED" &&
-                e.ValidFrom <= today && e.ValidTo >= today && e.DecidedAt != null && e.DecidedByUserId != null)
+            .Where(e => e.UserId == beneficiaryId && e.Category == group && e.Status == "VERIFIED" && e.DeletedAt == null &&
+                e.ValidFrom <= today && (e.ValidTo == null || e.ValidTo >= today) && e.DecidedAt != null &&
+                (e.DecidedByUserId != null || e.VerificationSource == "REGISTRY"))
             .OrderByDescending(e => e.DecidedAt).ThenBy(e => e.Id)
             .Select(e => new { e.Id, e.ValidFrom, e.ValidTo, e.DecidedAt })
             .FirstOrDefaultAsync(ct);
         var canApply = evidence is not null && (group != "ELDERLY" ||
             birth <= referenceDate && FareRules.CalculateAgeYears(birth, referenceDate) >= FareRules.ElderlyMinInclusiveAge);
         var freeChild = group == "CHILD_UNDER_6";
+        if (freeChild && evidence is null && await db.EligibilityEvidence.AnyAsync(e => e.UserId == beneficiaryId, ct))
+            throw new BookingException("CHILD_PROFILE_REQUIRED", 422);
         var policies = canApply && !freeChild ? await LoadEligibilityPolicyAsync(group, product.Code, utc, ct) : [];
         var result = calculator.Calculate(new FareCalculationInput(product.Id, product.Code, product.ProductType,
             line, origin, destination, journey?.SegmentCount, "NON_CASH", freeChild ? "ORDINARY" : group, referenceDate,
             rows.Select(row => row.Fare).ToArray(), policies,
             new PassengerEligibilityContext(true, birth, evidence is not null, null, null)));
-        var paidEvidence = result.AppliedEligibilityGroup == "ORDINARY" ? null : evidence;
+        var paidEvidence = freeChild ? evidence : result.AppliedEligibilityGroup == "ORDINARY" ? null : evidence;
         var snapshot = new CheckoutPrice(true, rows[0].PolicyId, rows[0].Version, result.MatchedMatrixEntryId!.Value,
             freeChild ? 0 : result.TotalAmountMinor, journey?.OptionIndex, journey?.SegmentCount, first?.LineId, first?.Direction, first?.ToStationId,
             journey is null ? null : string.Join("|", journey.Legs.Select(l =>

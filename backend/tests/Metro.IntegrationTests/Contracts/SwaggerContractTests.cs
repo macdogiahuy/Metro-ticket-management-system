@@ -156,6 +156,9 @@ public sealed class SwaggerContractTests(MetroWebApplicationFactory factory)
         Assert.Contains("identityFieldsLocked", profile.Properties.Keys);
         Assert.DoesNotContain("citizenIdCiphertext", profile.Properties.Keys);
         Assert.DoesNotContain("bankAccountCiphertext", profile.Properties.Keys);
+        Assert.Contains(OperationType.Delete, swagger.Paths["/api/v1/me/eligibility/{id}"].Operations.Keys);
+        var submit = swagger.Paths["/api/v1/me/eligibility"].Operations[OperationType.Post];
+        Assert.Contains("multipart/form-data", submit.RequestBody.Content.Keys);
     }
 
     [PostgreSqlFact]

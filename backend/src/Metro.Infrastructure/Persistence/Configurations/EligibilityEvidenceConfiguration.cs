@@ -27,6 +27,8 @@ public sealed class EligibilityEvidenceConfiguration : IEntityTypeConfiguration<
         builder.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("clock_timestamp()");
         builder.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("clock_timestamp()");
         builder.Property(x => x.EvidenceHold).HasColumnName("evidence_hold");
+        builder.Property(x => x.DeletedAt).HasColumnName("deleted_at");
+        builder.Property(x => x.VerificationSource).HasColumnName("verification_source");
         builder.HasMany(x => x.Attachments).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(x => x.Decisions).WithOne().HasForeignKey(x => x.RequestId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(x => new { x.UserId, x.CreatedAt });

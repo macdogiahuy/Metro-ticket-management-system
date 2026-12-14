@@ -1,0 +1,31 @@
+{
+  "host": "ep-billowing-field-b3ijwyez-pooler.c-4.ap-southeast-1.aws.neon.tech",
+  "database": "neondb",
+  "operatorCode": "DEMO-METRO",
+  "migrations": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18
+  ],
+  "lines": 2,
+  "stations": 12,
+  "links": 12,
+  "backupSha256": "302ea62e34d954ccc7ab55bdb945ebb578405e80fecde7572675bf4e9a873255",
+  "backupFile": "output/hanoi-stations/neon/network-before.json",
+  "mode": "read-only preflight; no write yet"
+}

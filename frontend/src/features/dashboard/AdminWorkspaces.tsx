@@ -185,11 +185,12 @@ export function AdminEligibilityReviewsWorkspace() {
   const qc = useQueryClient();
   const [status, setStatus] = useState('PENDING');
   const [reason, setReason] = useState('');
+  const [documentBirthDates, setDocumentBirthDates] = useState<Record<string, string>>({});
   const q = useQuery({ queryKey: ['admin', 'eligibility', status], queryFn: () => adminApi.eligibilityQueue(status) });
 
   const decMut = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: string }) =>
-      adminApi.decideEligibility(id, { decision, reason: reason.trim() || `Admin decision: ${decision}` }),
+      adminApi.decideEligibility(id, { decision, reason: reason.trim() || `Admin decision: ${decision}`, documentBirthDate: documentBirthDates[id] || undefined }),
     onSuccess: () => { message.success('Đã ghi nhận quyết định duyệt ưu tiên.'); void qc.invalidateQueries({ queryKey: ['admin', 'eligibility'] }); },
     onError: (err: Error) => message.error(err.message),
   });
@@ -197,7 +198,7 @@ export function AdminEligibilityReviewsWorkspace() {
   return (
     <section className="page-wrap workspace-page">
       <div className="eyebrow">QUẢN TRỊ · XÁC THỰC ƯU TIÊN</div>
-      <h1>Hàng đợi duyệt hồ sơ HSSV / Người cao tuổi</h1>
+      <h1>Hàng đợi duyệt hồ sơ ưu tiên</h1>
       <Space wrap style={{ marginBottom: 16 }}>
         <Select value={status} aria-label="Lọc hàng đợi theo trạng thái hồ sơ" onChange={setStatus} style={{ width: 200 }} options={[
           { value: 'PENDING', label: 'PENDING' }, { value: 'NEEDS_INFO', label: 'NEEDS_INFO' },
@@ -209,15 +210,30 @@ export function AdminEligibilityReviewsWorkspace() {
         <ResourceState status="error" title="Không tải được hàng đợi" description={(q.error as Error).message} onRetry={() => void q.refetch()} /> : (
         <Table rowKey="id" loading={q.isFetching} dataSource={q.data?.items ?? []} columns={[
           { title: 'ID', dataIndex: 'id' },
+          { title: 'Hành khách', render: (_, r) => <Space orientation="vertical">
+            <span>{r.passengerName || '—'}</span><span>Ngày sinh đăng ký: {r.passengerBirthDate || '—'}</span>
+            <span>CCCD: {r.citizenIdLast4 ? `••••••••${r.citizenIdLast4}` : 'Chưa cung cấp'}</span>
+          </Space> },
           { title: 'Nhóm', dataIndex: 'category' },
+          { title: 'Hiệu lực', render: (_, r) => `${r.validFrom || '—'} → ${r.validTo || 'Không giới hạn'}` },
+          { title: 'Minh chứng', render: (_, r) => <Space orientation="vertical">
+            {(r.attachments ?? []).filter(a => !a.replacedAt && !a.purgedAt).map(a => <Button key={a.id} type="link" onClick={async () => {
+              try {
+                const url = URL.createObjectURL(await adminApi.downloadEligibilityEvidence(r.id, a.id));
+                const anchor = document.createElement('a'); anchor.href = url; anchor.download = a.fileName; anchor.click(); URL.revokeObjectURL(url);
+              } catch (err) { message.error(err instanceof Error ? err.message : 'Không tải được minh chứng.'); }
+            }}>{a.fileName}</Button>)}
+            {['ELDERLY', 'CHILD_UNDER_6'].includes(r.category) && <Input type="date" aria-label={`Ngày sinh trên giấy tờ ${r.id}`} value={documentBirthDates[r.id] || ''}
+              onChange={e => setDocumentBirthDates(d => ({ ...d, [r.id]: e.target.value }))} />}
+          </Space> },
           { title: 'Trạng thái', dataIndex: 'status', render: (v) => <Tag>{v}</Tag> },
           {
             title: 'Quyết định (Chặn tự duyệt 409)',
             render: (_, r) => (
               <Space>
-                <Button size="small" type="primary" onClick={() => decMut.mutate({ id: r.id, decision: 'VERIFIED' })}>Duyệt</Button>
-                <Button size="small" onClick={() => decMut.mutate({ id: r.id, decision: 'NEEDS_INFO' })}>Bổ sung</Button>
-                <Button size="small" danger onClick={() => decMut.mutate({ id: r.id, decision: 'REJECTED' })}>Từ chối</Button>
+                <Button size="small" type="primary" disabled={r.status !== 'PENDING' || decMut.isPending || ['ELDERLY', 'CHILD_UNDER_6'].includes(r.category) && !documentBirthDates[r.id]} onClick={() => decMut.mutate({ id: r.id, decision: 'VERIFIED' })}>Duyệt</Button>
+                <Button size="small" disabled={r.status !== 'PENDING' || decMut.isPending} onClick={() => decMut.mutate({ id: r.id, decision: 'NEEDS_INFO' })}>Bổ sung</Button>
+                <Button size="small" danger disabled={!['PENDING', 'VERIFIED'].includes(r.status) || decMut.isPending} onClick={() => decMut.mutate({ id: r.id, decision: 'REJECTED' })}>Từ chối</Button>
               </Space>
             ),
           },

@@ -12,7 +12,7 @@
 
 | # | Việc | Người | Trạng thái |
 |---|------|-------|------------|
-| 1 | Seed dữ liệu demo (BE-18A): 2 tuyến, 12 ga, giá mẫu, tài khoản demo | M05 | ☐ |
+| 1 | Seed dữ liệu demo (BE-18A): 2 tuyến, 20 ga Hà Nội (12 ga 2A + 8 ga Nhổn–Cầu Giấy), giá mẫu, tài khoản demo | M05 | ☐ |
 | 2 | Backend chạy local hoặc Neon production; `GET /health` = healthy | M01 | ☐ |
 | 3 | Frontend chạy `npm run dev` (localhost:5173) | M03 | ☐ |
 | 4 | Tài khoản demo: 1 passenger, 1 station staff, 1 admin (mật khẩu đã biết) | M05 | ☐ |

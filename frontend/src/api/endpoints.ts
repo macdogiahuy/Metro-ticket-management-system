@@ -151,12 +151,17 @@ export const ticketChangeApi = {
 
 export const profileApi = {
   getMe: () => unwrap<ProfileResponse>(apiClient.get('/api/v1/me')),
-  updateMe: (body: { fullName: string; birthDate?: string; locale?: string; phoneNumber?: string; emailNotifications?: boolean }) =>
+  updateMe: (body: { fullName: string; birthDate?: string; locale?: string; phoneNumber?: string; emailNotifications?: boolean; citizenId?: string }) =>
     unwrap<ProfileResponse>(apiClient.put('/api/v1/me', body)),
   listMyEligibility: () => unwrap<EligibilityEvidenceItem[] | PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/me/eligibility')),
   getEligibility: (id: string) => unwrap<EligibilityEvidenceItem>(apiClient.get(`/api/v1/me/eligibility/${id}`)),
-  createEligibility: (body: { category: 'STUDENT' | 'ELDERLY'; validFrom?: string; validTo?: string }) =>
-    unwrap<EligibilityEvidenceItem>(apiClient.post('/api/v1/me/eligibility', body)),
+  createEligibility: (body: { category: 'STUDENT' | 'ELDERLY' | 'CHILD_UNDER_6'; validFrom: string; validTo?: string; citizenId?: string }, files: File[] = []) => {
+    const form = new FormData();
+    Object.entries(body).forEach(([key, value]) => { if (value !== undefined) form.append(key, value); });
+    files.forEach(file => form.append('files', file));
+    return unwrap<EligibilityEvidenceItem>(apiClient.post('/api/v1/me/eligibility', form));
+  },
+  deleteEligibility: (id: string) => unwrap<void>(apiClient.delete(`/api/v1/me/eligibility/${id}`)),
   uploadEvidence: (id: string, files: File | File[], replaceEvidenceId?: string) => {
     const form = new FormData();
     const list = Array.isArray(files) ? files : [files];
@@ -197,6 +202,8 @@ export const gateApi = {
 };
 
 export const adminApi = {
+  downloadEligibilityEvidence: (id: string, evidenceId: string) =>
+    unwrap<Blob>(apiClient.get(`/api/v1/eligibility/${id}/evidence`, { params: { evidenceId }, responseType: 'blob' })),
   eligibilityQueue: (status?: string, page = 1) =>
     unwrap<PagedResult<EligibilityEvidenceItem>>(apiClient.get('/api/v1/eligibility', { params: { status: status || undefined, page, pageSize: 20 } })),
   decideEligibility: (id: string, body: { decision: string; reason: string; validFrom?: string; validTo?: string; documentBirthDate?: string }) =>
