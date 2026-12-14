@@ -1,7 +1,5 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using Metro.Application.Abstractions.MultiTenancy;
 using Metro.Infrastructure.Persistence.Context;
@@ -24,12 +22,18 @@ public sealed class Be09PaymentIntegrationTests(PaymentTestFactory factory)
         var created = await client.PostAsJsonAsync("/api/v1/payments", new { orderId = seed.Order, idempotencyKey = Guid.NewGuid().ToString() });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var payment = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        var body = JsonSerializer.Serialize(new { eventId = Guid.NewGuid().ToString(), idempotencyKey = Guid.NewGuid().ToString(), paymentId = payment.ToString(), amount = 15000, currency = "VND" });
+        var query = StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
+        {
+            ["vnp_Amount"] = "1500000",
+            ["vnp_OrderInfo"] = $"paymentId={payment:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = Guid.NewGuid().ToString("N"),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = Guid.NewGuid().ToString("N"),
+        });
         for (var i = 0; i < 2; i++)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
-            request.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(body))));
-            var response = await client.SendAsync(request);
+            var response = await client.GetAsync($"/api/v1/webhooks/vnpay?{query}");
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Equal(1, (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("issuedTickets").GetInt32());
         }

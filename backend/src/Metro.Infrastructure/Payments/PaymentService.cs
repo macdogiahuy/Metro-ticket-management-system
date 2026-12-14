@@ -20,7 +20,7 @@ public sealed class PaymentService(
     IPaymentGateway gateway,
     BookingService booking) : IPaymentService
 {
-    private const string Provider = "MOMO_TEST";
+    private const string Provider = "VNPAY_SANDBOX";
 
     public async Task<PaymentResponse> CreateAsync(CreatePaymentRequest request, string userId, CancellationToken cancellationToken)
     {
@@ -50,7 +50,7 @@ public sealed class PaymentService(
         string? checkout = null;
         try
         {
-            var (reference, url) = await gateway.CreateTransactionAsync(payment.PaymentCode, payment.AmountMinor, idem, cancellationToken);
+            var (reference, url) = await gateway.CreateTransactionAsync(payment.Id, payment.PaymentCode, payment.AmountMinor, idem, cancellationToken);
             payment.ProviderPaymentReference = reference;
             checkout = url;
             payment.CheckoutUrl = url;
@@ -159,10 +159,10 @@ public sealed class PaymentService(
         if (payment.Status is PaymentStatus.Refunded or PaymentStatus.PartiallyRefunded)
             throw new PaymentException("PAYMENT_RETRY_NOT_ALLOWED", StatusCodes.Status409Conflict, "Refunded payment cannot be retried.");
 
-        // Fresh idempotency key: MoMo treats a repeated key as the same transaction.
+        // Fresh idempotency key: provider treats a repeated key as the same transaction.
         var idem = $"pay-retry-{Guid.NewGuid():N}";
         var (reference, checkout) = await gateway.CreateTransactionAsync(
-            payment.PaymentCode, payment.AmountMinor, idem, cancellationToken);
+            payment.Id, payment.PaymentCode, payment.AmountMinor, idem, cancellationToken);
         payment.Status = PaymentStatus.Pending;
         payment.IdempotencyKey = idem;
         payment.ProviderPaymentReference = reference;

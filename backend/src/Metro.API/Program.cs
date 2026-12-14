@@ -90,10 +90,7 @@ builder.Services.AddSingleton<IAuthorizationMiddlewareResultHandler, Administrat
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IRefundService, RefundService>();
 builder.Services.AddScoped<ITicketChangeService, TicketChangeService>();
-builder.Services.AddHttpClient<IPaymentGateway, MoMoPaymentGateway>(client =>
-{
-    client.Timeout = TimeSpan.FromSeconds(15);
-});
+builder.Services.AddSingleton<IPaymentGateway, VnPayPaymentGateway>();
 
 // BE-17 hardening: options + fixed-window limiter + audit guard.
 builder.Services.Configure<HardeningOptions>(builder.Configuration.GetSection("Hardening"));

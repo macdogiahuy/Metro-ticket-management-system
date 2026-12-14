@@ -82,22 +82,20 @@ jobs:
           echo "::add-mask::${qr_key}"
           echo "::add-mask::${webhook_secret}"
 
-          node -e "require('http').createServer((_,res)=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({resultCode:0,orderId:'MOMO-CI-'+Date.now(),payUrl:'http://127.0.0.1:5199/pay'}));}).listen(5199,'127.0.0.1')" &
-          MOMO_PID=$!
 
           ASPNETCORE_ENVIRONMENT=Development \
           ASPNETCORE_URLS=http://127.0.0.1:5192 \
           TicketQr__ActiveKeyId=v1 \
           TicketQr__Keys__v1="${qr_key}" \
-          Payment__Provider=MOMO_TEST \
-          Payment__Endpoint=http://127.0.0.1:5199/create \
-          Payment__PartnerCode=MOMO_MOCK \
-          Payment__AccessKey=qa02-ci-access \
-          Payment__SecretKey=qa02-ci-secret \
-          Payment__WebhookSecret="${webhook_secret}" \
+          Payment__Provider=VNPAY_SANDBOX \
+          Payment__BaseUrl=https://sandbox.vnpayment.vn/paymentv2/vpcpay.html \
+          Payment__TmnCode=QA02TMN \
+          Payment__HashSecret="${webhook_secret}" \
+          Payment__ReturnUrl=http://127.0.0.1:5192/payment/result \
+          Payment__IpnUrl=http://127.0.0.1:5192/api/v1/webhooks/vnpay \
           dotnet backend/src/Metro.API/bin/Release/net9.0/Metro.API.dll &
           API_PID=$!
-          trap 'kill ${API_PID} ${MOMO_PID} 2>/dev/null || true' EXIT
+          trap 'kill ${API_PID} 2>/dev/null || true' EXIT
 
           for i in $(seq 1 30); do
             if curl --fail --silent http://127.0.0.1:5192/health/live > /dev/null; then break; fi
