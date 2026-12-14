@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi.Any;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
@@ -26,12 +27,39 @@ public static class ApiDocumentation
         });
 
         options.OperationFilter<ProblemDetailsOperationFilter>();
+        options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT",
+            Description = "Access token from /api/v1/auth/login. Admin role is required for eligibility review.",
+        });
+        options.OperationFilter<EndpointAuthorizationOperationFilter>();
+        options.OperationFilter<TicketOpenApiFilter>();
+        options.OperationFilter<BookingOpenApiFilter>();
+        options.OperationFilter<GateOpenApiFilter>();
+        options.OperationFilter<OperationsOpenApiFilter>();
+        options.OperationFilter<ReportOpenApiFilter>();
+        options.OperationFilter<NetworkAdminOpenApiFilter>();
 
         var xmlFile = $"{typeof(ApiDocumentation).Assembly.GetName().Name}.xml";
         var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
         if (File.Exists(xmlPath))
         {
             options.IncludeXmlComments(xmlPath, includeControllerXmlComments: true);
+        }
+    }
+
+    private sealed class EndpointAuthorizationOperationFilter : IOperationFilter
+    {
+        public void Apply(OpenApiOperation operation, OperationFilterContext context)
+        {
+            var metadata = context.ApiDescription.ActionDescriptor.EndpointMetadata;
+            if (!metadata.OfType<IAuthorizeData>().Any() || metadata.OfType<IAllowAnonymous>().Any()) return;
+            operation.Security = [new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecurityScheme { Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" } }] = [],
+            }];
+            operation.Responses.TryAdd("401", new OpenApiResponse { Description = "Bearer authentication required." });
+            operation.Responses.TryAdd("403", new OpenApiResponse { Description = "Insufficient permission." });
         }
     }
 
@@ -52,6 +80,39 @@ public static class ApiDocumentation
             }
             """;
 
+        private const string NotFound404Example =
+            """
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.5",
+              "title": "Resource not found",
+              "status": 404,
+              "detail": "Station or line was not found.",
+              "code": "STATION_NOT_FOUND"
+            }
+            """;
+
+        private const string Conflict409Example =
+            """
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.10",
+              "title": "Fare conflict",
+              "status": 409,
+              "detail": "A fare matrix entry with the same NULL-safe key already exists.",
+              "code": "FARE_MATRIX_DUPLICATE"
+            }
+            """;
+
+        private const string Unprocessable422Example =
+            """
+            {
+              "type": "https://tools.ietf.org/html/rfc9110#section-15.5.21",
+              "title": "Route unavailable",
+              "status": 422,
+              "detail": "No serving metro route is currently available between the selected stations.",
+              "code": "PATH_UNAVAILABLE"
+            }
+            """;
+
         private const string ServerError500Example =
             """
             {
@@ -68,6 +129,27 @@ public static class ApiDocumentation
             {
                 operation.Responses.Add("400", BuildResponse(context, typeof(ValidationProblemDetails),
                     "Yêu cầu không hợp lệ — validation thất bại.", Validation400Example));
+            }
+
+            if (operation.Responses.TryGetValue("404", out var notFound) &&
+                notFound.Content.TryGetValue("application/problem+json", out var notFoundMedia) &&
+                notFoundMedia.Example is null)
+            {
+                notFoundMedia.Example = new OpenApiString(NotFound404Example);
+            }
+
+            if (operation.Responses.TryGetValue("409", out var conflict) &&
+                conflict.Content.TryGetValue("application/problem+json", out var conflictMedia) &&
+                conflictMedia.Example is null)
+            {
+                conflictMedia.Example = new OpenApiString(Conflict409Example);
+            }
+
+            if (operation.Responses.TryGetValue("422", out var unprocessable) &&
+                unprocessable.Content.TryGetValue("application/problem+json", out var unprocessableMedia) &&
+                unprocessableMedia.Example is null)
+            {
+                unprocessableMedia.Example = new OpenApiString(Unprocessable422Example);
             }
 
             if (!operation.Responses.ContainsKey("500"))

@@ -1,0 +1,6 @@
+﻿{
+    "expected":  "ResultsDirectory already contains TRX files",
+    "exitCode":  1,
+    "status":  "Pass",
+    "check":  "reject reused TRX directory before running tests"
+}

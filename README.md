@@ -799,10 +799,15 @@ psql -v ON_ERROR_STOP=1 -d metro_ticket -f infra/database/deploy.sql
 psql -v ON_ERROR_STOP=1 -d metro_ticket -f infra/database/scripts/09_verify.sql
 ```
 
-**Option B — Neon (team-shared):** copy `DATABASE_URL` and the `AWS_*`
-storage variables from the Neon console into `backend/.env.local`
-(git-ignored). No schema step needed — the `production` branch already
-has all migrations applied.
+**Option B — Neon (own branch recommended):** copy `DATABASE_URL` and the
+`AWS_*` storage variables into `backend/.env.local` (git-ignored), then
+apply the schema to that database with `psql -v ON_ERROR_STOP=1 -f
+infra/database/deploy.sql` and verify with `scripts/09_verify.sql`.
+Do **not** assume the shared `production` branch has the latest schema:
+migrations 010–017 are present in `deploy.sql` but have not been applied
+to production in this workspace. Applying them requires separate
+authorization and a backup branch; prefer a dedicated branch or the
+local database above for a clean-machine run.
 
 Then run the API:
 
@@ -820,18 +825,29 @@ storage bucket; `/health/live` is a liveness-only probe.
 > Do **not** run `dotnet ef database update` — the EF Migrations folder
 > is intentionally empty.
 
+### Run backend tests
+
+Unit tests can run with `dotnet test backend/Metro.sln`. Database acceptance
+uses xUnit, `WebApplicationFactory` and a dedicated real PostgreSQL database;
+it does not require Docker or Testcontainers. See
+`backend/tests/README.md` for the required `metro_test_` database variables and
+the local acceptance command. PostgreSQL tests that are skipped because no test
+database was configured are not acceptance evidence.
+
 ### Run frontend
 
 In another terminal:
 
 ``` bash
 cd frontend
-npm install
+npm ci            # use the committed lockfile on a clean machine
 npm run dev
 ```
 
 Vite normally serves the frontend at `http://localhost:5173`. Set
 `VITE_API_BASE_URL` to the local API URL printed by ASP.NET Core.
+`npm run build` and `npm test` use the same lockfile; a clean-machine
+run is recorded in [docs/handover/DOC-01-EVIDENCE.md](docs/handover/DOC-01-EVIDENCE.md).
 
 ## 13. Docker Strategy
 
@@ -912,8 +928,10 @@ ASPNETCORE_URLS=http://+:8080
 ConnectionStrings__DefaultConnection=
 Redis__ConnectionString=
 
-Jwt__Issuer=
-Jwt__Audience=
+Jwt__Issuer=metro-api
+Jwt__Audience=metro-web
+# Production requires a >= 32-character signing key; Development generates an
+# ephemeral one when empty (tokens become invalid after a restart).
 Jwt__SigningKey=
 
 Frontend__AllowedOrigins=http://localhost:5173
@@ -1116,6 +1134,7 @@ third-party dependency licenses.
 
 ## 23. Useful Documentation
 
+-   QA-01 test plan, UC test matrix and bug report template: [docs/qa](docs/qa/README.md).
 -   React: https://react.dev/
 -   TypeScript: https://www.typescriptlang.org/docs/
 -   Vite: https://vite.dev/guide/

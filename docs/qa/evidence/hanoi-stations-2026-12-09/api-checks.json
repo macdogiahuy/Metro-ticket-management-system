@@ -1,0 +1,1300 @@
+{
+  "base": "http://localhost:5193",
+  "checks": [
+    {
+      "check": "station order",
+      "line": "HN-2A",
+      "direction": 0,
+      "names": [
+        "Cát Linh",
+        "La Thành",
+        "Thái Hà",
+        "Láng",
+        "Thượng Đình",
+        "Vành Đai 3",
+        "Phùng Khoang",
+        "Văn Quán",
+        "Hà Đông",
+        "La Khê",
+        "Văn Khê",
+        "Yên Nghĩa"
+      ],
+      "status": "Pass"
+    },
+    {
+      "check": "station order",
+      "line": "HN-2A",
+      "direction": 1,
+      "names": [
+        "Yên Nghĩa",
+        "Văn Khê",
+        "La Khê",
+        "Hà Đông",
+        "Văn Quán",
+        "Phùng Khoang",
+        "Vành Đai 3",
+        "Thượng Đình",
+        "Láng",
+        "Thái Hà",
+        "La Thành",
+        "Cát Linh"
+      ],
+      "status": "Pass"
+    },
+    {
+      "check": "end-to-end journey",
+      "line": "HN-2A",
+      "from": "Cát Linh",
+      "to": "Yên Nghĩa",
+      "segments": 11,
+      "status": "Pass"
+    },
+    {
+      "check": "end-to-end journey",
+      "line": "HN-2A",
+      "from": "Yên Nghĩa",
+      "to": "Cát Linh",
+      "segments": 11,
+      "status": "Pass"
+    },
+    {
+      "check": "station order",
+      "line": "HN-3",
+      "direction": 0,
+      "names": [
+        "Nhổn",
+        "Minh Khai",
+        "Phú Diễn",
+        "Cầu Diễn",
+        "Lê Đức Thọ",
+        "ĐH Quốc gia Hà Nội",
+        "Chùa Hà",
+        "Cầu Giấy"
+      ],
+      "status": "Pass"
+    },
+    {
+      "check": "station order",
+      "line": "HN-3",
+      "direction": 1,
+      "names": [
+        "Cầu Giấy",
+        "Chùa Hà",
+        "ĐH Quốc gia Hà Nội",
+        "Lê Đức Thọ",
+        "Cầu Diễn",
+        "Phú Diễn",
+        "Minh Khai",
+        "Nhổn"
+      ],
+      "status": "Pass"
+    },
+    {
+      "check": "end-to-end journey",
+      "line": "HN-3",
+      "from": "Nhổn",
+      "to": "Cầu Giấy",
+      "segments": 7,
+      "status": "Pass"
+    },
+    {
+      "check": "end-to-end journey",
+      "line": "HN-3",
+      "from": "Cầu Giấy",
+      "to": "Nhổn",
+      "segments": 7,
+      "status": "Pass"
+    },
+    {
+      "check": "active stations",
+      "count": 20,
+      "allElevated": true,
+      "noInventedInterchange": true,
+      "status": "Pass"
+    },
+    {
+      "check": "Vietnamese station search",
+      "search": "Thái Hà",
+      "matches": 1,
+      "status": "Pass"
+    },
+    {
+      "check": "no direct metro transfer between operating sections",
+      "httpStatus": 422,
+      "code": "PATH_UNAVAILABLE",
+      "status": "Pass"
+    },
+    {
+      "check": "reverse trip has a demo fare",
+      "httpStatus": 200,
+      "fixtureOnly": true,
+      "status": "Pass"
+    }
+  ],
+  "lines": [
+    {
+      "id": "20000000-0000-0000-0000-000000000018",
+      "code": "HN-2A",
+      "name": "Tuyến 2A: Cát Linh - Hà Đông",
+      "status": "ACTIVE",
+      "openedOn": "2021-11-06",
+      "stationCount": 12,
+      "updatedAt": "2026-12-09T08:25:40.164551Z",
+      "stops": [
+        {
+          "stationId": "30000000-0000-0000-0000-000000000018",
+          "stationCode": "HN-2A-S01",
+          "stationName": "Cát Linh",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000019",
+          "stationCode": "HN-2A-S02",
+          "stationName": "La Thành",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000020",
+          "stationCode": "HN-2A-S03",
+          "stationName": "Thái Hà",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000021",
+          "stationCode": "HN-2A-S04",
+          "stationName": "Láng",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000030",
+          "stationCode": "HN-2A-S05",
+          "stationName": "Thượng Đình",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000022",
+          "stationCode": "HN-2A-S06",
+          "stationName": "Vành Đai 3",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000031",
+          "stationCode": "HN-2A-S07",
+          "stationName": "Phùng Khoang",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000032",
+          "stationCode": "HN-2A-S08",
+          "stationName": "Văn Quán",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000033",
+          "stationCode": "HN-2A-S09",
+          "stationName": "Hà Đông",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 9,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 14400,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000034",
+          "stationCode": "HN-2A-S10",
+          "stationName": "La Khê",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 10,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 16200,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000035",
+          "stationCode": "HN-2A-S11",
+          "stationName": "Văn Khê",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 11,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 18000,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000023",
+          "stationCode": "HN-2A-S12",
+          "stationName": "Yên Nghĩa",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 12,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 19800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000023",
+          "stationCode": "HN-2A-S12",
+          "stationName": "Yên Nghĩa",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000035",
+          "stationCode": "HN-2A-S11",
+          "stationName": "Văn Khê",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000034",
+          "stationCode": "HN-2A-S10",
+          "stationName": "La Khê",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000033",
+          "stationCode": "HN-2A-S09",
+          "stationName": "Hà Đông",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000032",
+          "stationCode": "HN-2A-S08",
+          "stationName": "Văn Quán",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000031",
+          "stationCode": "HN-2A-S07",
+          "stationName": "Phùng Khoang",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000022",
+          "stationCode": "HN-2A-S06",
+          "stationName": "Vành Đai 3",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000030",
+          "stationCode": "HN-2A-S05",
+          "stationName": "Thượng Đình",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000021",
+          "stationCode": "HN-2A-S04",
+          "stationName": "Láng",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 9,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 14400,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000020",
+          "stationCode": "HN-2A-S03",
+          "stationName": "Thái Hà",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 10,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 16200,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000019",
+          "stationCode": "HN-2A-S02",
+          "stationName": "La Thành",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 11,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 18000,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000018",
+          "stationCode": "HN-2A-S01",
+          "stationName": "Cát Linh",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 12,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 19800,
+          "isInterchange": false
+        }
+      ]
+    },
+    {
+      "id": "20000000-0000-0000-0000-000000000019",
+      "code": "HN-3",
+      "name": "Tuyến 3: Nhổn - Cầu Giấy",
+      "status": "ACTIVE",
+      "openedOn": "2024-08-08",
+      "stationCount": 8,
+      "updatedAt": "2026-12-09T08:25:40.165984Z",
+      "stops": [
+        {
+          "stationId": "30000000-0000-0000-0000-000000000024",
+          "stationCode": "HN-3-S01",
+          "stationName": "Nhổn",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000025",
+          "stationCode": "HN-3-S02",
+          "stationName": "Minh Khai",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000026",
+          "stationCode": "HN-3-S03",
+          "stationName": "Phú Diễn",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000027",
+          "stationCode": "HN-3-S04",
+          "stationName": "Cầu Diễn",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000028",
+          "stationCode": "HN-3-S05",
+          "stationName": "Lê Đức Thọ",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000029",
+          "stationCode": "HN-3-S06",
+          "stationName": "ĐH Quốc gia Hà Nội",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000036",
+          "stationCode": "HN-3-S07",
+          "stationName": "Chùa Hà",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000037",
+          "stationCode": "HN-3-S08",
+          "stationName": "Cầu Giấy",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000037",
+          "stationCode": "HN-3-S08",
+          "stationName": "Cầu Giấy",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000036",
+          "stationCode": "HN-3-S07",
+          "stationName": "Chùa Hà",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000029",
+          "stationCode": "HN-3-S06",
+          "stationName": "ĐH Quốc gia Hà Nội",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000028",
+          "stationCode": "HN-3-S05",
+          "stationName": "Lê Đức Thọ",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000027",
+          "stationCode": "HN-3-S04",
+          "stationName": "Cầu Diễn",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000026",
+          "stationCode": "HN-3-S03",
+          "stationName": "Phú Diễn",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000025",
+          "stationCode": "HN-3-S02",
+          "stationName": "Minh Khai",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800,
+          "isInterchange": false
+        },
+        {
+          "stationId": "30000000-0000-0000-0000-000000000024",
+          "stationCode": "HN-3-S01",
+          "stationName": "Nhổn",
+          "stationType": "ELEVATED",
+          "stationStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600,
+          "isInterchange": false
+        }
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "id": "30000000-0000-0000-0000-000000000018",
+      "code": "HN-2A-S01",
+      "name": "Cát Linh",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 12,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 19800
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000019",
+      "code": "HN-2A-S02",
+      "name": "La Thành",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 11,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 18000
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000020",
+      "code": "HN-2A-S03",
+      "name": "Thái Hà",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 10,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 16200
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000021",
+      "code": "HN-2A-S04",
+      "name": "Láng",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 9,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 14400
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000030",
+      "code": "HN-2A-S05",
+      "name": "Thượng Đình",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000022",
+      "code": "HN-2A-S06",
+      "name": "Vành Đai 3",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000031",
+      "code": "HN-2A-S07",
+      "name": "Phùng Khoang",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000032",
+      "code": "HN-2A-S08",
+      "name": "Văn Quán",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000033",
+      "code": "HN-2A-S09",
+      "name": "Hà Đông",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 9,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 14400
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000034",
+      "code": "HN-2A-S10",
+      "name": "La Khê",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 10,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 16200
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000035",
+      "code": "HN-2A-S11",
+      "name": "Văn Khê",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 11,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 18000
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000023",
+      "code": "HN-2A-S12",
+      "name": "Yên Nghĩa",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 12,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 19800
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000018",
+          "lineCode": "HN-2A",
+          "lineName": "Tuyến 2A: Cát Linh - Hà Đông",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000024",
+      "code": "HN-3-S01",
+      "name": "Nhổn",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000025",
+      "code": "HN-3-S02",
+      "name": "Minh Khai",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000026",
+      "code": "HN-3-S03",
+      "name": "Phú Diễn",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000027",
+      "code": "HN-3-S04",
+      "name": "Cầu Diễn",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000028",
+      "code": "HN-3-S05",
+      "name": "Lê Đức Thọ",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 5,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 7200
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 4,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 5400
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000029",
+      "code": "HN-3-S06",
+      "name": "ĐH Quốc gia Hà Nội",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 6,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 9000
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 3,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 3600
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000036",
+      "code": "HN-3-S07",
+      "name": "Chùa Hà",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 7,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 10800
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 2,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 1800
+        }
+      ]
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000037",
+      "code": "HN-3-S08",
+      "name": "Cầu Giấy",
+      "stationType": "ELEVATED",
+      "status": "ACTIVE",
+      "latitude": null,
+      "longitude": null,
+      "minTransferSeconds": 300,
+      "isInterchange": false,
+      "lines": [
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 0,
+          "sequenceNo": 8,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 12600
+        },
+        {
+          "lineId": "20000000-0000-0000-0000-000000000019",
+          "lineCode": "HN-3",
+          "lineName": "Tuyến 3: Nhổn - Cầu Giấy",
+          "lineStatus": "ACTIVE",
+          "direction": 1,
+          "sequenceNo": 1,
+          "travelTimeSeconds": 180,
+          "distanceFromOriginM": 0
+        }
+      ]
+    }
+  ]
+}

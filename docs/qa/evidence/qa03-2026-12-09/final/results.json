@@ -1,0 +1,894 @@
+{
+  "runId": "QA03-20261209-local",
+  "commit": "0428cf1d4f0a0f34fbe67228d95415e5254261fe",
+  "startedAt": "2026-12-09T06:54:48.603Z",
+  "finishedAt": "2026-12-09T06:56:30.000Z",
+  "browser": "158.0.8127.108",
+  "node": "v26.13.1",
+  "timezone": "Asia/Bangkok",
+  "environment": {
+    "database": "metro_test_qa03_1796799090076",
+    "host": "127.0.0.1",
+    "postgresPort": 55433,
+    "api": "http://localhost:5193",
+    "frontend": "http://localhost:5174",
+    "provider": "controlled local stub, not MoMo TEST",
+    "email": "worker disabled; delivery not tested",
+    "storage": "local health stub; upload not tested",
+    "startedAt": "2026-12-09T06:51:33.650Z"
+  },
+  "total": 45,
+  "passed": 42,
+  "failed": 3,
+  "results": [
+    {
+      "id": "PUBLIC-home",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 2232,
+      "screenshot": "screenshots/PUBLIC-home.png"
+    },
+    {
+      "id": "PUBLIC-network",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1872,
+      "screenshot": "screenshots/PUBLIC-network.png"
+    },
+    {
+      "id": "PUBLIC-routes",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1870,
+      "screenshot": "screenshots/PUBLIC-routes.png"
+    },
+    {
+      "id": "PUBLIC-journeys",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1861,
+      "screenshot": "screenshots/PUBLIC-journeys.png"
+    },
+    {
+      "id": "PUBLIC-fare",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1831,
+      "screenshot": "screenshots/PUBLIC-fare.png"
+    },
+    {
+      "id": "PUBLIC-stations",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1886,
+      "screenshot": "screenshots/PUBLIC-stations.png"
+    },
+    {
+      "id": "PUBLIC-service-status",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1891,
+      "screenshot": "screenshots/PUBLIC-service-status.png"
+    },
+    {
+      "id": "PUBLIC-guide",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1588,
+      "screenshot": "screenshots/PUBLIC-guide.png"
+    },
+    {
+      "id": "PUBLIC-support",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1524,
+      "screenshot": "screenshots/PUBLIC-support.png"
+    },
+    {
+      "id": "PUBLIC-login",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "actual": {
+        "widths": [
+          {
+            "viewport": 375,
+            "content": 375
+          },
+          {
+            "viewport": 768,
+            "content": 768
+          },
+          {
+            "viewport": 1440,
+            "content": 1440
+          }
+        ],
+        "violations": []
+      },
+      "durationMs": 1838,
+      "screenshot": "screenshots/PUBLIC-login.png"
+    },
+    {
+      "id": "PUBLIC-booking",
+      "cases": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Fail",
+      "expected": "Trang công khai tải được; không overflow ở 375/768/1440; không serious/critical axe",
+      "phase": "start",
+      "actual": "{\"widths\":[{\"viewport\":375,\"content\":375},{\"viewport\":768,\"content\":768},{\"viewport\":1440,\"content\":1440}],\"violations\":[{\"id\":\"color-contrast\",\"impact\":\"serious\",\"count\":2,\"nodes\":[{\"target\":[\"div[role=\\\"button\\\"] > div > .ant-typography-secondary.ant-typography:nth-child(3)\"],\"summary\":\"Fix any of the following:\\n  Element has insufficient color contrast of 3.95 (foreground color: #706a5e, background color: #e6dbd8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:",
+      "durationMs": 1852,
+      "screenshot": "screenshots/PUBLIC-booking.png"
+    },
+    {
+      "id": "CATALOG-journey-quote",
+      "cases": [
+        "S02 (demo OD subset)"
+      ],
+      "status": "Pass",
+      "expected": "Tra hành trình/giá qua UI trả 15.000 VND theo fixture OD; không tạo đơn khi tra cứu",
+      "actual": {
+        "fare": 15000,
+        "ordersBefore": 1,
+        "ordersAfter": 1,
+        "fixture": "DEMO-L1-S01 → S02 (không phải NET/F1 của QA-01)"
+      },
+      "durationMs": 1169,
+      "screenshot": "screenshots/CATALOG-journey-quote.png"
+    },
+    {
+      "id": "AUTH-validation",
+      "cases": [
+        "TC-UC01-02 (UI subset)"
+      ],
+      "status": "Pass",
+      "expected": "Form rỗng/mật khẩu yếu bị chặn trước khi gửi API",
+      "actual": {
+        "registerRequests": 0,
+        "validationVisible": true
+      },
+      "durationMs": 847,
+      "screenshot": "screenshots/AUTH-validation.png"
+    },
+    {
+      "id": "AUTH-password-policy",
+      "cases": [
+        "TC-UC01-02 (14/15/64/65 boundary subset)"
+      ],
+      "status": "Fail",
+      "expected": "Theo TEST-CASES: 14/65 ký tự bị từ chối; 15/64 ký tự không bắt buộc nhóm ký tự được chấp nhận",
+      "phase": "start",
+      "actual": "[{\"length\":14,\"kind\":\"single-group\",\"expected\":400,\"actual\":400},{\"length\":15,\"kind\":\"single-group\",\"expected\":201,\"actual\":400},{\"length\":64,\"kind\":\"single-group\",\"expected\":201,\"actual\":400},{\"length\":65,\"kind\":\"single-group\",\"expected\":400,\"actual\":400},{\"length\":14,\"kind\":\"mixed\",\"expected\":400,\"actual\":201},{\"length\":65,\"kind\":\"mixed\",\"expected\":400,\"actual\":201}]",
+      "durationMs": 703,
+      "screenshot": "screenshots/AUTH-password-policy.png"
+    },
+    {
+      "id": "AUTH-recovery",
+      "cases": [
+        "TC-UC04-01 (request reset UI)"
+      ],
+      "status": "Fail",
+      "expected": "Người dùng bắt đầu được luồng yêu cầu OTP đặt lại mật khẩu",
+      "phase": "start",
+      "actual": "Chức năng tự khôi phục mật khẩu (UC04) hiện chưa mở API trong phiên bản BE-03. Vui lòng liên hệ quầy hỗ trợ nhà ga hoặc hotline 1900 1296.",
+      "durationMs": 798,
+      "screenshot": "screenshots/AUTH-recovery.png"
+    },
+    {
+      "id": "AUTH-register-profile-logout",
+      "cases": [
+        "S01 (register/verify/profile/logout subset)"
+      ],
+      "status": "Pass",
+      "expected": "Đăng ký → xác minh dev → login thật → lưu hồ sơ → logout thu hồi access token",
+      "actual": {
+        "registration": 201,
+        "profilePersisted": true,
+        "revokedAccess": 401
+      },
+      "durationMs": 2278,
+      "screenshot": "screenshots/AUTH-register-profile-logout.png"
+    },
+    {
+      "id": "ROLE-passenger-tickets",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "passenger",
+        "route": "/app/tickets",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1751,
+      "screenshot": "screenshots/ROLE-passenger-tickets.png"
+    },
+    {
+      "id": "ROLE-passenger-bookings",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "passenger",
+        "route": "/app/bookings",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1777,
+      "screenshot": "screenshots/ROLE-passenger-bookings.png"
+    },
+    {
+      "id": "ROLE-passenger-orders",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "passenger",
+        "route": "/app/orders",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1712,
+      "screenshot": "screenshots/ROLE-passenger-orders.png"
+    },
+    {
+      "id": "ROLE-passenger-payments",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "passenger",
+        "route": "/app/payments",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1713,
+      "screenshot": "screenshots/ROLE-passenger-payments.png"
+    },
+    {
+      "id": "ROLE-passenger-profile",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "passenger",
+        "route": "/app/profile",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1733,
+      "screenshot": "screenshots/ROLE-passenger-profile.png"
+    },
+    {
+      "id": "ROLE-passenger-eligibility",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "passenger",
+        "route": "/app/eligibility",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1699,
+      "screenshot": "screenshots/ROLE-passenger-eligibility.png"
+    },
+    {
+      "id": "ROLE-staff-gate",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "staff",
+        "route": "/staff/gate",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1701,
+      "screenshot": "screenshots/ROLE-staff-gate.png"
+    },
+    {
+      "id": "ROLE-staff-lookup",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "staff",
+        "route": "/staff/lookup",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1713,
+      "screenshot": "screenshots/ROLE-staff-lookup.png"
+    },
+    {
+      "id": "ROLE-staff-gate-qr-support",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "staff",
+        "route": "/staff/gate/qr-support",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1729,
+      "screenshot": "screenshots/ROLE-staff-gate-qr-support.png"
+    },
+    {
+      "id": "ROLE-admin-accounts",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/accounts",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1708,
+      "screenshot": "screenshots/ROLE-admin-accounts.png"
+    },
+    {
+      "id": "ROLE-admin-passengers",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/passengers",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1751,
+      "screenshot": "screenshots/ROLE-admin-passengers.png"
+    },
+    {
+      "id": "ROLE-admin-eligibility-reviews",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/eligibility-reviews",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1716,
+      "screenshot": "screenshots/ROLE-admin-eligibility-reviews.png"
+    },
+    {
+      "id": "ROLE-admin-products",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/products",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1734,
+      "screenshot": "screenshots/ROLE-admin-products.png"
+    },
+    {
+      "id": "ROLE-admin-fares",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/fares",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1744,
+      "screenshot": "screenshots/ROLE-admin-fares.png"
+    },
+    {
+      "id": "ROLE-admin-eligibility",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/eligibility",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1710,
+      "screenshot": "screenshots/ROLE-admin-eligibility.png"
+    },
+    {
+      "id": "ROLE-admin-network",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/network",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1746,
+      "screenshot": "screenshots/ROLE-admin-network.png"
+    },
+    {
+      "id": "ROLE-admin-schedules",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/schedules",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1703,
+      "screenshot": "screenshots/ROLE-admin-schedules.png"
+    },
+    {
+      "id": "ROLE-admin-operations",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/operations",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1776,
+      "screenshot": "screenshots/ROLE-admin-operations.png"
+    },
+    {
+      "id": "ROLE-admin-notices",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/notices",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1783,
+      "screenshot": "screenshots/ROLE-admin-notices.png"
+    },
+    {
+      "id": "ROLE-admin-gate-escalations",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/gate-escalations",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1740,
+      "screenshot": "screenshots/ROLE-admin-gate-escalations.png"
+    },
+    {
+      "id": "ROLE-admin-reports",
+      "cases": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass",
+      "expected": "Login qua form, workspace đúng role, API đọc không 4xx/5xx, không overflow mobile",
+      "actual": {
+        "role": "admin",
+        "route": "/admin/reports",
+        "failedRequests": [],
+        "mobileContentWidth": 375
+      },
+      "durationMs": 1730,
+      "screenshot": "screenshots/ROLE-admin-reports.png"
+    },
+    {
+      "id": "SECURITY-anonymous-guard",
+      "cases": [
+        "TC-UC02-04 (guard subset)"
+      ],
+      "status": "Pass",
+      "expected": "Guest bị đưa về login khi mở workspace",
+      "actual": {
+        "protectedRoutesRedirected": 3
+      },
+      "durationMs": 1062,
+      "screenshot": "screenshots/SECURITY-anonymous-guard.png"
+    },
+    {
+      "id": "SECURITY-admin-route-matrix",
+      "cases": [
+        "S06 (API role subset)"
+      ],
+      "status": "Pass",
+      "expected": "Mỗi route admin từ Swagger từ chối guest 401, passenger/staff 403",
+      "actual": {
+        "endpoints": 70,
+        "assertions": 210,
+        "evidence": "authorization-matrix.json"
+      },
+      "durationMs": 2348,
+      "screenshot": "screenshots/SECURITY-admin-route-matrix.png"
+    },
+    {
+      "id": "BOOKING-payment-issuance-replay",
+      "cases": [
+        "S03 (local provider subset)",
+        "TC-UC11-01 (fixture OD)",
+        "TC-UC12-02 (callback subset)"
+      ],
+      "status": "Pass",
+      "expected": "Checkout UI → payment local → chữ ký/số tiền sai bị chặn → callback race chỉ một vé → QR có thể tải",
+      "actual": {
+        "orderId": "980c691e-255d-4ab7-a846-c5c40e903271",
+        "ticketId": "556473ba-ea53-4a79-9b6d-fc22c4106738",
+        "amountMinor": 15000,
+        "invalidSignature": 401,
+        "amountMismatch": 409,
+        "callbackStatuses": [
+          200,
+          200
+        ],
+        "persisted": {
+          "tickets": 1,
+          "payments": 1,
+          "status": "ISSUED",
+          "paidAtPresent": true
+        },
+        "qrStatus": 200,
+        "issuanceWaitMs": 4776
+      },
+      "durationMs": 6982,
+      "screenshot": "screenshots/BOOKING-payment-issuance-replay.png"
+    },
+    {
+      "id": "SECURITY-ownership",
+      "cases": [
+        "TC-NFR-03 (order/payment/ticket/QR ownership subset)"
+      ],
+      "status": "Pass",
+      "expected": "Passenger khác không đọc được đơn/payment/vé/QR của người mua",
+      "actual": [
+        {
+          "path": "/api/v1/orders/980c691e-255d-4ab7-a846-c5c40e903271",
+          "status": 403
+        },
+        {
+          "path": "/api/v1/payments/a6309dde-4903-49b3-bd54-2d61bfa78a1d",
+          "status": 404
+        },
+        {
+          "path": "/api/v1/tickets/556473ba-ea53-4a79-9b6d-fc22c4106738?operatorCode=DEMO-METRO",
+          "status": 404
+        },
+        {
+          "path": "/api/v1/tickets/556473ba-ea53-4a79-9b6d-fc22c4106738/qr?operatorCode=DEMO-METRO",
+          "status": 404
+        }
+      ],
+      "durationMs": 741,
+      "screenshot": "screenshots/SECURITY-ownership.png"
+    },
+    {
+      "id": "GATE-entry-replay-exit",
+      "cases": [
+        "S04 (nhập mã QR thủ công; không camera)"
+      ],
+      "status": "Pass",
+      "expected": "QR phát hành thật → ENTRY Allow không USED → entry mới Deny → EXIT Allow chuyển USED; một Journey",
+      "actual": {
+        "ticketId": "556473ba-ea53-4a79-9b6d-fc22c4106738",
+        "entry": {
+          "decision": "Allow",
+          "reason": "PASSAGE_RECORDED"
+        },
+        "entryTicketStatus": "IN_USE",
+        "replay": {
+          "decision": "Deny",
+          "reason": "TICKET_NOT_VALID_FOR_ENTRY"
+        },
+        "exit": {
+          "decision": "Allow",
+          "reason": "PASSAGE_RECORDED"
+        },
+        "finalTicketStatus": "USED",
+        "journeys": 1,
+        "input": "manually entered signed QR decoded in memory from API PNG"
+      },
+      "durationMs": 2842,
+      "screenshot": "screenshots/GATE-entry-replay-exit.png"
+    },
+    {
+      "id": "STAFF-camera-denied",
+      "cases": [
+        "S04 (camera denial subset)"
+      ],
+      "status": "Pass",
+      "expected": "Không cấp camera: hiển thị hướng dẫn nhập mã, đóng camera được và không gửi scan",
+      "actual": {
+        "cameraDeniedHandled": true,
+        "scanRequests": 0,
+        "physicalCamera": "Not Run"
+      },
+      "durationMs": 1810,
+      "screenshot": "screenshots/STAFF-camera-denied.png"
+    },
+    {
+      "id": "STAFF-audited-lookup",
+      "cases": [
+        "S05 (UC18 lookup subset)"
+      ],
+      "status": "Pass",
+      "expected": "Nhân viên tra vé qua UI, có lý do/audit, không trả raw QR trong lookup",
+      "actual": {
+        "ticketId": "556473ba-ea53-4a79-9b6d-fc22c4106738",
+        "status": 200,
+        "auditCount": 1,
+        "rawQrInResponse": false
+      },
+      "durationMs": 1213,
+      "screenshot": "screenshots/STAFF-audited-lookup.png"
+    },
+    {
+      "id": "ADMIN-notice-publish-cancel",
+      "cases": [
+        "S06 (UC31 emergency notice lifecycle subset)"
+      ],
+      "status": "Pass",
+      "expected": "Admin tạo/công bố notice khẩn qua UI → public đọc được → hủy qua UI → public không còn notice; audit được lưu",
+      "actual": {
+        "noticeId": "914fa4a2-caa7-42c3-b2c5-b146738f3ed8",
+        "created": 201,
+        "published": 200,
+        "cancelled": 200,
+        "publicVisibleBeforeCancel": true,
+        "publicVisibleAfterCancel": false,
+        "persistedStatus": "CANCELLED",
+        "auditCount": 3
+      },
+      "durationMs": 2952,
+      "screenshot": "screenshots/ADMIN-notice-publish-cancel.png"
+    }
+  ],
+  "pageErrors": [],
+  "blockedExternalOrigins": [
+    "https://fonts.googleapis.com"
+  ]
+}

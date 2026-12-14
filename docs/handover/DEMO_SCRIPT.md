@@ -2,12 +2,17 @@
 
 > **DOC-01** (issue #44) · Nhóm 6 · Bàn giao 20/12/2026 · Nộp bài 23/12/2026
 > Demo chính thức ở cổng G5 (S3, 18–20/12). Video dự phòng quay trước demo ≥ 1 ngày.
+>
+> **Cập nhật 28/11/2026:** backend, seed demo và hardening đã sẵn sàng; FE-01→FE-09
+> đang triển khai theo board. Đến khi FE/QA xong, dùng slide `slides/index.html` và
+> video dự phòng slide-based `video/metro-demo-fallback.mp4` (xem `slides/README.md`).
+> Bản quay màn hình thật cần làm sau QA-03.
 
 ## 0. Chuẩn bị trước demo (checklist)
 
 | # | Việc | Người | Trạng thái |
 |---|------|-------|------------|
-| 1 | Seed dữ liệu demo (BE-18A): 2 tuyến, 12 ga, giá mẫu, tài khoản demo | M05 | ☐ |
+| 1 | Seed dữ liệu demo (BE-18A): 2 tuyến, 20 ga Hà Nội (12 ga 2A + 8 ga Nhổn–Cầu Giấy), giá mẫu, tài khoản demo | M05 | ☐ |
 | 2 | Backend chạy local hoặc Neon production; `GET /health` = healthy | M01 | ☐ |
 | 3 | Frontend chạy `npm run dev` (localhost:5173) | M03 | ☐ |
 | 4 | Tài khoản demo: 1 passenger, 1 station staff, 1 admin (mật khẩu đã biết) | M05 | ☐ |
@@ -16,6 +21,8 @@
 | 7 | Kiểm tra màn hình chiếu, timer 20 phút, trình duyệt sạch cache | M06 | ☐ |
 
 **Thời lượng mục tiêu: 18–20 phút** (6 kịch bản, ~3 phút/kịch bản).
+
+**Tài khoản seed:** `demo-passenger`, `demo-staff`, `demo-admin` (hoặc email tương ứng trong DB); mật khẩu chung `MetroDemo2026!`. Seed lưu hash ASP.NET Core Identity, không lưu mật khẩu dạng rõ.
 
 ---
 
@@ -99,7 +106,7 @@
 | 6.3 | Xuất báo cáo vé/doanh thu (UC33) | Báo cáo sinh từ dữ liệu demo |
 | 6.4 | Thêm service notice (UC29) | Notice hiện ở khối tra cứu (nhớ lại 2.3) |
 
-**Kết demo:** tổng kết 27 Must-have UC, chỉ lại điểm mạnh (schema 93 bảng, audit, capacity), mời hỏi đáp.
+**Kết demo:** tổng kết 27 Must-have UC, chỉ lại điểm mạnh (schema theo SRS v1.2, audit, idempotency), mời hỏi đáp.
 
 ---
 

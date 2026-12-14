@@ -4,6 +4,19 @@ Production-oriented PostgreSQL 17 schema for the Metro ticket management system.
 
 ## Prerequisites
 
+BE-14 adds migration **014** for atomic service-operation replay records, disruption lifecycle and operator cache revisions. Apply the generated package and run `scripts/09_verify.sql` on a dedicated test database before enabling these API routes. See [BE-14 handover](../../docs/handover/BE-14-SERVICE-OPERATIONS.md) for contracts and deployment notes; migrations 001–013 remain immutable.
+
+**Migration 014 has not been applied to Neon production.** As with 010–013,
+production deployment requires separate explicit authorization for the named
+Neon project/production branch and release window, plus a separate pre-deploy
+database backup with verified recovery. Record its branch ID, source and time;
+rehearse on a separate branch before production deployment. A Git branch is not
+a database backup; passing tests or review comments do not authorize deployment.
+Follow the [014 production release gate](documentation/DEPLOYMENT_GUIDE.md#be-14-migration-014-production-release-gate)
+and complete the [release evidence record](../../docs/handover/BE-14-PRODUCTION-RELEASE.md)
+before applying production SQL. Missing backup/recovery or authorization
+evidence keeps the release blocked.
+
 - PostgreSQL 17 or later with UTF-8 server encoding.
 - A deployment role that can create the `btree_gist` extension and the `metro` schema.
 - Python 3 to rebuild `deploy.sql`.
@@ -19,6 +32,14 @@ Do not use the application login as the migration owner. Application roles shoul
 4. `migrations/004_support_analytics_automation.sql`
 5. `migrations/005_transactional_capacity_retention.sql`
 6. `migrations/006_srs_v1_2_alignment.sql`
+7. `migrations/007_profile_eligibility_evidence.sql`
+8. `migrations/008_profile_verification_workflow.sql`
+9. `migrations/009_profile_evidence_purge_queue.sql`
+10. `migrations/010_ticket_issuance.sql`
+11. `migrations/011_paid_ticket_issuance.sql`
+12. `migrations/012_free_child_ticket_issuance.sql`
+13. `migrations/013_booking_requests.sql`
+14. `migrations/014_service_operations.sql`
 
 `build_deploy.py` combines those sources into `deploy.sql`, wraps them in one transaction, verifies migration checksums, and serializes deployments with a PostgreSQL advisory lock. Edit only migration sources; never hand-edit `deploy.sql`.
 
@@ -29,9 +50,22 @@ psql -v ON_ERROR_STOP=1 -d metro_ticket -f infra/database/deploy.sql
 psql -v ON_ERROR_STOP=1 -d metro_ticket -f infra/database/scripts/09_verify.sql
 ```
 
+BE-04 owns the already-deployed profile versions 007–009; BE-09 appends 010–012 without changing any 001–009 source/checksum.
+BE-07 appends 013: transactional booking idempotency, payment attempt numbers (maximum three per order),
+the stored Checkout URL used for replay, and the no-trip suggestion constraint. It preserves migrations 001–012.
+
 The deployment is repeatable. Reapplying an unchanged migration reports it as already applied. A checksum mismatch stops deployment and requires a new migration.
 
+BE-14 owns `014_service_operations.sql`, included unchanged from PR #87 as a schema prerequisite.
+BE-10 appends migrations 015–017 for atomic gate receipts, immutable passage snapshots,
+evidence-based resolutions/corrections, verified QR support, encrypted email queue and shared
+SRS email-code policy (five-minute expiry, cooldown/quota across purposes). Migrations 001–013 are unchanged.
+See [BE-10 integration notes](../../docs/handover/BE-10-GATE-VALIDATION.md), including the
+migration ownership and compatibility with the unmerged BE-14 branch. Do not reuse 014 for gate validation.
+
 ## Seed data
+
+The demo now uses the [Hanoi Metro station reference](documentation/HANOI-DEMO-STATIONS.md): 12 stations on Line 2A and 8 operating elevated stations on Line 3, with both travel directions. Use `refresh_demo_hanoi_network.sql` for a scoped update of an existing demo network; it does not reset demo credentials or seed transactions. `demo_seed.sql` remains the full fresh-demo setup. Verify with `tests/hanoi_demo_network_test.sql` on a dedicated demo/test database.
 
 No production operator, user, credential, role assignment, fare, timetable, capacity, or retention policy is silently seeded. These values require an approved operator source/version. Test-only deterministic fixtures are under `tests/00_test_fixture.sql` and must never be loaded into production.
 
@@ -39,7 +73,7 @@ No production operator, user, credential, role assignment, fare, timetable, capa
 
 Application services should call these functions inside their normal request transaction:
 
-- `metro.confirm_payment_and_issue_tickets` — verifies the callback snapshot, records the event, succeeds the payment and issues the ticket in one transaction.
+- `metro.confirm_payment_and_issue_tickets` — verifies the callback snapshot, records the event, succeeds the payment and creates the pending ticket/job in one transaction. BE-09 prepares QR before marking the order ISSUED; see [BE-09 handover](../../docs/handover/BE-09-IMPLEMENTATION.md).
 - `metro.issue_free_order` — issues a fully discounted free child ticket without a payment row or fake `paid_at`.
 - `metro.cancel_unpaid_order` — cancels an unpaid order across both the current and legacy models.
 - `metro.revoke_unused_ticket` — revokes an unused ticket and active credentials without deleting history.
@@ -55,23 +89,9 @@ All workflow functions are `SECURITY DEFINER` with a pinned `search_path` and no
 
 ## Validation tests
 
-Run against a disposable database after `deploy.sql`, in this order:
+Current acceptance through migration 017 uses real PostgreSQL through `backend/tests/Run-PostgresTests.ps1`. Create a fresh dedicated test database for every run, deploy `deploy.sql`, run `scripts/09_verify.sql`, then follow [backend test setup](../../backend/tests/README.md). BE-09 tests cover paid/free SQL contracts, locking/races, current QR, eligibility, history and HTTP ownership. BE-07 adds Booking/consent, immutable retry attempts, unresolved payment guards, free child Checkout and trip suggestion history. BE-10 adds gate decisions/journeys, verified QR replacement, shared email-code policy, encrypted delivery and administrator support review. BE-14 adds ETA/kg histories, idempotent operations, disruption publication/recovery, cache revisions and suggestion refresh. Never run fixtures against a shared DB or reuse a database from an earlier acceptance run.
 
-```powershell
-foreach ($f in "00_test_fixture.sql","business_rules_test.sql","constraints_test.sql","integrity_test.sql","review_regressions_test.sql","srs_v1_2_test.sql") {
-    psql -v ON_ERROR_STOP=1 -d metro_ticket_test -f "infra/database/tests/$f"
-}
-```
-
-`review_regressions_test.sql` locks in the review-driven behaviour: NULL-safe fare keys, mandatory product duration, multiple unassigned provider references, verified-signature and non-NULL payment snapshots, payment-event ownership, unique ticket codes, and operator-scoped credential replacement. `srs_v1_2_test.sql` covers guardian links, purchase consent, current trip suggestions, manual kg load, ETA, free issuance, overlapping-ticket validity, ticket changes, accessibility slots, data-quality days, lost property and history retention.
-
-## Migration and upgrades
-
-- Add a new numbered migration; never rewrite an applied migration.
-- Rebuild and commit `deploy.sql` with the migration.
-- Test from a clean database and against a copy of the previous schema version.
-- Take and verify a backup before production deployment.
-- Apply through one controlled release job, not independently from every application instance.
+The standalone SQL files under `tests/` predate BE-09 migration 010 and preserve historical migration 005/006 expectations (group capacity issuance and orders immediately ISSUED). They are historical regression assets for those schema revisions, not the acceptance suite for the current Metro issuance contract. Do not run that old ordered fixture chain as validation of 010–012 or interpret its immediate-ISSUED assertions as current requirements.
 
 ## Backup and restore
 

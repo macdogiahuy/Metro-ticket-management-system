@@ -1,0 +1,95 @@
+{
+  "passed": 9,
+  "checks": [
+    "Real login -> /app/tickets; backend ticket code rendered",
+    "8 tickets from real PostgreSQL; future tickets cannot display QR",
+    "Detail + current PNG QR + real download; object URL revoked on close",
+    "Reopening QR returns the same credential without creating a ticket",
+    "Order codes + version detail; server pagination 20 + 2 orders",
+    "Server date filtering; empty state; reset restores page one",
+    "Payment history uses real code, timestamps, refunds and server pagination",
+    "History remains usable at mobile width with a scrollable table",
+    "No browser errors, no API errors, private tokens stay out of browser storage; FE-05 only issues GET requests"
+  ],
+  "api": [
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "query": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "query": "",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tickets",
+      "query": "?page=1&pageSize=20&operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tickets/1f58260a-ce29-411c-8c6d-69789a2b64ea",
+      "query": "?operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tickets/1f58260a-ce29-411c-8c6d-69789a2b64ea/qr",
+      "query": "?operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tickets/1f58260a-ce29-411c-8c6d-69789a2b64ea",
+      "query": "?operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/tickets/1f58260a-ce29-411c-8c6d-69789a2b64ea/qr",
+      "query": "?operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "query": "?page=1&pageSize=20&operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "query": "?page=2&pageSize=20&operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "query": "?page=1&pageSize=20&fromDate=2020-01-01&toDate=2020-01-31&operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/orders",
+      "query": "?page=1&pageSize=20&operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payments",
+      "query": "?page=1&pageSize=20&operatorCode=DEMO-METRO",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/payments",
+      "query": "?page=2&pageSize=20&operatorCode=DEMO-METRO",
+      "status": 200
+    }
+  ],
+  "failures": []
+}

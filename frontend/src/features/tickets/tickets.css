@@ -1,0 +1,37 @@
+.fe05-heading, .fe05-actions, .fe05-pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.fe05-heading { justify-content: space-between; margin-bottom: 24px; }
+.fe05-heading h1 { margin: 0; }
+.fe05-page .metro-card h2, .fe05-ticket-detail h2, .fe05-ticket-qr h3 { overflow-wrap: anywhere; }
+.fe05-actions { margin: 16px 0; }
+.fe05-page .button:disabled, .fe05-ticket-detail .button:disabled { opacity: .55; cursor: not-allowed; }
+.fe05-status { display: inline-block; border: 1px solid var(--color-border); border-radius: var(--radius-pill); padding: 3px 9px; font-size: 13px; }
+.fe05-description { display: grid; grid-template-columns: minmax(130px, 1fr) 2fr; gap: 10px 16px; }
+.fe05-description dt { color: var(--color-text-muted); }
+.fe05-description dd { margin: 0; overflow-wrap: anywhere; }
+.fe05-ticket-qr { margin: 24px 0; text-align: center; }
+.fe05-ticket-qr img { display: block; margin: auto; max-width: 100%; background: white; }
+.fe05-ticket-qr .fe05-actions { justify-content: center; }
+.fe05-filter { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin: 24px 0; }
+.fe05-filter label { display: grid; gap: 6px; }
+.fe05-filter input { padding: 10px; min-height: 42px; border: 1px solid var(--color-border); border-radius: var(--radius-sm); color: var(--color-text); background: var(--color-surface); }
+.fe05-filter small { flex-basis: 100%; color: var(--color-text-muted); }
+.fe05-pager { justify-content: space-between; margin: 24px 0; }
+.fe05-error { display: grid; justify-items: start; gap: 12px; margin: 16px 0; }
+.fe05-table-scroll { overflow-x: auto; }
+.fe05-table { width: 100%; border-collapse: collapse; text-align: left; background: var(--color-surface); }
+.fe05-table caption { text-align: left; padding: 12px 0; color: var(--color-text-muted); }
+.fe05-table th, .fe05-table td { padding: 14px; border-bottom: 1px solid var(--color-border); vertical-align: top; min-width: 110px; }
+.fe05-table summary { cursor: pointer; }
+.fe05-table details[open] { min-width: 280px; max-width: 480px; }
+.fe05-table li { margin-bottom: 12px; }
+@media (max-width: 600px) {
+  .fe05-filter label { width: 100%; }
+  .fe05-description { grid-template-columns: 1fr; gap: 6px; }
+  .fe05-description dd { margin-bottom: 10px; }
+}
+@media print {
+  body:has(.fe05-ticket-qr) * { visibility: hidden; }
+  body:has(.fe05-ticket-qr) .fe05-ticket-qr, body:has(.fe05-ticket-qr) .fe05-ticket-qr * { visibility: visible; }
+  body:has(.fe05-ticket-qr) .fe05-ticket-qr { position: fixed; inset: 0; margin: 24px; background: white; color: black; }
+  body:has(.fe05-ticket-qr) .fe05-qr-actions { display: none; }
+}

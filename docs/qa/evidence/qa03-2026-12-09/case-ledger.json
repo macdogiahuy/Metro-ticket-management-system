@@ -1,0 +1,1170 @@
+{
+  "baseline": "docs/qa/TEST-CASES.md",
+  "parentCases": 138,
+  "counts": {
+    "Not Run": 126,
+    "Fail": 4,
+    "Blocked": 8
+  },
+  "note": "Parent case statuses are conservative. Automated scenarios are partial variants; test counts do not mean 27/27 UC or 138/138 cases passed.",
+  "executedVariants": [
+    {
+      "scenario": "PUBLIC-home",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-network",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-routes",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-journeys",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-fare",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-stations",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-service-status",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-guide",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-support",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-login",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "PUBLIC-booking",
+      "references": [
+        "S02 (smoke subset)",
+        "TC-NFR-04/05 (responsive/accessibility subset)"
+      ],
+      "status": "Fail"
+    },
+    {
+      "scenario": "CATALOG-journey-quote",
+      "references": [
+        "S02 (demo OD subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "AUTH-validation",
+      "references": [
+        "TC-UC01-02 (UI subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "AUTH-password-policy",
+      "references": [
+        "TC-UC01-02 (14/15/64/65 boundary subset)"
+      ],
+      "status": "Fail"
+    },
+    {
+      "scenario": "AUTH-recovery",
+      "references": [
+        "TC-UC04-01 (request reset UI)"
+      ],
+      "status": "Fail"
+    },
+    {
+      "scenario": "AUTH-register-profile-logout",
+      "references": [
+        "S01 (register/verify/profile/logout subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-passenger-tickets",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-passenger-bookings",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-passenger-orders",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-passenger-payments",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-passenger-profile",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-passenger-eligibility",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-staff-gate",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-staff-lookup",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-staff-gate-qr-support",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-accounts",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-passengers",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-eligibility-reviews",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-products",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-fares",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-eligibility",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-network",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-schedules",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-operations",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-notices",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-gate-escalations",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ROLE-admin-reports",
+      "references": [
+        "S01/S05/S06 (workspace smoke subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "SECURITY-anonymous-guard",
+      "references": [
+        "TC-UC02-04 (guard subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "SECURITY-admin-route-matrix",
+      "references": [
+        "S06 (API role subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "BOOKING-payment-issuance-replay",
+      "references": [
+        "S03 (local provider subset)",
+        "TC-UC11-01 (fixture OD)",
+        "TC-UC12-02 (callback subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "SECURITY-ownership",
+      "references": [
+        "TC-NFR-03 (order/payment/ticket/QR ownership subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "GATE-entry-replay-exit",
+      "references": [
+        "S04 (nhập mã QR thủ công; không camera)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "STAFF-camera-denied",
+      "references": [
+        "S04 (camera denial subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "STAFF-audited-lookup",
+      "references": [
+        "S05 (UC18 lookup subset)"
+      ],
+      "status": "Pass"
+    },
+    {
+      "scenario": "ADMIN-notice-publish-cancel",
+      "references": [
+        "S06 (UC31 emergency notice lifecycle subset)"
+      ],
+      "status": "Pass"
+    }
+  ],
+  "cases": [
+    {
+      "caseId": "TC-UC01-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC01-01 | P1 / + | Email mới; tên/ngày sinh hợp lệ; password 15 ký tự | 1. Đăng ký. 2. Thử login trước xác minh. 3. Nhập OTP đúng còn hạn. 4. Login | Trước xác minh không login; sau xác minh có Passenger ACTIVE; không tự cấp staff/admin |"
+    },
+    {
+      "caseId": "TC-UC01-02",
+      "status": "Fail",
+      "reason": "QA03-B01: password boundaries/character groups differ from SRS",
+      "definition": "| TC-UC01-02 | P1 / − B | Email trùng; email sai; tên rỗng; DOB ngày mai; password dài 14/15/64/65 có dấu cách | Gửi từng biến thể đăng ký độc lập | Email trùng/sai, tên rỗng, DOB tương lai, password 14/65 bị từ chối; 15/64 hợp lệ, không bắt buộc pha nhóm ký tự |"
+    },
+    {
+      "caseId": "TC-UC01-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC01-03 | P0 / B | OTP 6 số; clock tại trước/đúng 5 phút; OTP đã dùng; OTP reset password | Gửi từng OTP xác minh, bao gồm OTP sai mục đích | Chỉ OTP đúng mục đích, chưa dùng và chưa hết hạn hoạt động; đúng mốc 5 phút bị từ chối; không kích hoạt nhầm tài khoản |"
+    },
+    {
+      "caseId": "TC-UC01-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC01-04 | P1 / B | Clock kiểm soát; email mới | 1. Sai OTP 5 lần. 2. Xin lại trước 60s rồi đúng 60s. 3. Xin mã thứ 4 trong 15 phút. 4. Dùng mã cũ | Lần sai thứ 5 hủy mã; trước 60s/chạm giới hạn 3 mã bị chặn; mã mới vô hiệu mã cũ cùng mục đích; gửi lại email không kéo dài OTP |"
+    },
+    {
+      "caseId": "TC-UC01-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC01-05 | P0 / R C | Hai client cùng email mới; body thử chèn role Admin | 1. Đăng ký đồng thời. 2. Thử chọn role trái phép | Chỉ một account/email; không có vai trò nâng quyền; request lạ bị từ chối hoặc bỏ qua an toàn theo contract |"
+    },
+    {
+      "caseId": "TC-UC02-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC02-01 | P1 / + R | P1, TI, A1; mật khẩu đúng | Login từng role; gọi chức năng Passenger cho bản thân; A1 gọi nghiệp vụ inspector | Có phiên đúng quyền server; nhân viên dùng chức năng cá nhân; Administrator có nghiệp vụ inspector, không phụ thuộc nút UI |"
+    },
+    {
+      "caseId": "TC-UC02-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC02-02 | P0 / − | PU, PL; sai password; email không tồn tại | Login từng biến thể rồi gọi API bảo vệ | Không có phiên dùng được; khóa admin/email chưa xác minh không bị bypass; không trả password/hash |"
+    },
+    {
+      "caseId": "TC-UC02-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC02-03 | P1 / B | Account mới, clock; 4 rồi 5 lần sai | Thử password đúng khi đang chặn; thử trước/đúng 5 phút sau lần sai thứ 5; login đúng rồi sai lại | Sai 5 chặn 5 phút; không bypass bằng password đúng khi còn chặn; hết hạn hoặc login thành công reset bộ đếm |"
+    },
+    {
+      "caseId": "TC-UC02-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC02-04 | P0 / B | Phiên có t0; kiểm soát clock | 1. Chỉ poll nền đến phút 30. 2. Phiên khác tương tác ở phút 29. 3. Tiếp tục hoạt động đến đủ 8h | Poll không gia hạn idle; idle 30 phút bị 401; tương tác hợp lệ gia hạn idle nhưng đủ 8h luôn hết phiên; không tự replay payment/scan |"
+    },
+    {
+      "caseId": "TC-UC02-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC02-05 | P0 / R | Bearer thiếu/sai chữ ký/hết hạn; Passenger gọi admin/staff | Gọi trực tiếp các API bảo vệ đại diện | Thiếu/sai phiên →401; sai role →403; không đọc/ghi dữ liệu; không tin role do client gửi |"
+    },
+    {
+      "caseId": "TC-UC03-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC03-01 | P0 / + R | P1 có phiên hiện tại và vé/Journey hợp lệ | Logout; dùng lại access/refresh token phiên vừa logout | Phiên hiện tại không dùng lại được; UI về trạng thái an toàn; vé/Journey không đổi |"
+    },
+    {
+      "caseId": "TC-UC03-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC03-02 | P1 / − C | Phiên đã logout/hết hạn | Logout lặp; back/reload màn hình bảo vệ | Kết quả an toàn theo contract; phiên không hồi sinh; không lộ nội dung từ cache |"
+    },
+    {
+      "caseId": "TC-UC04-01",
+      "status": "Fail",
+      "reason": "QA03-B03: reset request UI is unavailable",
+      "definition": "| TC-UC04-01 | P0 / + | P1 có 2 phiên; bị chặn sai password tạm thời | Xin OTP reset đúng; đặt password mới; thử token/password cũ và login mới | Password cũ/2 phiên cũ vô hiệu; gỡ chặn tạm; không tự login; password mới login được |"
+    },
+    {
+      "caseId": "TC-UC04-02",
+      "status": "Blocked",
+      "reason": "QA03-B03: no reset flow for OTP boundary testing",
+      "definition": "| TC-UC04-02 | P0 / − B | OTP sai/hết 5 phút/đã dùng/sai mục đích; password 14/65; 5 OTP sai; resend 59s và lần thứ 4/15 phút | Gửi từng biến thể độc lập | Không đổi password nếu đầu vào/mã sai; dùng quy tắc OTP cùng UC01; không lộ account/OTP trong response/log |"
+    },
+    {
+      "caseId": "TC-UC04-03",
+      "status": "Blocked",
+      "reason": "QA03-B03: no reset flow for locked-account testing",
+      "definition": "| TC-UC04-03 | P0 / R | PL bị khóa admin, có OTP hợp lệ | Reset đúng rồi login; dùng token cũ | Đổi password không gỡ khóa admin; login/token vẫn bị chặn |"
+    },
+    {
+      "caseId": "TC-UC05-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC05-01 | P1 / + | P1 chưa duyệt danh tính/ưu đãi | Xem hồ sơ; sửa tên/DOB hợp lệ và phone; reload | Lưu đúng trường được phép; phone tùy chọn/không bắt buộc duy nhất; không đổi vé đã mua |"
+    },
+    {
+      "caseId": "TC-UC05-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC05-02 | P1 / − B | Hồ sơ trước/sau duyệt; tên rỗng, DOB tương lai, đổi email | Gửi từng biến thể qua API | Dữ liệu sai/email bị từ chối; sau duyệt chính chủ không tự sửa tên/DOB; không lưu một phần |"
+    },
+    {
+      "caseId": "TC-UC05-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC05-03 | P0 / R | G; P2; ID hồ sơ P1 | Đọc/sửa trực tiếp hồ sơ P1 | G→401; P2 bị từ chối theo ownership; hồ sơ/giấy tờ P1 không bị lộ hay thay đổi |"
+    },
+    {
+      "caseId": "TC-UC06-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC06-01 | P1 / + | ST/SR60 chưa có hồ sơ duyệt; giấy tờ tổng hợp đúng | Chính chủ nộp; A1 yêu cầu bổ sung, nhận bổ sung rồi duyệt | Lưu lịch sử và lý do; chỉ VERIFIED còn hiệu lực áp giảm; xác minh email độc lập hồ sơ ưu đãi |"
+    },
+    {
+      "caseId": "TC-UC06-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC06-02 | P1 / B − | 1/3/4 tệp; JPG/PNG/PDF; đúng 5 MB/vượt 1 byte; MIME giả, tệp hỏng | Upload từng bộ; A1 thử hạn >12 tháng hoặc quá hạn giấy tờ | ≤3 tệp đúng định dạng/cỡ được nhận; vượt giới hạn/nội dung giả bị chặn; thời hạn không quá 12 tháng và hạn giấy tờ |"
+    },
+    {
+      "caseId": "TC-UC06-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC06-03 | P0 / R | G, P2, TI với ID hồ sơ/tệp P1 | Đọc tệp riêng, quyết định duyệt, sửa trạng thái trực tiếp | G→401; sai chủ/sai role bị từ chối; TI không duyệt; không lộ object key/URL riêng hoặc nội dung qua log |"
+    },
+    {
+      "caseId": "TC-UC06-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC06-04 | P1 / B | SR59/SR60, hồ sơ VERIFIED; vé lượt và ngày/tuần/tháng | Báo giá/PaymentStart tại trước/đúng sinh nhật 60 theo mốc từng loại | Vé lượt tính tuổi ngày đi; định kỳ tính ngày PaymentStart UTC+7; chỉ đủ 60 và hồ sơ hợp lệ mới giảm 20% |"
+    },
+    {
+      "caseId": "TC-UC06-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC06-05 | P0 / B | Hồ sơ PENDING/REJECTED/EXPIRED; hết hạn giữa Checkout và PaymentStart; hết sau PaymentStart hợp lệ | Chạy từng biến thể và xác nhận giá lại khi cần | Chưa đủ điều kiện dùng giá thường và cần xác nhận; không tự thu giá khác; hồ sơ hết sau PaymentStart hợp lệ/đã trả không hồi tố tiền vé |"
+    },
+    {
+      "caseId": "TC-UC07-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC07-01 | P1 / + | NET công bố; G/P1 | Mở danh sách tuyến, chi tiết ga, điểm C chuyển tuyến | Đúng thứ tự/liên kết/tiện ích công bố, có thời điểm cập nhật; không tạo order |"
+    },
+    {
+      "caseId": "TC-UC07-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC07-02 | P2 / − | OFF; ID ga không tồn tại; dữ liệu rỗng | Tra từng biến thể | Thông báo không có/không phục vụ đúng; không crash; ga ngừng không thành lựa chọn mua mới; lịch sử vẫn đọc được |"
+    },
+    {
+      "caseId": "TC-UC08-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC08-01 | P1 / + | NET; G và P1 | Tra A→G; xem ga/tuyến/chuyển tuyến và tiếp tục mua | 4 đoạn, 1 chuyển tại C, 17 phút; chưa tạo booking/hold khi chỉ tra |"
+    },
+    {
+      "caseId": "TC-UC08-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC08-02 | P1 / − | Thiếu ga, A→A, ID lạ, OFF mất kết nối | Gửi từng truy vấn | Yêu cầu chọn lại hoặc báo không có đường; không tạo booking/hành trình giả |"
+    },
+    {
+      "caseId": "TC-UC08-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC08-03 | P1 / B | ALT có nhiều đường | Tra và so các phương án | Ưu tiên ít đoạn rồi ít chuyển; bằng cả hai thì cho chọn, không tự áp một đường chưa chọn |"
+    },
+    {
+      "caseId": "TC-UC09-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC09-01 | P1 / + | F1; P1/G | Báo giá 1/3/4 đoạn và ngày/tuần/tháng | 5.000/7.000/8.000 và 30.000/150.000/500.000 VND; giá có nguồn/version; chưa tạo payment/vé |"
+    },
+    {
+      "caseId": "TC-UC09-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC09-02 | P1 / B | ST/SR60 VERIFIED; 3 đoạn; từng vé định kỳ | Chọn từng nhóm ưu đãi rồi thử cộng dồn | 6.300 HS/SV hoặc 5.600 cao tuổi; định kỳ 20% là 24.000/120.000/400.000; không cộng dồn |"
+    },
+    {
+      "caseId": "TC-UC09-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC09-03 | P1 / − | Thiếu giá/giá hết hiệu lực; loại 3 ngày; hồ sơ hết hạn | Tra và thử sửa giá/discount từ client | Thiếu cấu hình báo rõ; không có vé 3 ngày; backend tính giá, không tin tiền/nhóm giảm trái phép |"
+    },
+    {
+      "caseId": "TC-UC09-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC09-04 | P1 / B | F1 bản sao giá 5.005/5.555, ST giảm 10% | Báo giá rồi Checkout; lưu riêng khoản giảm và tổng | Theo contract FareCalculator hiện hành: giảm 501/556, trả 4.504/4.999; làm tròn khoản giảm 0,5 lên trước khi trừ; API/Checkout thống nhất, không phí/thuế tự phát |"
+    },
+    {
+      "caseId": "TC-UC10-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC10-01 | P1 / + | Notice/ETA đã công bố theo ga | G/P1 xem tình trạng theo tuyến/ga | Đúng phạm vi, nguồn/thời điểm, thời gian còn lại và notice ảnh hưởng |"
+    },
+    {
+      "caseId": "TC-UC10-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC10-02 | P1 / − B | ETA thiếu hoặc đã qua; lịch còn; không còn chuyến phục vụ | Tra từng biến thể | Hiện Chưa có ETA cập nhật/Theo lịch đúng nghĩa; không khẳng định tàu đã đến hoặc giả có chuyến |"
+    },
+    {
+      "caseId": "TC-UC10-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC10-03 | P2 / − | Notice nháp/hết hạn; API chậm/lỗi rồi hồi phục | Xem, reload và thử lại | Không lộ nháp; lỗi/loading có thể nhận biết; không hiện dữ liệu lỗi như trạng thái phục vụ bình thường |"
+    },
+    {
+      "caseId": "TC-UC11-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-01 | P0 / + | P1; F1; T1 chưa tồn tại; PAY-S | Chọn vé lượt hôm nay; xác nhận Checkout; trả MoMo TEST; chờ backend xác minh | Một đơn/người/loại, thu đúng tiền, đúng một vé/current QR; PaidAt là lần backend xác minh đầu; chỉ ghi đã cấp khi vé/QR sẵn sàng |"
+    },
+    {
+      "caseId": "TC-UC11-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-02 | P0 / − R | G, PL; body nhiều người/nhiều loại; sửa amount/người đi từ client | Tạo/confirm/start pay từng biến thể trái phép | Không bắt đầu khoản thu sai quyền/nội dung; backend kiểm người, giá và version; không cấp vé |"
+    },
+    {
+      "caseId": "TC-UC11-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-03 | P1 / B | Clock D; ngày D−1/D/D+7/D+8 | Chọn từng ngày vé lượt và thanh toán D+1 | D, D+7 hợp lệ; quá khứ/D+8 bị chặn; tương lai đã trả chờ cấp, không QR trước 00:00 |"
+    },
+    {
+      "caseId": "TC-UC11-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-04 | P0 / B | TF; clock trước/đúng 00:00 D+1 | Kiểm QR trước mốc; chạy worker ở mốc hai lần, không mở website | Trước mốc không QR; cấp đúng một vé/credential theo lịch; chạy lại không tạo trùng |"
+    },
+    {
+      "caseId": "TC-UC11-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-05 | P0 / B | BOUND, 3 account độc lập cho ngày/tuần/tháng; xác minh thành công qua nửa đêm | Trả từng loại, kiểm start/end; thử entry ngay trước/đúng end | Hiệu lực từ PaidAt, hết đúng mốc TEST-DATA; qua nửa đêm dùng ngày PaidAt mới, không dùng PaymentStart hay responseTime |"
+    },
+    {
+      "caseId": "TC-UC11-06",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-06 | P0 / − C | P1 có vé định kỳ còn hạn/TF đã trả/TJ hết lịch nhưng chưa đóng; bản sao TU | Thử mua vé chồng hiệu lực; hai yêu cầu đồng thời; thử lại với TU | Chặn xung đột trước thu và khi cấp; không hai vé giữ quyền trùng; TJ còn chặn; TU giải phóng giới hạn |"
+    },
+    {
+      "caseId": "TC-UC11-07",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-07 | P0 / B | Checkout F1; F2 hoặc hồ sơ ưu đãi đổi trước PaymentStart | Bắt đầu lần thanh toán mới; từ chối rồi xác nhận Checkout mới | Tính lại giá/điều kiện; cần khách xác nhận trước thu; vé đã trả giữ snapshot, không tự đổi số tiền |"
+    },
+    {
+      "caseId": "TC-UC11-08",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-08 | P0 / − C | PAY đã verified; ISSUE-ERR; clock kiểm soát | Gây lỗi cấp; kích worker mỗi phút đến 15 phút rồi phục hồi | Không yêu cầu trả lần nữa; tối đa một vé; retry không đổi PaidAt; sau 15 phút Cần hỗ trợ, không tự gia hạn/đóng Journey cũ |"
+    },
+    {
+      "caseId": "TC-UC11-09",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-09 | P1 / B | Order age 24h; vé lượt cuối ngày; provider đang xử lý từ trước hạn | Thử start ngay trước/đúng hết hạn; nhận kết quả cũ sau hạn | Chỉ start khi còn hạn 24h và chưa quá ngày đi; đã bắt đầu vẫn theo dõi; không tự Failed vì đồng hồ |"
+    },
+    {
+      "caseId": "TC-UC11-10",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-10 | P0 / B − | Giá cấu hình 999/1.000/50.000.000/50.000.001 VND | Start payment trên bản sao độc lập | Chỉ khoảng 1.000–50.000.000 hợp lệ; ngoài khoảng báo cấu hình, không tự nâng tiền, không gọi thu sai |"
+    },
+    {
+      "caseId": "TC-UC11-11",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC11-11 | P0 / + C điều kiện | FREE hợp lệ đã chuẩn bị; không kiểm UI UC39/40 | Xác nhận miễn phí; chạy lại tác vụ; nếu tương lai kiểm mốc phát hành | Không gọi MoMo, không tạo payment/PaidAt giả; không cấp trùng; phụ thuộc vé giám hộ và thời điểm đúng. Thiếu fixture ghi Blocked |"
+    },
+    {
+      "caseId": "TC-UC12-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-01 | P0 / + B | PAY-F, lần trước chắc chắn không thu | P1 bấm retry đến lần 3, thử lần 4 | Mỗi lần mã riêng, tối đa 3; lần 4 bị chặn; không tự tạo attempt khi chưa bấm |"
+    },
+    {
+      "caseId": "TC-UC12-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-02 | P0 / − B | PAY-U; clock 5 phút rồi 15 phút từ lúc bắt đầu đối soát | Đóng browser; thử retry/sửa/hủy; kích đối soát mỗi phút | 5 phút chuyển đối soát; Unknown không thu/cấp/cho retry; sau 15 phút chuyển admin và tiếp tục theo dõi; không tự Failed |"
+    },
+    {
+      "caseId": "TC-UC12-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-03 | P0 / C | Hai đơn khác ngày cùng người đi; 2 client barrier | Start cả hai đồng thời; đối chiếu attempts | Chỉ một thanh toán đang xử lý cho người đi; không giữ sức chứa và không hai khoản start song song trái phép |"
+    },
+    {
+      "caseId": "TC-UC12-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-04 | P0 / C | PAY-S; cùng transId; 10 callback cùng lúc | Gửi 10 callback; gửi lại sau đó | Một khoản thu và một vé; PaidAt không đổi; mọi response lặp an toàn, không outbox/credential trùng do replay |"
+    },
+    {
+      "caseId": "TC-UC12-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-05 | P0 / − R | PAY-BAD; return URL success; create-payment resultCode=0 chưa xác minh thu | Gửi từng biến thể rồi xem đơn/vé | Không ghi Paid/cấp từ redirect hoặc kết quả tạo link; sai chữ ký/order/amount không cấp; ghi sự kiện và đối soát khi cần |"
+    },
+    {
+      "caseId": "TC-UC12-06",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-06 | P0 / B | Callback muộn còn đủ điều kiện; PAY-L phiên bản cũ/ngày đi đã qua | Xác minh từng khoản thu, chạy cấp | Còn hợp lệ cấp một lần; không hợp lệ vẫn lưu khoản thực thu và nghĩa vụ xử lý/hoàn lỗi, không cấp theo version mới hoặc ngày đã qua |"
+    },
+    {
+      "caseId": "TC-UC12-07",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-07 | P0 / C | PAY-D: hai transId thực thu khác nhau cho đơn 5.000 | Nhận cả hai kết quả; xem lịch sử/báo cáo | Tổng thu 10.000, một đơn hợp lệ 5.000, một vé, 5.000 thừa cần hoàn; không làm mất khoản thứ hai |"
+    },
+    {
+      "caseId": "TC-UC12-08",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-08 | P0 / − R | P2, TI, G; ID payment/attempt P1 | Đọc, retry, giả confirm/duyệt hoàn bằng direct API | G→401, sai role/sở hữu bị từ chối; không giả thu/hoàn; không lộ giao dịch hoặc provider secret |"
+    },
+    {
+      "caseId": "TC-UC12-09",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-09 | P0 / B | Attempt đang Unknown rồi chắc chắn không thu; order còn hạn | Sửa cặp ga lúc Unknown; sau kết quả cuối sửa và xác nhận lại; callback cũ đến | Unknown cấm sửa/hủy; sau no-charge cho version mới nếu hợp lệ; callback cũ không cấp theo nội dung mới |"
+    },
+    {
+      "caseId": "TC-UC12-10",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC12-10 | P0 / + C điều kiện | Khoản thừa cần hoàn; A1; adapter hoàn lỗi sẵn sàng | Duyệt có lý do/bằng chứng; gửi lặp; giữ Pending rồi xác nhận provider | Chỉ admin, toàn bộ về giao dịch gốc; không hoàn trùng; Pending chưa là đã hoàn; quá 15 phút cần hỗ trợ. Kiểm hợp đồng UC12, không nghiệm thu toàn UI UC42 |"
+    },
+    {
+      "caseId": "TC-UC13-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC13-01 | P1 / + | P1 có T1/TP/TU/TX/TF | Mở danh sách, lọc, xem từng chi tiết | Đúng trạng thái/loại/hạn/ngày đi và gợi ý; chờ cấp phân biệt đã cấp/đã sử dụng, không tạo vé khi xem |"
+    },
+    {
+      "caseId": "TC-UC13-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC13-02 | P0 / + C | T1 current QR; browser print/download | Mở lại, tải PNG 2 lần, in; so payload trong harness | Cùng credential, tải/in đọc được, không PII trong QR; mã đơn/mã vé khác QR; raw QR không bị log |"
+    },
+    {
+      "caseId": "TC-UC13-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC13-03 | P0 / R | G/P2; ID T1, PNG endpoint, OP2 nếu có | Truy cập trực tiếp danh sách/chi tiết/download T1 | Không lấy được QR/metadata ngoài quyền; đúng 401/403/404 theo quy ước; URL/response không lộ giấy tờ |"
+    },
+    {
+      "caseId": "TC-UC13-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC13-04 | P0 / B | TF trước 00:00; TX; đồng hồ client chỉnh sai | Xem/download QR; chờ worker đúng giờ server | TF không lộ QR sớm; trạng thái/hạn theo UTC+7 server; client clock không mở quyền sử dụng |"
+    },
+    {
+      "caseId": "TC-UC13-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC13-05 | P0 / − | Paid chờ cấp ISSUE-ERR; retry worker | Mở ví liên tục, bấm refresh, worker chạy lại | Hiện chờ/cần hỗ trợ, không đòi thu lại; refresh không phát hành trùng hoặc nói đã cấp khi thiếu QR |"
+    },
+    {
+      "caseId": "TC-UC13-06",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC13-06 | P0 / B | TR thay mã, T1 đang có Journey | Reload/download sau reissue; scan mã cũ/mới | Chỉ mã mới hiện hành; mã cũ bị từ chối; không đổi hạn/Journey hoặc khôi phục TU/TX |"
+    },
+    {
+      "caseId": "TC-UC14-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC14-01 | P1 / + | P1 có đơn pending/paid/version mới/hủy hợp lệ | Xem danh sách/chi tiết và lịch sử điều chỉnh | Đúng chủ, version và trạng thái; không ghi đè lịch sử; không cấp vé khi xem |"
+    },
+    {
+      "caseId": "TC-UC14-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC14-02 | P1 / B − | P1 có nhiều trang; user mới không đơn; page/filter sai | Lọc/ngắt trang và gửi tham số sai | Không thiếu/trùng trong dữ liệu cố định; rỗng có thông báo; tham số sai không gây 500 hoặc trả dữ liệu toàn hệ thống |"
+    },
+    {
+      "caseId": "TC-UC14-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC14-03 | P0 / R | G/P2/OP2; orderId P1 | Gọi list/detail trực tiếp và đổi ID | Chỉ trả lịch sử trong quyền; không QR/PII ngoài quyền; không đổi order |"
+    },
+    {
+      "caseId": "TC-UC15-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC15-01 | P0 / + | REPORT/PAY-D và payment Unknown | Xem từng giao dịch/biên nhận website, đối chiếu attempts | Hiển thị mọi khoản thực thu và thời điểm, không chỉ một khoản theo order; Unknown không là đã thu; không hóa đơn thuế/PDF tự phát |"
+    },
+    {
+      "caseId": "TC-UC15-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC15-02 | P0 / B | Hoàn Pending rồi provider Confirmed | Xem trước/sau xác nhận và refresh lặp | Pending không ghi đã hoàn; sau xác nhận hiện đúng khoản hoàn, không trừ thu gốc hoặc mất lịch sử |"
+    },
+    {
+      "caseId": "TC-UC15-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC15-03 | P0 / R | G/P2; paymentId P1; trường provider trả về | Truy cập list/detail/biên nhận trực tiếp | Không lộ lịch sử người khác, chữ ký/secret/token hoặc raw payload nhạy cảm; không cho client đổi status |"
+    },
+    {
+      "caseId": "TC-UC16-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-01 | P0 / + | TI; T1 A→G; B nhận khách A đúng chiều; LOAD=17.999,9 | Camera scan vào A; scan ra G sau hành trình | Allow sau commit; một Journey ghi entryTrip B; chưa USED ngay entry, chỉ USED sau exit; kg không tự đổi |"
+    },
+    {
+      "caseId": "TC-UC16-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-02 | P0 / + B | TP còn hạn; đủ tải | Vào/ra 2 lượt riêng; thử entry mới khi Journey đầu chưa đóng | TP còn dùng sau exit; không giới hạn số lượt hợp lệ; chặn entry thứ hai khi lượt cũ mở |"
+    },
+    {
+      "caseId": "TC-UC16-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-03 | P0 / − B | TX/TU/QR giả/QR revoke/mã đơn; T1 sai ga/chiều; TF trước ngày | Scan mỗi biến thể qua camera/upload | Deny đúng lý do, không tiêu vé/mở Journey hoặc đổi tải; mã đơn không thay QR |"
+    },
+    {
+      "caseId": "TC-UC16-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-04 | P0 / B | T1 mới cho từng ca; LOAD thiếu/17.999,9/18.000/18.000,1 | Scan entry; với Journey có sẵn scan exit khi đầy | Thiếu/≥18.000 Deny entry; dưới ngưỡng tiếp tục kiểm vé; exit hợp lệ không bị chặn do tải |"
+    },
+    {
+      "caseId": "TC-UC16-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-05 | P0 / C | T1, cùng requestId và ga/chiều/trip | Gửi request, gửi lặp sau response; đổi lựa chọn UI trong lúc request cũ đang xử lý | Trả kết quả đã lưu, một event/Journey hợp lệ; bối cảnh request cũ không đổi theo UI |"
+    },
+    {
+      "caseId": "TC-UC16-06",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-06 | P0 / C | Hai client barrier; T1; requestId khác nhau | Scan entry đồng thời; sau đó exit lặp | Chỉ một entry hợp lệ/Journey mở; exit lặp không thêm lượt; sự kiện gốc không sửa/xóa |"
+    },
+    {
+      "caseId": "TC-UC16-07",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-07 | P0 / − | Backend commit nhưng mất response; mất mạng trước gửi | Scan trong hai tình huống, khôi phục rồi tra/retry cùng requestId | UI Pending/chưa cho qua khi chưa rõ; tìm kết quả đã lưu trước request mới; không offline Allow hoặc tạo lượt trùng |"
+    },
+    {
+      "caseId": "TC-UC16-08",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-08 | P0 / B | TJ vào trước hạn, hết hạn lúc đang đi; khóa account sau entry | Scan exit đúng; thử entry mới | Exit lượt vào hợp lệ được hỗ trợ/kết thúc, không tự đóng qua ngày; hết hạn/khóa chặn bắt đầu mới; không gia hạn vé |"
+    },
+    {
+      "caseId": "TC-UC16-09",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-09 | P0 / − B | Không có trip nhận khách; trip sai ga/chiều; thiếu ETA nhưng trip/tải hợp lệ | Scan entry từng biến thể | Không nhận khách/sai bối cảnh Deny; thiếu ETA riêng không chặn nếu đủ điều kiện; không giả trip đang phục vụ |"
+    },
+    {
+      "caseId": "TC-UC16-10",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-10 | P0 / R | G/P1; payload scan hợp lệ; TI/A1 cho đối chứng | Gọi API scan trực tiếp với từng role | Chỉ nhân viên có quyền tạo/đóng Journey; scanner không tự có role; G→401, Passenger→403; A1 đáp ứng nghiệp vụ inspector |"
+    },
+    {
+      "caseId": "TC-UC16-11",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC16-11 | P1 / + − | Camera cho phép/từ chối; ảnh QR rõ/mờ/hỏng | Dùng camera, từ chối quyền rồi upload ảnh thay thế | Camera/upload cùng kiểm server; ảnh lỗi báo đọc không được; UI không tự Allow; kết quả có chữ/lý do, không chỉ màu |"
+    },
+    {
+      "caseId": "TC-UC17-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC17-01 | P1 / + | T1 có entry hợp lệ; ra cùng ga/quá ga/sai ga đã mua | TI xác minh, ghi ga ra thực và lý do, đóng Journey | USED sau exit vé lượt; giữ ga thực/audit; không phụ thu/phạt; TP còn hạn tiếp tục dùng |"
+    },
+    {
+      "caseId": "TC-UC17-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC17-02 | P0 / − | Thiếu entry hoặc exit; bằng chứng đủ/thiếu; TJ qua ngày | Đề nghị hỗ trợ rồi xem Journey | Chỉ bổ sung khi có căn cứ; thiếu bằng chứng Cần hỗ trợ; không giả timestamp/tự đóng qua ngày hoặc đóng người còn đi |"
+    },
+    {
+      "caseId": "TC-UC17-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC17-03 | P0 / C B | Scan nhầm chưa thực hiện/chưa lượt kế; đối chứng có lượt hợp lệ kế tiếp | TI hoàn tác có lý do rồi gửi lặp; thử hoàn tác đối chứng | Chỉ ca đủ điều kiện được điều chỉnh bổ sung; sự kiện gốc giữ nguyên; không hồi sinh quyền vé đã dùng thật |"
+    },
+    {
+      "caseId": "TC-UC17-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC17-04 | P0 / R | G/P1/TI/A1; request thiếu lý do | Gọi API xử lý ngoại lệ mỗi vai trò | G/P1 bị từ chối; nhân viên đúng quyền và đủ căn cứ; thiếu lý do/bằng chứng không cho tùy ý mở/đóng lượt |"
+    },
+    {
+      "caseId": "TC-UC18-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC18-01 | P1 / + | TI; T1; mục đích hỗ trợ hợp lệ | Tra mã vé/tiêu chí cho phép | Thấy dữ liệu hỗ trợ tối thiểu và trạng thái; mã không tồn tại trả rõ; không trả toàn giấy tờ/secret |"
+    },
+    {
+      "caseId": "TC-UC18-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC18-02 | P0 / + C | Đối chiếu mã vé/tên/DOB + email OTP; hoặc giấy tờ khi không truy cập email | TI cấp lại, lặp cùng yêu cầu; scan mã cũ/mới; xem Journey/hạn | QR cũ mất hiệu lực ngay; mã mới dùng theo vé gốc; audit/bằng chứng; không đổi Journey/hạn hoặc cấp vé mới |"
+    },
+    {
+      "caseId": "TC-UC18-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC18-03 | P0 / − B | Chỉ biết mã vé; sai tên/DOB; OTP sai mục đích/hết hạn; TU/TX | Thử thay QR từng trường hợp | Thiếu xác minh bị chặn; thay QR không cho khôi phục USED/entry bằng vé hết hạn; không lộ OTP/QR qua log |"
+    },
+    {
+      "caseId": "TC-UC18-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC18-04 | P0 / R | G/P1/P2; TI và A1 đối chứng | Gọi staff lookup/reissue trực tiếp | G→401, Passenger→403; TI/A1 đúng nghiệp vụ; không có endpoint cho client tự revoke/mint credential trái phép |"
+    },
+    {
+      "caseId": "TC-UC19-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC19-01 | P0 / + | A1 phiên riêng, khách P1 xác minh đủ điều kiện | Mua tại quầy, checkbox/ghi chú khách xác nhận; Checkout và MoMo TEST | Ghi riêng actor/người đặt/người đi, không mạo danh login khách; cùng giá/thu/phát hành như UC11, QR trong quyền người đi |"
+    },
+    {
+      "caseId": "TC-UC19-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC19-02 | P0 / − | Khách chưa xác nhận, chưa đủ điều kiện, hồ sơ hết hạn | A1 thử bỏ xác nhận, bỏ kiểm ưu đãi hoặc tự mark Paid | Dừng trước thu sai; không bỏ qua Checkout/giấy tờ/xác minh provider hoặc dùng tiền mặt/POS |"
+    },
+    {
+      "caseId": "TC-UC19-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC19-03 | P0 / R | TI hướng dẫn; G/P2 với orderId khách | TI thử mua thay/duyệt ưu đãi/ghi Paid; gọi API trái quyền | TI chỉ hướng dẫn trong quyền; không có quyền admin tài chính/duyệt; G/P2 không lấy order/QR khách |"
+    },
+    {
+      "caseId": "TC-UC22-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC22-01 | P0 / + | A1; P1 verified có 2 phiên; A2 còn hoạt động | Tìm account, đổi role có lý do; dùng token cũ; login lại | Role thay đúng, mọi phiên cũ bị revoke; login mới đúng quyền, có audit; vẫn dùng Passenger bản thân theo BR-012 |"
+    },
+    {
+      "caseId": "TC-UC22-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC22-02 | P0 / − B | PU; role không hỗ trợ/trùng; thiếu lý do; chỉ còn A1 active | Gán staff cho PU; gửi role sai; bỏ lý do; khóa/hạ admin cuối | Tất cả bị chặn đúng contract; không mất Administrator cuối hoặc tạo role tùy ý |"
+    },
+    {
+      "caseId": "TC-UC22-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC22-03 | P0 / C | A1/A2 là hai admin active, hai client barrier | Đồng thời khóa/hạ quyền hai admin; đối chiếu sau commit | Luôn ≥1 admin active; không race làm mất cả hai; không commit dở audit/role |"
+    },
+    {
+      "caseId": "TC-UC22-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC22-04 | P0 / + B C | P1 có vé/Journey/2 phiên; login/refresh đồng thời lúc khóa | A1 lock; thử access/refresh; unlock rồi login mới | Tất cả phiên cũ vô hiệu kể cả race; vé/Journey giữ; exit đã vào hợp lệ được hỗ trợ; unlock không hồi sinh token/gia hạn |"
+    },
+    {
+      "caseId": "TC-UC22-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC22-05 | P0 / R | G/P1/TI; A1 replay request cũ sau khi đã login phiên mới | Gọi list/role/status trực tiếp; replay mutation giống hệt | G→401, P1/TI→403; không đọc/ghi admin; replay không tạo tác dụng thành công lặp hoặc revoke phiên mới không cần thiết theo contract |"
+    },
+    {
+      "caseId": "TC-UC23-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC23-01 | P0 / + R | A1; P1; purpose code hợp lệ theo contract | Xem hồ sơ với mục đích; đối chiếu response/audit | Chỉ dữ liệu cần thiết/đã che; audit actor/target/purpose/time trước trả dữ liệu; không giấy tờ/URL riêng không thuộc quyền |"
+    },
+    {
+      "caseId": "TC-UC23-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC23-02 | P0 / + | Hồ sơ P1 đã duyệt, có vé trả tiền và eligibility VERIFIED | A1 sửa tên/DOB có lý do; xem eligibility/lịch sử/vé | Kiểm tra lại hồ sơ liên quan, giữ quyết định cũ; không đổi email, giá/hạn vé, Journey; audit thay đổi không lưu PII thô |"
+    },
+    {
+      "caseId": "TC-UC23-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC23-03 | P0 / − B | Thiếu/sai purpose; DOB tương lai; đổi email; không lưu được audit | Gọi đọc/sửa từng biến thể; fault injection audit | Không lộ hồ sơ khi thiếu căn cứ/audit bắt buộc thất bại; dữ liệu sai không lưu; không commit một phần thay đổi |"
+    },
+    {
+      "caseId": "TC-UC23-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC23-04 | P0 / R | G/P1/TI/OP2; endpoint admin P1 | Đọc/sửa/đòi export giấy tờ qua direct API | Chỉ A1 có quyền theo mục đích; G→401, role sai→403; không vượt operator/PII scope |"
+    },
+    {
+      "caseId": "TC-UC24-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC24-01 | P1 / + | A1; NET | Thêm/sửa ga/tuyến, liên kết và thứ tự; công bố; G tra lại | Lưu đúng cấu hình/version; catalog/cache phản ánh thông tin công bố; không sai kết nối |"
+    },
+    {
+      "caseId": "TC-UC24-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC24-02 | P1 / − B | ID/mã trùng; thứ tự/liên kết sai; OFF có giao dịch lịch sử | Gửi cấu hình sai; thử xóa ga tham chiếu, rồi ẩn/ngừng | Không lưu mạng sai; không xóa mất lịch sử; ẩn/ngừng chặn mua mới, lịch sử giữ tham chiếu |"
+    },
+    {
+      "caseId": "TC-UC24-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC24-03 | P0 / R | G/P1/TI với payload hợp lệ | Gọi API thay đổi mạng tuyến | G→401, role sai→403; mạng/version/cache không bị thay đổi |"
+    },
+    {
+      "caseId": "TC-UC25-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC25-01 | P1 / + | A1; F1/F2 | Tạo version giá/hiệu lực hợp lệ; tra tại trước/đúng mốc | Checkout mới dùng version đúng thời gian, vé đã trả giữ snapshot; có lịch sử cấu hình |"
+    },
+    {
+      "caseId": "TC-UC25-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC25-02 | P1 / − B | Giá âm/thiếu; hiệu lực xung đột; vé 3 ngày; nhóm giảm lạ/cộng dồn | Thử kích hoạt từng cấu hình | Không kích hoạt sai; chỉ bốn sản phẩm/nhóm giảm SRS; không tự sinh thuế/phí |"
+    },
+    {
+      "caseId": "TC-UC25-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC25-03 | P0 / B | Đơn chưa thu F1, F2 có hiệu lực; đơn khác đã trả F1 | Retry PaymentStart đơn chưa thu; đọc đơn trả F1 | Đơn chưa thu tính lại và xác nhận Checkout; đơn đã trả giữ tiền/hạn/ưu đãi cũ |"
+    },
+    {
+      "caseId": "TC-UC25-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC25-04 | P0 / R | G/P1/TI | Gọi API quản trị giá/ưu đãi | G→401, sai role→403; không đổi bảng giá/version bằng request trái phép |"
+    },
+    {
+      "caseId": "TC-UC29-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC29-01 | P1 / + | A1; TRAIN, NET, version tải | Tạo trip/chiều/giờ ga; chuyển nhận khách/chạy/ga kế/kết thúc; cập nhật ETA | Có version, actor/time và lịch sử; đúng ga nhận khách/ETA; không diễn giải như điều khiển tàu thật |"
+    },
+    {
+      "caseId": "TC-UC29-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC29-02 | P1 / − B | Cùng đoàn hai chuyến trùng thời gian; đoàn bảo trì; lịch/cấu hình sai | Tạo từng chuyến không hợp lệ | Từ chối lưu; không gán lịch sai hoặc sửa hồi tố version chuyến đã chạy |"
+    },
+    {
+      "caseId": "TC-UC29-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC29-03 | P0 / B | Trip đang nhận khách; LOAD 0/17.999,9/18.000/18.000,1/âm/>1 số lẻ | A1 nhập tải từng biến thể; scan entry/exit; chờ không cập nhật | Nonnegative ≤1 số lẻ được lưu kể cả vượt ngưỡng để cảnh báo; âm/sai precision bị chặn; tải gần nhất không tự hết hạn; QR không tự đổi kg |"
+    },
+    {
+      "caseId": "TC-UC29-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC29-04 | P0 / R B | G/P1/TI; trip/ETA liên quan suggestedTrip | Gọi mutation trái quyền; A1 cập nhật ETA/trạng thái rồi xem gợi ý/Journey | Trái quyền không lưu; thay đổi hợp lệ kích tính lại gợi ý, giữ entryTrip/Journey đã ghi; không quota/hủy vé tự động |"
+    },
+    {
+      "caseId": "TC-UC31-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC31-01 | P1 / + | A1; NOTICE công khai/nhóm ảnh hưởng | Soạn, xem trước, xác nhận công bố; kiểm G/P1/P2 | Đúng nội dung/phạm vi/hiệu lực; lưu người/version/time; người ngoài scope không thấy notice riêng |"
+    },
+    {
+      "caseId": "TC-UC31-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC31-02 | P1 / − B | Thiếu nội dung/phạm vi; hết hiệu lực; script vô hại | Thử công bố; xem trước/đúng mốc hết hạn | Không công bố sai; hết hạn không hiển thị như đang hiệu lực; input không thực thi script |"
+    },
+    {
+      "caseId": "TC-UC31-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC31-03 | P0 / R C | G/P1/TI; A1 hợp lệ; email worker lỗi | Thử mutation trái quyền; A1 công bố/gửi lại lúc email lỗi | Trái quyền bị chặn; công bố hợp lệ giữ nguyên khi email lỗi; đúng người/kênh, không lặp nghiệp vụ/đổi vé hoặc payment |"
+    },
+    {
+      "caseId": "TC-UC33-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC33-01 | P0 / + | A1; REPORT | Lọc theo ngày/loại/ưu đãi; đối chiếu order/payment/ticket | Hai thu 5.000 =10.000 tổng thu, đơn hợp lệ 5.000, một vé, thừa cần hoàn 5.000; không coi toàn thu thừa là doanh thu đơn |"
+    },
+    {
+      "caseId": "TC-UC33-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC33-02 | P0 / B | Unknown; refund Pending/Confirmed; paid-chờ cấp; đơn miễn phí nếu có fixture | Chạy từng trạng thái và đối chiếu chỉ số | Unknown không là thu; pending refund không là hoàn; tách đã cấp/chờ và thu thực/hoàn; miễn phí không payment giả |"
+    },
+    {
+      "caseId": "TC-UC33-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC33-03 | P1 / B | Giao dịch 23:59:59 và 00:00 UTC+7; nhiều entry của TP; gợi ý không entry | Lọc khoảng ngày, loại/nhóm; kiểm lượt và unique account | Biên cuối không gồm 00:00 ngày kế; đếm entry hợp lệ riêng unique account, không cộng booking/gợi ý/scan Deny; rỗng thể hiện đúng nghĩa |"
+    },
+    {
+      "caseId": "TC-UC33-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC33-04 | P0 / R − | G/P1/TI; bộ lọc sai/ngoài giới hạn contract; OP2 | Gọi API báo cáo trực tiếp | Chỉ admin trong scope; invalid filter không 500 hoặc leak rộng; không PII/QR/secret. Export riêng khi UC34 nhận scope |"
+    },
+    {
+      "caseId": "TC-UC36-01",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC36-01 | P1 / + B | Vé lượt hôm nay/tương lai; lịch có chuyến nhận khách/chưa rời ga và chuyến sau | Xác minh thu; xem đơn/vé và nhãn gợi ý | Hôm nay chọn chuyến sớm nhất còn phục vụ từ xác nhận, tương lai chuyến đầu hợp lệ ngày đi; đúng ga/chiều/tuyến đầu; nhãn không giữ chỗ |"
+    },
+    {
+      "caseId": "TC-UC36-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC36-02 | P0 / C | Hai khách độc lập, cùng trip; worker gợi ý chạy lặp | Xác nhận đơn đồng thời rồi chạy lại tác vụ | Không tranh quota/trừ chỗ; mỗi version đơn tối đa một gợi ý hiện hành; lỗi gợi ý không lặp thu hoặc cấp vé |"
+    },
+    {
+      "caseId": "TC-UC36-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC36-03 | P1 / − B | TP mua mới; không có trip phù hợp cho vé lượt | Xác minh thu rồi xem kết quả | TP không gán gợi ý; vé lượt hiện Chưa có chuyến phù hợp + thời điểm, không giả trip/hủy/hoàn/gia hạn; TF vẫn chờ QR đúng lịch |"
+    },
+    {
+      "caseId": "TC-UC36-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC36-04 | P1 / B | SuggestedTrip A đầy/chậm/hủy hoặc ETA đổi; B hợp lệ | Cập nhật dữ liệu, tính lại hai lần, xem lịch sử | Gợi ý mới theo dữ liệu hiện hành, có lịch sử/time; có thể giữ A với giờ mới nếu vẫn phù hợp; không khẳng định giữ chỗ |"
+    },
+    {
+      "caseId": "TC-UC36-05",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC36-05 | P0 / + R | T1 gợi ý A; B nhận khách đúng ga/chiều/ngày, tải hợp lệ | TI scan vào B; đổi gợi ý sau entry | Không Deny chỉ vì khác gợi ý; ghi entryTrip B, giữ Journey; quá tải/thiếu tải vẫn Deny entry, exit không bị tải chặn |"
+    },
+    {
+      "caseId": "TC-UC36-06",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-UC36-06 | P0 / B | Đơn chưa thu đổi version hợp lệ; bản sao hủy trước thu; vé đã có Journey | Chạy tác vụ gợi ý trước thu/sau hủy; trả đơn version mới; cập nhật lịch khi vé đã vào | Không gán cho đơn chưa xác nhận/đã hủy; sau thu chỉ version hiện hành có gợi ý; không hồi tố entryTrip/Journey hoặc cho sửa/hủy Unknown |"
+    },
+    {
+      "caseId": "TC-NFR-01",
+      "status": "Blocked",
+      "reason": "No SRS reference load/dataset; gate smoke is recorded separately",
+      "definition": "| TC-NFR-01 | P1 | NFR-001/002/003/007, AC-N01 | Dữ liệu tải chuẩn; 30 phiên, 2 màn scan; warm-up 1 phút, đo 10 phút ≥100 mẫu/thao tác; lưu P50/P95/max/lỗi | P95 local ≤2s, QR persisted ≤1s, báo cáo ≤5s; lỗi bất ngờ ≤1%; tách camera/mạng/provider; mọi sai tiền/quyền vẫn Fail |"
+    },
+    {
+      "caseId": "TC-NFR-02",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-NFR-02 | P0 | NFR-004, AC-N02 | Chạy TC-UC12-03/04, TC-UC16-06, TC-UC22-03 bằng barrier; kiểm trước/sau commit | Không trùng thu/vé/Journey, vẫn có admin active; có evidence hai request thực sự chồng thời gian |"
+    },
+    {
+      "caseId": "TC-NFR-03",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-NFR-03 | P0 | NFR-005, AC-N03/A03 | API sở hữu/role từng nhóm; OTP sai mục đích, raw QR trong log, HTTPS, input script/injection, file MIME giả | Không vượt quyền/lộ secret/QR/giấy tờ; không thực thi input; response/error không chứa stacktrace nhạy cảm |"
+    },
+    {
+      "caseId": "TC-NFR-04",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-NFR-04 | P1 | NFR-006, AC-N04 | Chạy S01–S06 tại 360×800/768×1024/1366×768; browser theo plan, desktop camera và upload | Tiếng Việt; không cuộn ngang/che CTA/QR; thời gian UTC+7/tiền VND; ghi browser/version và ảnh |"
+    },
+    {
+      "caseId": "TC-NFR-05",
+      "status": "Fail",
+      "reason": "QA03-B02: serious/critical booking accessibility findings",
+      "definition": "| TC-NFR-05 | P1 | NFR-006, AC-N04 | Dùng bàn phím cho login/Checkout/ví/scan hỗ trợ; đo contrast, nhãn và focus | Thao tác chính dùng được, lỗi/decision có chữ; contrast văn bản ≥4,5:1; không tuyên bố chứng nhận WCAG |"
+    },
+    {
+      "caseId": "TC-NFR-06",
+      "status": "Blocked",
+      "reason": "2-hour soak and backup/restore not executed in this local run",
+      "definition": "| TC-NFR-06 | P1 | NFR-008, AC-N05 | Demo 2h, diễn tập backup/restore DB test với 7 bản giữ; đối chiếu số liệu, revoked token/QR | Không dừng ngoài kế hoạch; RPO ≤24h, RTO ≤2h; restore giữ toàn vẹn tiền/vé/quyền và không hồi sinh token/QR |"
+    },
+    {
+      "caseId": "TC-NFR-07",
+      "status": "Blocked",
+      "reason": "SMTP delivery disabled; local provider/health stubs do not prove delivery",
+      "definition": "| TC-NFR-07 | P1 | NFR-009, AC-N06 | Tạo sự kiện mua/duyệt/notice; giả lỗi email, gửi lặp; đọc audit/outbox và website | Website ≤5s, queue email ≤1 phút; đúng người/kênh; audit đủ trường; email lỗi không đổi tiền/vé; mock không chứng minh giao email thật |"
+    },
+    {
+      "caseId": "TC-NFR-08",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-NFR-08 | P0 | NFR-010, AC-X03/11 | Clock idle/absolute; provider chậm/HTTP timeout; đóng và mở lại UI | Idle 30m/absolute 8h enforced server; poll không gia hạn; HTTP MoMo ≥30s; timeout không đổi Unknown thành Paid/Failed hoặc tự POST thu lại |"
+    },
+    {
+      "caseId": "TC-NFR-09",
+      "status": "Not Run",
+      "reason": "Full parent case/parameter variants not executed; see narrower browser evidence and separate regression results",
+      "definition": "| TC-NFR-09 | P1 | NFR-011, AC-N07 | Dữ liệu tổng hợp đến hạn theo SRS 8.3; hồ sơ còn mở; chạy purge rồi restore DB test | Chỉ xóa/ẩn danh đúng loại/mốc, hoãn hồ sơ mở, audit; dữ liệu PII đã xóa không lộ lại sau restore |"
+    },
+    {
+      "caseId": "S01",
+      "status": "Fail",
+      "reason": "Password policy and UC04 remain open; eligibility UI lifecycle incomplete",
+      "definition": "| S01 | P1 | UC01–06 | Email mới → đăng ký/xác minh → login → sửa hồ sơ → nộp và duyệt ưu đãi → logout/reset | Xác minh/role đúng; hồ sơ/ưu đãi có quyết định; phiên cũ vô hiệu; không đổi giá vé đã trả |"
+    },
+    {
+      "caseId": "S02",
+      "status": "Not Run",
+      "reason": "DEMO OD variant executed; original NET/F1 and full ETA/suggestion steps not executed",
+      "definition": "| S02 | P1 | UC07–10/36 | G tra NET A→G, giá F1, tình trạng/ETA; P1 tiếp tục mua theo lựa chọn | 4 đoạn/17 phút/8.000; thông tin cập nhật đúng, tra cứu không giữ chỗ/tạo đơn; không giả ETA |"
+    },
+    {
+      "caseId": "S03",
+      "status": "Blocked",
+      "reason": "Controlled local provider executed; actual MoMo TEST excluded by local-only scope",
+      "definition": "| S03 | P0 | UC11/12/13/15/36 | P1 Checkout → MoMo TEST no-charge rõ → retry success → ví vé; phát lại callback | Thu một lần hợp lệ/đúng một vé; PaidAt giữ nguyên; QR/gợi ý đúng; không quota/hold |"
+    },
+    {
+      "caseId": "S04",
+      "status": "Blocked",
+      "reason": "Manual signed QR flow executed; physical camera/upload scope incomplete",
+      "definition": "| S04 | P0 | UC13/16/17/36 | TI scan T1 bằng camera/upload vào A trên B → thử entry mới → ra G → scan lại | Allow sau commit; entry không USED; entry mới bị chặn; exit chuyển USED; không lượt trùng |"
+    },
+    {
+      "caseId": "S05",
+      "status": "Blocked",
+      "reason": "Lookup executed; QR replacement OTP/email and counter checkout incomplete",
+      "definition": "| S05 | P0 | UC17/18/19 | TI hỗ trợ ngoại lệ/tra vé, đối chiếu để thay QR; A1 mua tại quầy cho khách có xác nhận | QR cũ revoke, vé/Journey/hạn giữ; TI không mark Paid; mua quầy cùng xác minh thu UC11, actor tách khách |"
+    },
+    {
+      "caseId": "S06",
+      "status": "Not Run",
+      "reason": "Workspace/auth/notice variants executed; complete admin/report UAT not executed",
+      "definition": "| S06 | P0 | UC22–25/29/31/33 | A1 quản trị role/mạng/giá/lịch, công bố notice, đối chiếu báo cáo; P1/TI thử API admin | Cấu hình/version/audit đúng; phiên bị revoke khi đổi quyền; notice đúng scope; báo cáo khớp thu/vé/lượt; 401/403 đúng |"
+    }
+  ]
+}

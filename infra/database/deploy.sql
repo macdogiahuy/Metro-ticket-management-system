@@ -3403,4 +3403,1400 @@ COMMENT ON TABLE metro.data_quality_days IS
   VALUES (6, '006_srs_v1_2_alignment.sql', '9a0d939a4656a2b3afbbc09b6f71f1249cf93529d48271d232ee09fa5a9e3f2c');
 END $migration_006$;
 
+-- 007_profile_eligibility_evidence.sql
+DO $migration_007$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 7) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 7
+                   AND name = '007_profile_eligibility_evidence.sql' AND checksum = 'b294ace07e2cb3862b7fd423103d781fd64a05b027d471cd078649e63a965767') THEN
+      RAISE EXCEPTION 'Migration 007 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 007 already applied';
+    RETURN;
+  END IF;
+
+-- BE-04: concession evidence requests and private object-storage references.
+-- Keep profile verification requests separate from the ticketing-domain
+-- eligibility_evidence table created by migration 003.
+CREATE TABLE metro.profile_eligibility_requests (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id text NOT NULL REFERENCES public."AspNetUsers" ("Id") ON DELETE RESTRICT,
+    category varchar(40) NOT NULL CHECK (category IN ('STUDENT','ELDERLY','DISABILITY','PRIORITY','OTHER')),
+    status varchar(20) NOT NULL DEFAULT 'PENDING' CHECK (status IN ('PENDING','VERIFIED','REJECTED','REVOKED','EXPIRED')),
+    valid_from date,
+    valid_to date,
+    evidence_object_key text,
+    evidence_file_name text,
+    evidence_content_type text,
+    evidence_size bigint CHECK (evidence_size IS NULL OR evidence_size BETWEEN 1 AND 10485760),
+    evidence_sha256 char(64) CHECK (evidence_sha256 IS NULL OR evidence_sha256 ~ '^[0-9a-f]{64}$'),
+    decision_reason text,
+    decided_by_user_id text REFERENCES public."AspNetUsers" ("Id") ON DELETE RESTRICT,
+    decided_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    CHECK (valid_to IS NULL OR valid_from IS NULL OR valid_to >= valid_from),
+    CHECK ((evidence_object_key IS NULL AND evidence_file_name IS NULL AND evidence_content_type IS NULL AND evidence_size IS NULL AND evidence_sha256 IS NULL)
+        OR (evidence_object_key IS NOT NULL AND evidence_file_name IS NOT NULL AND evidence_content_type IS NOT NULL AND evidence_size IS NOT NULL AND evidence_sha256 IS NOT NULL)),
+    CHECK ((status = 'PENDING' AND decided_at IS NULL AND decided_by_user_id IS NULL)
+        OR (status <> 'PENDING' AND decided_at IS NOT NULL AND decided_by_user_id IS NOT NULL))
+);
+CREATE INDEX ix_profile_eligibility_requests_user_time ON metro.profile_eligibility_requests (user_id, created_at DESC);
+CREATE INDEX ix_profile_eligibility_requests_status ON metro.profile_eligibility_requests (status, created_at) WHERE status = 'PENDING';
+COMMENT ON COLUMN metro.profile_eligibility_requests.evidence_object_key IS 'Private object storage key; never store document bytes or signed URLs in the database or audit log.';
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (7, '007_profile_eligibility_evidence.sql', 'b294ace07e2cb3862b7fd423103d781fd64a05b027d471cd078649e63a965767');
+END $migration_007$;
+
+-- 008_profile_verification_workflow.sql
+DO $migration_008$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 8) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 8
+                   AND name = '008_profile_verification_workflow.sql' AND checksum = 'a6f4a8c072a6f9a6f0643755eb28ff583c961c6ed1591aaa2b62ac88d38be34e') THEN
+      RAISE EXCEPTION 'Migration 008 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 008 already applied';
+    RETURN;
+  END IF;
+
+-- UC05/UC06: preserve migration 007 and extend its profile-specific workflow.
+ALTER TABLE metro.profile_eligibility_requests ADD COLUMN evidence_hold boolean NOT NULL DEFAULT false;
+
+-- Replace only the state/decision checks; preserve file and date integrity checks.
+DO $checks$
+DECLARE item record;
+BEGIN
+    FOR item IN SELECT conname FROM pg_constraint
+        WHERE conrelid = 'metro.profile_eligibility_requests'::regclass AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%status%'
+    LOOP
+        EXECUTE format('ALTER TABLE metro.profile_eligibility_requests DROP CONSTRAINT %I', item.conname);
+    END LOOP;
+END $checks$;
+ALTER TABLE metro.profile_eligibility_requests
+    ADD CONSTRAINT ck_profile_eligibility_status CHECK (status IN ('PENDING','NEEDS_INFO','VERIFIED','REJECTED','REVOKED','EXPIRED')),
+    ADD CONSTRAINT ck_profile_eligibility_decision CHECK (
+        (status = 'PENDING' AND decided_at IS NULL AND decided_by_user_id IS NULL)
+        OR (status <> 'PENDING' AND decided_at IS NOT NULL AND decided_by_user_id IS NOT NULL));
+
+CREATE TABLE metro.profile_eligibility_attachments (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    request_id uuid NOT NULL REFERENCES metro.profile_eligibility_requests(id) ON DELETE RESTRICT,
+    slot integer NOT NULL CHECK (slot BETWEEN 1 AND 3),
+    object_key text, file_name text NOT NULL, content_type text NOT NULL,
+    size_bytes bigint NOT NULL CHECK (size_bytes BETWEEN 1 AND 10485760),
+    sha256 char(64) NOT NULL CHECK (sha256 ~ '^[0-9a-f]{64}$'),
+    uploaded_at timestamptz NOT NULL DEFAULT clock_timestamp(), purged_at timestamptz, replaced_at timestamptz,
+    CHECK ((object_key IS NOT NULL AND purged_at IS NULL) OR (object_key IS NULL AND purged_at IS NOT NULL))
+);
+CREATE UNIQUE INDEX ix_profile_eligibility_attachment_slots ON metro.profile_eligibility_attachments(request_id, slot) WHERE replaced_at IS NULL;
+-- Preserve already uploaded 007 documents. New uploads are capped at 5 MiB in the API.
+INSERT INTO metro.profile_eligibility_attachments
+    (request_id, slot, object_key, file_name, content_type, size_bytes, sha256, uploaded_at)
+SELECT id, 1, evidence_object_key, evidence_file_name, evidence_content_type,
+       evidence_size, evidence_sha256, updated_at
+FROM metro.profile_eligibility_requests WHERE evidence_object_key IS NOT NULL;
+
+CREATE TABLE metro.profile_eligibility_decisions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    request_id uuid NOT NULL REFERENCES metro.profile_eligibility_requests(id) ON DELETE RESTRICT,
+    status varchar(20) NOT NULL, reason text NOT NULL,
+    actor_user_id text REFERENCES public."AspNetUsers"("Id") ON DELETE RESTRICT,
+    occurred_at timestamptz NOT NULL DEFAULT clock_timestamp(), valid_from date, valid_to date
+);
+INSERT INTO metro.profile_eligibility_decisions
+    (request_id, status, reason, actor_user_id, occurred_at, valid_from, valid_to)
+SELECT id, status, coalesce(decision_reason, 'Migrated decision'), decided_by_user_id,
+       decided_at, valid_from, valid_to
+FROM metro.profile_eligibility_requests WHERE decided_at IS NOT NULL;
+CREATE INDEX ix_profile_eligibility_decisions_history ON metro.profile_eligibility_decisions(request_id, occurred_at);
+COMMENT ON TABLE metro.profile_eligibility_decisions IS 'Retain decision metadata for at least 24 months; no document contents.';
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (8, '008_profile_verification_workflow.sql', 'a6f4a8c072a6f9a6f0643755eb28ff583c961c6ed1591aaa2b62ac88d38be34e');
+END $migration_008$;
+
+-- 009_profile_evidence_purge_queue.sql
+DO $migration_009$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 9) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 9
+                   AND name = '009_profile_evidence_purge_queue.sql' AND checksum = 'b50b99c95403d4f324e362e46921335281e367ea9758cb8ff9c6889e92c0f12a') THEN
+      RAISE EXCEPTION 'Migration 009 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 009 already applied';
+    RETURN;
+  END IF;
+
+-- Durable mark-then-purge: detach evidence references and enqueue in one transaction.
+-- Preserve checksums of migrations 001-008, including databases already using 008.
+CREATE TABLE metro.profile_eligibility_purge_queue (
+    request_id uuid CONSTRAINT pk_profile_eligibility_purge_queue PRIMARY KEY,
+    object_keys text[] NOT NULL,
+    queued_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    CONSTRAINT fk_profile_eligibility_purge_request FOREIGN KEY (request_id)
+        REFERENCES metro.profile_eligibility_requests(id) ON DELETE RESTRICT,
+    CONSTRAINT ck_profile_eligibility_purge_keys CHECK (
+        cardinality(object_keys) > 0 AND array_position(object_keys, NULL) IS NULL)
+);
+COMMENT ON TABLE metro.profile_eligibility_purge_queue IS
+    'Private cleanup outbox; delete objects only after enqueue commits. Retry until all deletes succeed; never log object_keys.';
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (9, '009_profile_evidence_purge_queue.sql', 'b50b99c95403d4f324e362e46921335281e367ea9758cb8ff9c6889e92c0f12a');
+END $migration_009$;
+
+-- 010_ticket_issuance.sql
+DO $migration_010$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 10) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 10
+                   AND name = '010_ticket_issuance.sql' AND checksum = 'e89b4f3b2a711ea24ee8efba088240fa297e8919e42f1489de71916573484c71') THEN
+      RAISE EXCEPTION 'Migration 010 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 010 already applied';
+    RETURN;
+  END IF;
+
+-- BE-09: durable QR readiness; existing paid/free SQL entry points are preserved.
+-- Metro travel rights select stations, not a reserved planned train.
+ALTER TABLE metro.order_items DROP CONSTRAINT order_items_check2;
+ALTER TABLE metro.order_items ADD CONSTRAINT ck_order_item_metro_route CHECK (
+ (planned_trip_id IS NULL AND origin_station_id IS NULL AND destination_station_id IS NULL)
+ OR (origin_station_id IS NOT NULL AND destination_station_id IS NOT NULL AND origin_station_id<>destination_station_id));
+ALTER TABLE metro.payments ADD COLUMN order_version integer;
+UPDATE metro.payments p SET order_version=o.order_version FROM metro.orders o
+WHERE o.operator_id=p.operator_id AND o.id=p.order_id;
+ALTER TABLE metro.payments ADD CONSTRAINT fk_payment_order_version FOREIGN KEY(operator_id,order_id,order_version)
+REFERENCES metro.order_versions(operator_id,order_id,version);
+-- Keep historical callers/inserts compatible while freezing the version at payment creation.
+CREATE FUNCTION metro.fill_payment_version() RETURNS trigger LANGUAGE plpgsql SET search_path=metro,public,pg_catalog AS $f$
+BEGIN
+ IF TG_OP='INSERT' THEN
+  SELECT COALESCE(NEW.order_version,order_version) INTO NEW.order_version FROM metro.orders WHERE operator_id=NEW.operator_id AND id=NEW.order_id;
+ ELSIF NEW.order_version IS DISTINCT FROM OLD.order_version OR NEW.order_id<>OLD.order_id OR NEW.operator_id<>OLD.operator_id THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='PAYMENT_VERSION_IMMUTABLE';
+ END IF;
+ RETURN NEW;
+END $f$;
+CREATE TRIGGER trg_payment_version BEFORE INSERT OR UPDATE ON metro.payments FOR EACH ROW EXECUTE FUNCTION metro.fill_payment_version();
+-- A frozen payment version must never silently acquire different passenger/price data.
+CREATE FUNCTION metro.freeze_confirmed_order_version() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN
+ IF OLD.status IN ('CONFIRMED','SUPERSEDED') AND
+  (to_jsonb(OLD)-ARRAY['status','change_reason']) IS DISTINCT FROM (to_jsonb(NEW)-ARRAY['status','change_reason']) THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='CONFIRMED_VERSION_IMMUTABLE';
+ END IF;
+ RETURN NEW;
+END $f$;
+CREATE TRIGGER trg_freeze_confirmed_order_version BEFORE UPDATE ON metro.order_versions
+FOR EACH ROW EXECUTE FUNCTION metro.freeze_confirmed_order_version();
+ALTER TABLE metro.ticket_credentials ADD COLUMN version integer NOT NULL DEFAULT 1 CHECK(version>0), ADD COLUMN key_id text;
+CREATE UNIQUE INDEX uq_signed_qr_version ON metro.ticket_credentials(operator_id,ticket_id,version) WHERE credential_type='QR' AND key_id IS NOT NULL;
+CREATE UNIQUE INDEX uq_current_signed_qr ON metro.ticket_credentials(operator_id,ticket_id) WHERE credential_type='QR' AND status='ACTIVE' AND key_id IS NOT NULL;
+CREATE TABLE metro.ticket_issuance_jobs (
+ ticket_id uuid PRIMARY KEY, operator_id uuid NOT NULL, order_id uuid NOT NULL,
+ due_at timestamptz NOT NULL, next_attempt_at timestamptz NOT NULL,
+ status text NOT NULL DEFAULT 'PENDING' CHECK(status IN ('PENDING','READY','NEEDS_SUPPORT','CANCELLED')),
+ first_failed_at timestamptz, last_error_code text, completed_at timestamptz,
+ FOREIGN KEY(operator_id,ticket_id) REFERENCES metro.tickets(operator_id,id),
+ FOREIGN KEY(operator_id,order_id) REFERENCES metro.orders(operator_id,id)
+);
+CREATE INDEX ix_issuance_due ON metro.ticket_issuance_jobs(next_attempt_at) WHERE status='PENDING';
+CREATE TABLE metro.ticket_issue_requests (
+ operator_id uuid NOT NULL, actor_user_id text NOT NULL, request_key varchar(120) NOT NULL,
+ payload_hash char(64) NOT NULL, order_id uuid NOT NULL, order_version integer NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(operator_id,actor_user_id,request_key),
+ FOREIGN KEY(operator_id,order_id,order_version) REFERENCES metro.order_versions(operator_id,order_id,version)
+);
+ALTER TABLE metro.orders DROP CONSTRAINT orders_status_check;
+ALTER TABLE metro.orders ADD CONSTRAINT orders_status_check CHECK(status IN
+ ('DRAFT','HELD','PENDING_PAYMENT','PENDING_ISSUE','PAID','ISSUED','EXPIRED','CANCELLED','REFUND_PENDING','REFUNDED'));
+
+CREATE FUNCTION metro.issuance_bounds(p_operator uuid,p_order uuid)
+RETURNS TABLE(start_at timestamptz,end_at timestamptz) LANGUAGE sql STABLE SET search_path=metro,public,pg_catalog AS $f$
+ SELECT CASE WHEN tp.product_type='SINGLE_TRIP' THEN o.service_date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh' ELSE COALESCE(o.paid_at,statement_timestamp()) END,
+ CASE WHEN tp.product_type='SINGLE_TRIP' THEN (o.service_date+1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+ ELSE (((COALESCE(o.paid_at,statement_timestamp()) AT TIME ZONE 'Asia/Ho_Chi_Minh')::date+
+  CASE tp.product_type WHEN 'DAY' THEN 1 WHEN 'WEEK' THEN 7 WHEN 'MONTH' THEN 30 END)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh') END
+ FROM metro.orders o JOIN metro.order_items i ON i.operator_id=o.operator_id AND i.order_id=o.id
+ JOIN metro.ticket_products tp ON tp.operator_id=i.operator_id AND tp.id=i.ticket_product_id
+ WHERE o.operator_id=p_operator AND o.id=p_order
+$f$;
+
+CREATE FUNCTION metro.check_issuance_order(p_operator uuid,p_order uuid) RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog,metro,public AS $f$
+DECLARE o metro.orders%ROWTYPE; b record;
+BEGIN
+ SELECT * INTO STRICT o FROM metro.orders WHERE operator_id=p_operator AND id=p_order;
+ IF o.beneficiary_user_id IS NULL THEN RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='BENEFICIARY_REQUIRED'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM metro.user_profiles p JOIN public."AspNetUsers" a ON a."Id"=p.user_id
+   WHERE p.user_id=o.beneficiary_user_id AND p.status='ACTIVE' AND a."EmailConfirmed") THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='BENEFICIARY_NOT_VERIFIED'; END IF;
+ PERFORM pg_advisory_xact_lock(hashtextextended(p_operator::text||':'||o.beneficiary_user_id,0));
+ PERFORM 1 FROM metro.order_items WHERE operator_id=p_operator AND order_id=p_order ORDER BY id FOR UPDATE;
+ PERFORM 1 FROM metro.order_versions WHERE operator_id=p_operator AND order_id=p_order AND version=o.order_version FOR SHARE;
+ IF (SELECT count(*) FROM metro.order_items WHERE operator_id=p_operator AND order_id=p_order)<>1
+ OR EXISTS(SELECT 1 FROM metro.order_items i JOIN metro.ticket_products p ON p.operator_id=i.operator_id AND p.id=i.ticket_product_id
+ WHERE i.operator_id=p_operator AND i.order_id=p_order AND (i.passenger_count<>1 OR p.capacity_controlled OR p.product_type NOT IN ('SINGLE_TRIP','DAY','WEEK','MONTH'))) THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='ONE_PERSON_ONE_PRODUCT_REQUIRED'; END IF;
+ IF NOT EXISTS(SELECT 1 FROM metro.order_versions v JOIN metro.order_items i ON i.operator_id=v.operator_id AND i.order_id=v.order_id
+ WHERE v.operator_id=p_operator AND v.order_id=p_order AND v.version=o.order_version AND v.status='CONFIRMED'
+ AND v.beneficiary_user_id=o.beneficiary_user_id AND v.ticket_product_id=i.ticket_product_id
+ AND v.service_date IS NOT DISTINCT FROM o.service_date AND v.total_minor=o.total_minor
+ AND v.subtotal_minor=o.subtotal_minor AND v.discount_minor=o.discount_minor AND v.fare_policy_version_id=o.fare_policy_version_id AND v.fare_snapshot=o.fare_snapshot
+ AND v.origin_station_id IS NOT DISTINCT FROM i.origin_station_id AND v.destination_station_id IS NOT DISTINCT FROM i.destination_station_id) THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='ORDER_VERSION_CONFLICT'; END IF;
+ SELECT * INTO b FROM metro.issuance_bounds(p_operator,p_order);
+ IF EXISTS(SELECT 1 FROM metro.order_items i JOIN metro.ticket_products p ON p.operator_id=i.operator_id AND p.id=i.ticket_product_id
+  WHERE i.operator_id=p_operator AND i.order_id=p_order AND p.product_type='SINGLE_TRIP'
+   AND (o.service_date IS NULL OR o.service_date<(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+     OR o.service_date>(o.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date+7
+     OR i.origin_station_id IS NULL OR i.destination_station_id IS NULL)) THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='INVALID_TRAVEL_DATE_OR_ROUTE'; END IF;
+ IF b.start_at IS NULL OR b.end_at IS NULL OR b.end_at<=statement_timestamp() THEN
+  RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='INVALID_TRAVEL_DATE'; END IF;
+ IF EXISTS(SELECT 1 FROM metro.tickets t LEFT JOIN metro.journeys j ON j.operator_id=t.operator_id AND j.ticket_id=t.id AND j.status IN ('OPEN','MANUAL_REVIEW')
+ WHERE t.operator_id=p_operator AND t.holder_user_id=o.beneficiary_user_id AND t.order_id IS DISTINCT FROM p_order
+ AND (j.id IS NOT NULL OR (t.status IN ('ISSUED','ACTIVE','IN_USE') AND tstzrange(t.effective_from,t.expires_at,'[)') && tstzrange(b.start_at,b.end_at,'[)'))))
+ OR EXISTS(SELECT 1 FROM metro.orders q CROSS JOIN LATERAL metro.issuance_bounds(q.operator_id,q.id) qb
+ WHERE q.operator_id=p_operator AND q.beneficiary_user_id=o.beneficiary_user_id AND q.id<>o.id
+ AND q.status IN ('PAID','PENDING_ISSUE') AND (q.paid_at IS NOT NULL OR q.free_confirmed_at IS NOT NULL)
+ AND tstzrange(qb.start_at,qb.end_at,'[)') && tstzrange(b.start_at,b.end_at,'[)')) THEN
+  RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='BENEFICIARY_RIGHT_CONFLICT'; END IF;
+END $f$;
+
+CREATE FUNCTION metro.prepare_ticket_issuance() RETURNS trigger LANGUAGE plpgsql SET search_path=metro,public,pg_catalog AS $f$
+DECLARE o metro.orders%ROWTYPE; b record;
+BEGIN
+ SELECT * INTO o FROM metro.orders WHERE operator_id=NEW.operator_id AND id=NEW.order_id;
+ IF NEW.status<>'ISSUED' OR (o.paid_at IS NULL AND o.free_confirmed_at IS NULL) THEN RETURN NEW; END IF;
+ SELECT * INTO b FROM metro.issuance_bounds(NEW.operator_id,NEW.order_id);
+ NEW.effective_from:=b.start_at; NEW.expires_at:=b.end_at;
+ RETURN NEW;
+END $f$;
+CREATE TRIGGER trg_tickets_prepare_issuance BEFORE INSERT ON metro.tickets FOR EACH ROW EXECUTE FUNCTION metro.prepare_ticket_issuance();
+CREATE FUNCTION metro.enqueue_ticket_issuance() RETURNS trigger LANGUAGE plpgsql SET search_path=metro,public,pg_catalog AS $f$
+DECLARE o metro.orders%ROWTYPE;
+BEGIN
+ SELECT * INTO o FROM metro.orders WHERE operator_id=NEW.operator_id AND id=NEW.order_id;
+ IF NEW.status='ISSUED' AND (o.paid_at IS NOT NULL OR o.free_confirmed_at IS NOT NULL) THEN
+  INSERT INTO metro.ticket_issuance_jobs(ticket_id,operator_id,order_id,due_at,next_attempt_at)
+  VALUES(NEW.id,NEW.operator_id,NEW.order_id,NEW.effective_from,GREATEST(NEW.effective_from,statement_timestamp())) ON CONFLICT DO NOTHING;
+ END IF; RETURN NEW;
+END $f$;
+CREATE TRIGGER trg_tickets_queue_issuance AFTER INSERT ON metro.tickets FOR EACH ROW EXECUTE FUNCTION metro.enqueue_ticket_issuance();
+
+CREATE OR REPLACE FUNCTION metro.enforce_workflow_state_transition()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = metro, public, pg_catalog
+AS $function$
+BEGIN
+    IF OLD.status = NEW.status THEN
+        RETURN NEW;
+    END IF;
+
+    IF TG_TABLE_NAME = 'orders' THEN
+        IF NOT (
+            (OLD.status = 'PENDING_ISSUE' AND NEW.status IN ('ISSUED','CANCELLED')) OR
+            (OLD.status = 'DRAFT' AND NEW.status IN ('HELD','PENDING_PAYMENT','EXPIRED','CANCELLED')) OR
+            (OLD.status = 'HELD' AND NEW.status IN ('PENDING_PAYMENT','PAID','EXPIRED','CANCELLED')) OR
+            (OLD.status = 'PENDING_PAYMENT' AND NEW.status IN ('HELD','PAID','EXPIRED','CANCELLED')) OR
+            (OLD.status = 'PAID' AND NEW.status IN ('ISSUED','REFUND_PENDING')) OR
+            (OLD.status = 'ISSUED' AND NEW.status IN ('REFUND_PENDING')) OR
+            (OLD.status = 'REFUND_PENDING' AND NEW.status IN ('REFUNDED','ISSUED')) OR
+            (OLD.status = 'EXPIRED' AND NEW.status = 'CANCELLED')
+        ) THEN
+            -- BR-007: zero-payable free ticket, no payment attempt exists.
+            -- FR-42.05: an un-entered free child ticket may be cancelled.
+            IF NOT (
+                (OLD.status IN ('DRAFT','HELD','PENDING_PAYMENT')
+                 AND NEW.status IN ('PENDING_ISSUE','ISSUED') AND NEW.total_minor = 0
+                 AND NEW.free_confirmed_at IS NOT NULL) OR
+                (OLD.status = 'ISSUED' AND NEW.status = 'CANCELLED'
+                 AND OLD.free_confirmed_at IS NOT NULL)
+            ) THEN
+                RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = format('Invalid order state transition: %s -> %s', OLD.status, NEW.status);
+            END IF;
+        END IF;
+    ELSIF TG_TABLE_NAME = 'payments' AND NOT (
+        (OLD.status = 'PENDING' AND NEW.status IN ('SUCCEEDED','FAILED','EXPIRED','CANCELLED','REVIEW_REQUIRED')) OR
+        (OLD.status = 'SUCCEEDED' AND NEW.status IN ('PARTIALLY_REFUNDED','REFUNDED','REVIEW_REQUIRED')) OR
+        (OLD.status = 'PARTIALLY_REFUNDED' AND NEW.status IN ('REFUNDED','REVIEW_REQUIRED')) OR
+        (OLD.status = 'REVIEW_REQUIRED' AND NEW.status IN ('SUCCEEDED','FAILED','CANCELLED','PARTIALLY_REFUNDED','REFUNDED'))
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = format('Invalid payment state transition: %s -> %s', OLD.status, NEW.status);
+    ELSIF TG_TABLE_NAME = 'tickets' AND NOT (
+        (OLD.status = 'ISSUED' AND NEW.status IN ('ACTIVE','EXPIRED','REFUND_PENDING','REVOKED')) OR
+        (OLD.status = 'ACTIVE' AND NEW.status IN ('IN_USE','USED','EXPIRED','REFUND_PENDING','REVOKED')) OR
+        (OLD.status = 'IN_USE' AND NEW.status IN ('USED','REFUND_PENDING','REVOKED')) OR
+        (OLD.status = 'REFUND_PENDING' AND NEW.status IN ('REFUNDED','ISSUED','ACTIVE','REVOKED'))
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = format('Invalid ticket state transition: %s -> %s', OLD.status, NEW.status);
+    END IF;
+    RETURN NEW;
+END;
+$function$;
+
+
+REVOKE ALL ON FUNCTION metro.check_issuance_order(uuid,uuid) FROM PUBLIC;
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (10, '010_ticket_issuance.sql', 'e89b4f3b2a711ea24ee8efba088240fa297e8919e42f1489de71916573484c71');
+END $migration_010$;
+
+-- 011_paid_ticket_issuance.sql
+DO $migration_011$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 11) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 11
+                   AND name = '011_paid_ticket_issuance.sql' AND checksum = 'a36f9ab6a5608b0d561559ef123bfc72d71339826640f72d197d57fb6942c70d') THEN
+      RAISE EXCEPTION 'Migration 011 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 011 already applied';
+    RETURN;
+  END IF;
+
+-- BE-09: verified payment creates the pending ticket; QR readiness is completed separately.
+CREATE OR REPLACE FUNCTION metro.confirm_payment_and_issue_tickets(
+    p_operator_id uuid,
+    p_payment_id uuid,
+    p_provider_event_id text,
+    p_event_idempotency_key varchar(120),
+    p_payload_hash char(64),
+    p_received_amount_minor bigint,
+    p_received_currency char(3),
+    p_signature_verified boolean
+) RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, metro, public
+AS $function$
+DECLARE
+    v_locked_user text;
+    v_payment metro.payments%ROWTYPE;
+    v_order metro.orders%ROWTYPE;
+    v_item record;
+    v_hold_id uuid;
+    v_issued_count integer;
+    v_event_id uuid;
+    v_conflict metro.payment_events%ROWTYPE;
+BEGIN
+    IF p_provider_event_id IS NULL OR btrim(p_provider_event_id) = ''
+       OR p_event_idempotency_key IS NULL OR btrim(p_event_idempotency_key) = '' THEN
+        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Provider event and idempotency keys are required';
+    END IF;
+    IF p_signature_verified IS NOT TRUE THEN
+        RAISE EXCEPTION USING ERRCODE = '28000', MESSAGE = 'Payment event signature was not verified';
+    END IF;
+    IF p_payload_hash IS NULL OR p_payload_hash !~ '^[0-9a-f]{64}$' THEN
+        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Payment payload hash must be lowercase SHA-256 hex';
+    END IF;
+    IF p_received_amount_minor IS NULL OR p_received_currency IS NULL THEN
+        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Received amount and currency are required';
+    END IF;
+
+    SELECT o.beneficiary_user_id INTO v_locked_user FROM metro.payments p JOIN metro.orders o ON o.operator_id=p.operator_id AND o.id=p.order_id WHERE p.operator_id=p_operator_id AND p.id=p_payment_id;
+    PERFORM pg_advisory_xact_lock(hashtextextended(p_operator_id::text||':'||COALESCE(v_locked_user,''),0));
+    -- Shared lock hierarchy for all ticketing workflows:
+    -- payment -> order -> order_item -> capacity_hold -> trip_capacity_segments.
+    SELECT * INTO v_payment
+    FROM metro.payments
+    WHERE operator_id = p_operator_id AND id = p_payment_id
+    FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'Payment not found';
+    END IF;
+
+    SELECT * INTO v_order
+    FROM metro.orders
+    WHERE operator_id = p_operator_id AND id = v_payment.order_id
+    FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'Order not found';
+    END IF;
+
+    IF p_received_amount_minor IS DISTINCT FROM v_payment.amount_minor
+       OR p_received_amount_minor IS DISTINCT FROM v_order.total_minor
+       OR p_received_currency IS DISTINCT FROM v_payment.currency
+       OR p_received_currency IS DISTINCT FROM v_order.currency THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Payment amount or currency does not match the order snapshot';
+    END IF;
+
+    -- Atomically claim the provider event before any success transition. A key owned
+    -- by another payment must abort, including the already-succeeded branch where the
+    -- previous ON CONFLICT DO NOTHING silently ignored the ownership clash.
+    INSERT INTO metro.payment_events (
+        operator_id, payment_id, provider_event_id, idempotency_key, event_type,
+        signature_verified, received_amount_minor, received_currency, payload_hash,
+        outcome, processed_at
+    ) VALUES (
+        p_operator_id, p_payment_id, p_provider_event_id, p_event_idempotency_key,
+        'PAYMENT_SUCCEEDED', p_signature_verified, p_received_amount_minor, p_received_currency,
+        p_payload_hash, 'CLAIMED', clock_timestamp()
+    )
+    ON CONFLICT DO NOTHING
+    RETURNING id INTO v_event_id;
+
+    IF v_event_id IS NULL THEN
+        SELECT * INTO v_conflict
+        FROM metro.payment_events
+        WHERE operator_id = p_operator_id AND provider_event_id = p_provider_event_id
+        FOR UPDATE;
+        IF FOUND THEN
+            IF v_conflict.payment_id <> p_payment_id THEN
+                RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'Payment event belongs to another payment';
+            END IF;
+            IF v_conflict.payload_hash IS DISTINCT FROM p_payload_hash THEN
+                RAISE EXCEPTION USING ERRCODE='23505',MESSAGE='PAYMENT_EVENT_PAYLOAD_CONFLICT';
+            END IF;
+            UPDATE metro.payment_events SET outcome = 'DUPLICATE'
+            WHERE operator_id = p_operator_id AND id = v_conflict.id;
+            SELECT count(*) INTO v_issued_count
+            FROM metro.tickets t
+            JOIN metro.order_items oi ON oi.operator_id = t.operator_id AND oi.id = t.order_item_id
+            WHERE oi.operator_id = p_operator_id AND oi.order_id = v_order.id;
+            RETURN v_issued_count;
+        END IF;
+
+        SELECT * INTO v_conflict
+        FROM metro.payment_events
+        WHERE operator_id = p_operator_id AND idempotency_key = p_event_idempotency_key
+        FOR UPDATE;
+        IF FOUND THEN
+            IF v_conflict.payment_id <> p_payment_id THEN
+                RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'Payment event idempotency key belongs to another payment';
+            END IF;
+            RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'Payment event idempotency key is already used by another event';
+        END IF;
+
+        RAISE EXCEPTION USING ERRCODE = '23505', MESSAGE = 'Payment event could not be claimed';
+    END IF;
+
+    IF v_payment.status IN ('SUCCEEDED', 'PARTIALLY_REFUNDED', 'REFUNDED') THEN
+        UPDATE metro.payment_events SET outcome = 'ALREADY_PROCESSED'
+        WHERE operator_id = p_operator_id AND id = v_event_id;
+
+        SELECT count(*) INTO v_issued_count
+        FROM metro.tickets t
+        JOIN metro.order_items oi ON oi.operator_id = t.operator_id AND oi.id = t.order_item_id
+        WHERE oi.operator_id = p_operator_id AND oi.order_id = v_order.id;
+        RETURN v_issued_count;
+    END IF;
+
+    IF v_payment.order_version IS DISTINCT FROM v_order.order_version OR v_order.beneficiary_user_id IS DISTINCT FROM v_locked_user THEN
+        RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='ORDER_VERSION_CONFLICT';
+    END IF;
+    PERFORM metro.check_issuance_order(p_operator_id,v_order.id);
+    IF EXISTS(SELECT 1 FROM metro.user_profiles u WHERE u.user_id=v_order.beneficiary_user_id
+      AND (u.birth_date+interval '6 years')::date>COALESCE(v_order.service_date,(statement_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)) THEN
+      RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='CHILD_REQUIRES_FREE_SINGLE'; END IF;
+    IF v_payment.status <> 'PENDING' OR v_order.status NOT IN ('HELD', 'PENDING_PAYMENT') THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Payment or order is not in a confirmable state';
+    END IF;
+
+    FOR v_item IN
+        SELECT oi.id, tp.capacity_controlled
+        FROM metro.order_items oi
+        JOIN metro.ticket_products tp
+          ON tp.operator_id = oi.operator_id AND tp.id = oi.ticket_product_id
+        WHERE oi.operator_id = p_operator_id AND oi.order_id = v_order.id
+        ORDER BY oi.id
+        FOR UPDATE OF oi
+    LOOP
+        IF v_item.capacity_controlled THEN
+            SELECT id INTO v_hold_id
+            FROM metro.capacity_holds
+            WHERE operator_id = p_operator_id
+              AND order_item_id = v_item.id
+              AND status IN ('HELD', 'CONFIRMED')
+            FOR UPDATE;
+            IF NOT FOUND THEN
+                RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Capacity-controlled item has no active hold';
+            END IF;
+            PERFORM metro.confirm_capacity_hold(p_operator_id, v_hold_id);
+        END IF;
+    END LOOP;
+
+    UPDATE metro.payment_events SET outcome = 'ACCEPTED'
+    WHERE operator_id = p_operator_id AND id = v_event_id;
+
+    UPDATE metro.payments
+    SET status = 'SUCCEEDED', verified_at = clock_timestamp(), succeeded_at = clock_timestamp(),
+        reconciliation_status = 'UNRECONCILED', updated_at = clock_timestamp()
+    WHERE operator_id = p_operator_id AND id = p_payment_id;
+
+    UPDATE metro.orders
+    SET status = 'PAID', paid_at = clock_timestamp(), updated_at = clock_timestamp()
+    WHERE operator_id = p_operator_id AND id = v_order.id;
+
+    INSERT INTO metro.tickets (
+        operator_id, ticket_code, order_item_id, ticket_product_id, holder_user_id,
+        sequence_no, status, latest_activation_at, fare_policy_version_id
+    )
+    SELECT oi.operator_id,
+           -- Full order-item UUID plus sequence is unique per ticket and stays under 80 chars.
+           'TKT-' || replace(oi.id::text, '-', '') || '-' || gs::text,
+           oi.id, oi.ticket_product_id, v_order.beneficiary_user_id,
+           gs, 'ISSUED',
+           CASE WHEN tp.latest_activation_interval IS NULL THEN NULL
+                ELSE clock_timestamp() + tp.latest_activation_interval END,
+           v_order.fare_policy_version_id
+    FROM metro.order_items oi
+    JOIN metro.ticket_products tp
+      ON tp.operator_id = oi.operator_id AND tp.id = oi.ticket_product_id
+    CROSS JOIN LATERAL generate_series(1, oi.passenger_count) AS gs
+    WHERE oi.operator_id = p_operator_id AND oi.order_id = v_order.id
+    ON CONFLICT (operator_id, order_item_id, sequence_no) DO NOTHING;
+
+    GET DIAGNOSTICS v_issued_count = ROW_COUNT;
+
+    -- Ticket is durable; the QR worker finalizes orders.ISSUED only when ready.
+
+    RETURN v_issued_count;
+END;
+$function$;
+
+
+REVOKE ALL ON FUNCTION metro.confirm_payment_and_issue_tickets(uuid,uuid,text,varchar,char,bigint,char,boolean) FROM PUBLIC;
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (11, '011_paid_ticket_issuance.sql', 'a36f9ab6a5608b0d561559ef123bfc72d71339826640f72d197d57fb6942c70d');
+END $migration_011$;
+
+-- 012_free_child_ticket_issuance.sql
+DO $migration_012$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 12) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 12
+                   AND name = '012_free_child_ticket_issuance.sql' AND checksum = 'c9fd06675b97899eef27e033810b8022b3eeeef23414941de29560250a97d114') THEN
+      RAISE EXCEPTION 'Migration 012 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 012 already applied';
+    RETURN;
+  END IF;
+
+-- BE-09: confirmed free child order, approved guardian and no fake payment.
+CREATE FUNCTION metro.eligible_guardian_ticket(p_operator uuid,p_order uuid)
+RETURNS TABLE(link_id uuid,ticket_id uuid,guardian_user_id text) LANGUAGE sql STABLE SET search_path=metro,public,pg_catalog AS $f$
+ SELECT g.id,t.id,g.guardian_user_id FROM metro.orders o
+ JOIN metro.order_items i ON i.operator_id=o.operator_id AND i.order_id=o.id
+ JOIN metro.guardian_links g ON g.operator_id=o.operator_id AND g.child_user_id=o.beneficiary_user_id
+ JOIN metro.tickets t ON t.operator_id=g.operator_id AND t.holder_user_id=g.guardian_user_id
+ JOIN metro.ticket_products p ON p.operator_id=t.operator_id AND p.id=t.ticket_product_id
+ WHERE o.operator_id=p_operator AND o.id=p_order AND g.status='ACTIVE' AND g.verification_type='GUARDIANSHIP' AND g.verified_at IS NOT NULL AND g.verified_by_user_id IS NOT NULL
+ AND (g.valid_from IS NULL OR g.valid_from<=o.service_date) AND (g.valid_to IS NULL OR g.valid_to>=o.service_date)
+ AND t.status IN ('ISSUED','ACTIVE','IN_USE') AND EXISTS(SELECT 1 FROM metro.orders paid WHERE paid.operator_id=t.operator_id AND paid.id=t.order_id AND paid.paid_at IS NOT NULL)
+ AND ((p.product_type='SINGLE_TRIP' AND t.service_date=o.service_date AND t.origin_station_id=i.origin_station_id AND t.destination_station_id=i.destination_station_id)
+ OR (p.product_type IN ('DAY','WEEK','MONTH') AND t.effective_from<(o.service_date+1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'
+ AND t.expires_at>o.service_date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
+ ORDER BY g.id,t.id
+$f$;
+CREATE OR REPLACE FUNCTION metro.issue_free_order(
+    p_operator_id uuid,
+    p_order_id uuid,
+    p_actor_user_id text,
+    p_reason text DEFAULT 'Free ticket confirmed'
+) RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = pg_catalog, metro, public
+AS $function$
+DECLARE
+    v_order metro.orders%ROWTYPE;
+    v_issued integer;
+    v_locked_user text;
+BEGIN
+    SELECT beneficiary_user_id INTO v_locked_user FROM metro.orders WHERE operator_id=p_operator_id AND id=p_order_id;
+    PERFORM pg_advisory_xact_lock(hashtextextended(p_operator_id::text||':'||COALESCE(v_locked_user,''),0));
+    SELECT * INTO v_order
+    FROM metro.orders
+    WHERE operator_id = p_operator_id AND id = p_order_id
+    FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'Order not found';
+    END IF;
+
+    IF v_order.beneficiary_user_id IS DISTINCT FROM v_locked_user THEN
+        RAISE EXCEPTION USING ERRCODE='40001',MESSAGE='ORDER_VERSION_CONFLICT';
+    END IF;
+
+    IF v_order.free_confirmed_at IS NOT NULL AND v_order.status IN ('PENDING_ISSUE','ISSUED') THEN
+        RETURN 0;
+    END IF;
+    IF v_order.status NOT IN ('DRAFT','HELD','PENDING_PAYMENT') THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0001',
+            MESSAGE = format('Order %s cannot be issued free from status %s', v_order.id, v_order.status);
+    END IF;
+    PERFORM metro.check_issuance_order(p_operator_id,p_order_id);
+    IF NOT EXISTS(SELECT 1 FROM metro.user_profiles u JOIN public."AspNetUsers" a ON a."Id"=u.user_id
+      JOIN metro.order_items i ON i.operator_id=p_operator_id AND i.order_id=p_order_id
+      JOIN metro.ticket_products p ON p.operator_id=i.operator_id AND p.id=i.ticket_product_id
+      WHERE u.user_id=v_order.beneficiary_user_id AND a."EmailConfirmed" AND u.status NOT IN ('LOCKED','DISABLED','CLOSED')
+      AND p.product_type='SINGLE_TRIP' AND u.birth_date<=v_order.service_date AND (u.birth_date+interval '6 years')::date>v_order.service_date) THEN
+      RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='CHILD_NOT_ELIGIBLE'; END IF;
+    IF NOT EXISTS(SELECT 1 FROM metro.eligible_guardian_ticket(p_operator_id,p_order_id) g
+       WHERE p_actor_user_id=g.guardian_user_id) THEN
+      RAISE EXCEPTION USING ERRCODE='28000',MESSAGE='GUARDIAN_REQUIRED'; END IF;
+    IF EXISTS(SELECT 1 FROM metro.payments WHERE operator_id=p_operator_id AND order_id=p_order_id) THEN
+      RAISE EXCEPTION USING ERRCODE='22023',MESSAGE='FREE_ORDER_HAS_PAYMENT'; END IF;
+    IF v_order.total_minor <> 0
+       OR v_order.discount_minor <> v_order.subtotal_minor
+       OR v_order.subtotal_minor <= 0 THEN
+        RAISE EXCEPTION USING ERRCODE = '22023',
+            MESSAGE = 'Free issuance requires a fully discounted, zero-payable order';
+    END IF;
+    IF v_order.beneficiary_user_id IS NULL THEN
+        RAISE EXCEPTION USING ERRCODE = '23502', MESSAGE = 'Free order requires a beneficiary';
+    END IF;
+    IF NOT EXISTS (
+        SELECT 1 FROM metro.order_items oi
+        WHERE oi.operator_id = p_operator_id AND oi.order_id = p_order_id
+    ) THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0001', MESSAGE = 'Free order has no order item';
+    END IF;
+    UPDATE metro.orders
+    SET status = 'PENDING_ISSUE',
+        free_confirmed_at = clock_timestamp(),
+        payment_started_at = NULL,
+        issued_at = NULL,
+        updated_at = clock_timestamp()
+    WHERE operator_id = p_operator_id AND id = p_order_id;
+
+    INSERT INTO metro.tickets (
+        operator_id, ticket_code, order_item_id, ticket_product_id, holder_user_id,
+        sequence_no, status, fare_policy_version_id
+    )
+    SELECT oi.operator_id,
+           'TKT-' || replace(oi.id::text, '-', '') || '-' || gs::text,
+           oi.id,
+           oi.ticket_product_id,
+           v_order.beneficiary_user_id,
+           gs,
+           'ISSUED',
+           v_order.fare_policy_version_id
+    FROM metro.order_items oi
+    CROSS JOIN LATERAL generate_series(1, oi.passenger_count) AS gs
+    WHERE oi.operator_id = p_operator_id AND oi.order_id = p_order_id
+    ON CONFLICT (operator_id, order_item_id, sequence_no) DO NOTHING;
+    GET DIAGNOSTICS v_issued = ROW_COUNT;
+
+    UPDATE metro.tickets t SET related_ticket_id=g.ticket_id,guardian_link_id=g.link_id,guardian_user_id=g.guardian_user_id,relation_type='CHILD_OF_GUARDIAN'
+    FROM (SELECT * FROM metro.eligible_guardian_ticket(p_operator_id,p_order_id)
+      WHERE guardian_user_id=p_actor_user_id ORDER BY link_id,ticket_id LIMIT 1) g
+    WHERE t.operator_id=p_operator_id AND t.order_id=p_order_id;
+    INSERT INTO metro.audit_logs (
+        operator_id, actor_user_id, action, entity_type, entity_id,
+        changed_fields, reason, outcome
+    ) VALUES (
+        p_operator_id, p_actor_user_id, 'ISSUE_FREE_ORDER', 'ORDER', p_order_id::text,
+        ARRAY['status','free_confirmed_at','issued_at'], p_reason, 'SUCCEEDED'
+    );
+
+    RETURN v_issued;
+END;
+$function$;
+
+
+REVOKE ALL ON FUNCTION metro.eligible_guardian_ticket(uuid,uuid) FROM PUBLIC;
+REVOKE ALL ON FUNCTION metro.issue_free_order(uuid,uuid,text,text) FROM PUBLIC;
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (12, '012_free_child_ticket_issuance.sql', 'c9fd06675b97899eef27e033810b8022b3eeeef23414941de29560250a97d114');
+END $migration_012$;
+
+-- 013_booking_requests.sql
+DO $migration_013$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 13) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 13
+                   AND name = '013_booking_requests.sql' AND checksum = '48f45aee9e4755dfdd011983b7dd593d08118bc74c1cc5d1e644df66b606beb3') THEN
+      RAISE EXCEPTION 'Migration 013 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 013 already applied';
+    RETURN;
+  END IF;
+
+-- BE-07: save a successful response in the same transaction as its booking mutation.
+-- BE-08 keeps verified provider outcomes; BE-07 never treats an HTTP failure as no charge.
+ALTER TABLE metro.payments ADD COLUMN attempt_number integer CHECK (attempt_number BETWEEN 1 AND 3),
+    ADD COLUMN checkout_url text;
+CREATE UNIQUE INDEX uq_booking_payment_attempt ON metro.payments(operator_id,order_id,attempt_number)
+    WHERE attempt_number IS NOT NULL;
+
+CREATE TABLE metro.booking_requests (
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    actor_user_id text NOT NULL REFERENCES public."AspNetUsers" ("Id"),
+    operation varchar(24) NOT NULL,
+    request_key_hash char(64) NOT NULL,
+    payload_hash char(64) NOT NULL,
+    response jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (operator_id, actor_user_id, operation, request_key_hash)
+);
+
+CREATE INDEX ix_booking_suggestion_orders ON metro.orders (service_date, id)
+    WHERE status IN ('PAID','PENDING_ISSUE','ISSUED') AND service_date IS NOT NULL;
+
+-- A schedule search may legitimately have no published timetable or trip.
+ALTER TABLE metro.trip_suggestions DROP CONSTRAINT trip_suggestions_check3;
+ALTER TABLE metro.trip_suggestions ADD CONSTRAINT ck_suggestion_schedule_source CHECK (
+    source <> 'SCHEDULE' OR status IN ('NO_TRIP','FAILED') OR schedule_version_id IS NOT NULL
+    OR suggested_planned_trip_id IS NOT NULL
+);
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (13, '013_booking_requests.sql', '48f45aee9e4755dfdd011983b7dd593d08118bc74c1cc5d1e644df66b606beb3');
+END $migration_013$;
+
+-- 014_service_operations.sql
+DO $migration_014$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 14) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 14
+                   AND name = '014_service_operations.sql' AND checksum = '737729ad30cd60376aef07427cd212eeb170c3a8b986ed86c891e365e0335a9b') THEN
+      RAISE EXCEPTION 'Migration 014 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 014 already applied';
+    RETURN;
+  END IF;
+
+-- BE-14: responses and service changes commit atomically; no capacity holds.
+CREATE TABLE metro.operations_requests (
+    operator_id uuid NOT NULL REFERENCES metro.operators(id),
+    actor_user_id text NOT NULL REFERENCES public."AspNetUsers"("Id"),
+    operation varchar(40) NOT NULL,
+    request_key_hash char(64) NOT NULL,
+    payload_hash char(64) NOT NULL,
+    response jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY(operator_id,actor_user_id,operation,request_key_hash)
+);
+
+-- Versioned cache namespaces prevent an in-flight old read from re-caching stale service data.
+CREATE TABLE metro.operation_revisions (
+    operator_id uuid PRIMARY KEY REFERENCES metro.operators(id),
+    revision bigint NOT NULL DEFAULT 0 CHECK(revision >= 0)
+);
+
+CREATE TABLE metro.service_disruptions (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators(id),
+    line_id uuid, station_id uuid, planned_trip_id uuid,
+    effect text NOT NULL CHECK(effect IN ('DELAYED','SUSPENDED','CLOSED')),
+    status text NOT NULL DEFAULT 'DRAFT' CHECK(status IN ('DRAFT','PUBLISHED','RESOLVED')),
+    title text NOT NULL, description text NOT NULL,
+    occurred_at timestamptz NOT NULL,
+    published_at timestamptz, resolved_at timestamptz,
+    previous_status text, applied_status text, previous_boarding_status text,
+    created_by_user_id text NOT NULL REFERENCES public."AspNetUsers"("Id"),
+    updated_by_user_id text NOT NULL REFERENCES public."AspNetUsers"("Id"),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE(operator_id,id),
+    FOREIGN KEY(operator_id,line_id) REFERENCES metro.lines(operator_id,id),
+    FOREIGN KEY(operator_id,station_id) REFERENCES metro.stations(operator_id,id),
+    FOREIGN KEY(operator_id,planned_trip_id) REFERENCES metro.planned_trips(operator_id,id),
+    CHECK(num_nonnulls(line_id,station_id,planned_trip_id)=1),
+    CHECK((station_id IS NOT NULL AND effect='CLOSED') OR (station_id IS NULL AND effect IN ('DELAYED','SUSPENDED'))),
+    CHECK((status='DRAFT' AND published_at IS NULL AND resolved_at IS NULL) OR
+          (status='PUBLISHED' AND published_at IS NOT NULL AND resolved_at IS NULL) OR
+          (status='RESOLVED' AND published_at IS NOT NULL AND resolved_at>=published_at))
+);
+CREATE INDEX ix_service_disruptions_active ON metro.service_disruptions(operator_id,status);
+
+-- A stable final tie-breaker agrees with the API's load reader for concurrent observations.
+CREATE OR REPLACE VIEW metro.v_trip_load_status AS
+SELECT pt.operator_id, pt.id AS planned_trip_id, pt.trip_code, pt.service_date, pt.boarding_status,
+       lo.observed_load_kg, lo.observed_at, cp.max_load_kg,
+       CASE WHEN lo.observed_load_kg IS NULL THEN 'NO_DATA'
+            WHEN cp.max_load_kg IS NULL THEN 'NO_LIMIT'
+            WHEN lo.observed_load_kg >= cp.max_load_kg THEN 'FULL'
+            ELSE 'AVAILABLE' END AS load_status
+FROM metro.planned_trips pt
+LEFT JOIN LATERAL (
+    SELECT o.observed_load_kg,o.observed_at FROM metro.load_observations o
+    WHERE o.operator_id=pt.operator_id AND o.planned_trip_id=pt.id
+    ORDER BY o.observed_at DESC,o.recorded_at DESC,o.id DESC LIMIT 1
+) lo ON true
+LEFT JOIN metro.capacity_profiles cp ON cp.operator_id=pt.operator_id AND cp.id=pt.load_profile_id;
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (14, '014_service_operations.sql', '737729ad30cd60376aef07427cd212eeb170c3a8b986ed86c891e365e0335a9b');
+END $migration_014$;
+
+-- 015_gate_validation.sql
+DO $migration_015$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 15) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 15
+                   AND name = '015_gate_validation.sql' AND checksum = '5c17487a5855c7ebf1c374a44a127f5aa54305aba0bc76bee3507cfd8edc7bcc') THEN
+      RAISE EXCEPTION 'Migration 015 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 015 already applied';
+    RETURN;
+  END IF;
+
+-- BE-10. Receipts include rejected/unknown QR requests without storing QR tokens or invented ticket IDs.
+CREATE TABLE metro.gate_requests (
+    operator_id uuid NOT NULL REFERENCES metro.operators(id), request_id uuid NOT NULL,
+    actor_user_id text NOT NULL REFERENCES public."AspNetUsers"("Id"),
+    payload_hash char(64) NOT NULL CHECK (payload_hash ~ '^[0-9a-f]{64}$'),
+    kind text NOT NULL CHECK (kind IN ('SCAN','RESOLUTION')),
+    response jsonb NOT NULL CHECK (jsonb_typeof(response)='object'),
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY(operator_id,request_id)
+);
+CREATE TABLE metro.gate_changes (
+    change_no bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    operator_id uuid NOT NULL, request_id uuid NOT NULL, ticket_id uuid NOT NULL, journey_id uuid NOT NULL,
+    action text NOT NULL CHECK (action IN ('ENTRY','EXIT','MANUAL_ENTRY','MANUAL_EXIT')),
+    before_state jsonb NOT NULL, after_state jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE(operator_id,change_no),
+    FOREIGN KEY(operator_id,request_id) REFERENCES metro.gate_requests(operator_id,request_id) DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY(operator_id,ticket_id) REFERENCES metro.tickets(operator_id,id),
+    FOREIGN KEY(operator_id,journey_id) REFERENCES metro.journeys(operator_id,id)
+);
+CREATE INDEX ix_gate_changes_ticket ON metro.gate_changes(operator_id,ticket_id,change_no DESC);
+CREATE TABLE metro.gate_resolutions (
+    operator_id uuid NOT NULL, request_id uuid NOT NULL, source_request_id uuid NOT NULL,
+    action text NOT NULL CHECK (action IN ('CLOSE_JOURNEY','SUPPLY_ENTRY_AND_EXIT','UNDO_SCAN','ESCALATE')),
+    reason text NOT NULL CHECK (length(btrim(reason)) BETWEEN 1 AND 1000),
+    evidence_reference text NOT NULL CHECK (length(btrim(evidence_reference)) BETWEEN 1 AND 1000),
+    identity_verified boolean NOT NULL, passenger_has_not_travelled boolean NOT NULL,
+    PRIMARY KEY(operator_id,request_id),
+    FOREIGN KEY(operator_id,request_id) REFERENCES metro.gate_requests(operator_id,request_id) DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY(operator_id,source_request_id) REFERENCES metro.gate_requests(operator_id,request_id),
+    CHECK(action='ESCALATE' OR identity_verified),
+    CHECK(action<>'UNDO_SCAN' OR passenger_has_not_travelled)
+);
+CREATE TABLE metro.gate_undo_authorizations (
+    operator_id uuid NOT NULL, source_change_no bigint NOT NULL, request_id uuid NOT NULL, ticket_id uuid NOT NULL,
+    target_status text NOT NULL CHECK(target_status IN ('ACTIVE','IN_USE')), transaction_id text NOT NULL,
+    PRIMARY KEY(operator_id,source_change_no),
+    FOREIGN KEY(operator_id,source_change_no) REFERENCES metro.gate_changes(operator_id,change_no),
+    FOREIGN KEY(operator_id,request_id) REFERENCES metro.gate_resolutions(operator_id,request_id) DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY(operator_id,ticket_id) REFERENCES metro.tickets(operator_id,id)
+);
+-- A valid child/guardian entry inserts both journeys in one transaction with mutual links.
+ALTER TABLE metro.journeys ALTER CONSTRAINT fk_journeys_pair DEFERRABLE INITIALLY DEFERRED;
+
+CREATE FUNCTION metro.reject_gate_history_mutation() RETURNS trigger LANGUAGE plpgsql AS $f$
+BEGIN RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='Gate history is immutable'; END $f$;
+CREATE TRIGGER trg_gate_requests_immutable BEFORE UPDATE OR DELETE ON metro.gate_requests
+ FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_gate_changes_immutable BEFORE UPDATE OR DELETE ON metro.gate_changes
+ FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_gate_resolutions_immutable BEFORE UPDATE OR DELETE ON metro.gate_resolutions
+ FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_gate_undo_immutable BEFORE UPDATE OR DELETE ON metro.gate_undo_authorizations
+ FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_afc_events_immutable BEFORE UPDATE ON metro.afc_events
+ FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+
+-- Preserve the existing order/payment/ticket transition rules verbatim, adding only guarded gate transitions.
+DO $gate_workflow$
+DECLARE definition text;
+BEGIN
+ SELECT pg_get_functiondef('metro.enforce_workflow_state_transition()'::regprocedure) INTO definition;
+ IF position('IF OLD.status = NEW.status THEN' IN definition)=0 THEN
+   RAISE EXCEPTION 'Unexpected workflow baseline; review the gate transition extension';
+ END IF;
+ definition := replace(definition,'IF OLD.status = NEW.status THEN',$branch$
+ IF TG_TABLE_NAME='tickets' AND OLD.status<>NEW.status THEN
+   -- A pass returns to ACTIVE after its current journey closes; its expiry is never extended.
+   IF OLD.status='IN_USE' AND NEW.status='ACTIVE'
+      AND EXISTS(SELECT 1 FROM metro.ticket_products p WHERE p.operator_id=NEW.operator_id AND p.id=NEW.ticket_product_id
+                 AND p.product_type IN ('DAY','WEEK','MONTH'))
+      AND EXISTS(SELECT 1 FROM metro.journeys j WHERE j.operator_id=NEW.operator_id AND j.ticket_id=NEW.id AND j.status='COMPLETED')
+      AND NOT EXISTS(SELECT 1 FROM metro.journeys j WHERE j.operator_id=NEW.operator_id AND j.ticket_id=NEW.id AND j.status IN ('OPEN','MANUAL_REVIEW'))
+   THEN RETURN NEW; END IF;
+   -- Undo is possible only with immutable evidence and an authorization created in this very transaction.
+   IF EXISTS(SELECT 1 FROM metro.gate_undo_authorizations a JOIN metro.gate_changes c
+      ON c.operator_id=a.operator_id AND c.change_no=a.source_change_no
+      WHERE a.operator_id=NEW.operator_id AND a.ticket_id=NEW.id AND c.ticket_id=NEW.id
+        AND a.transaction_id=pg_current_xact_id()::text AND a.target_status=NEW.status
+        AND c.before_state->'ticket'->>'status'=NEW.status AND c.after_state->'ticket'->>'status'=OLD.status
+        AND NOT EXISTS(SELECT 1 FROM metro.gate_changes later WHERE later.operator_id=c.operator_id AND later.ticket_id=c.ticket_id AND later.change_no>c.change_no))
+   THEN RETURN NEW; END IF;
+ END IF;
+ IF OLD.status = NEW.status THEN
+$branch$);
+ EXECUTE definition;
+END $gate_workflow$;
+
+-- Deterministic choice when multiple observations have the same timestamps. No automatic load expiry.
+CREATE OR REPLACE VIEW metro.v_trip_load_status AS
+SELECT pt.operator_id,pt.id AS planned_trip_id,pt.trip_code,pt.service_date,pt.boarding_status,
+ lo.observed_load_kg,lo.observed_at,cp.max_load_kg,
+ CASE WHEN lo.observed_load_kg IS NULL THEN 'NO_DATA' WHEN cp.max_load_kg IS NULL THEN 'NO_LIMIT'
+      WHEN lo.observed_load_kg>=cp.max_load_kg THEN 'FULL' ELSE 'AVAILABLE' END AS load_status
+FROM metro.planned_trips pt
+LEFT JOIN LATERAL (SELECT o.observed_load_kg,o.observed_at FROM metro.load_observations o
+ WHERE o.operator_id=pt.operator_id AND o.planned_trip_id=pt.id ORDER BY o.observed_at DESC,o.recorded_at DESC,o.id DESC LIMIT 1) lo ON true
+LEFT JOIN metro.capacity_profiles cp ON cp.operator_id=pt.operator_id AND cp.id=pt.load_profile_id;
+
+COMMENT ON TABLE metro.gate_requests IS 'BE-10 atomic scan receipts. Pending means unconfirmed, not a stored REVIEW decision. Never store raw QR tokens.';
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (15, '015_gate_validation.sql', '5c17487a5855c7ebf1c374a44a127f5aa54305aba0bc76bee3507cfd8edc7bcc');
+END $migration_015$;
+
+-- 016_gate_qr_support.sql
+DO $migration_016$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 16) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 16
+                   AND name = '016_gate_qr_support.sql' AND checksum = 'c7c730e25ab28c05e00f192b53fab21a7ca29980e812c2aea0dcd1323e9737b3') THEN
+      RAISE EXCEPTION 'Migration 016 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 016 already applied';
+    RETURN;
+  END IF;
+
+-- SRS FR-18.02/03 and section 8.2: shared email-code policy, isolated TicketQrSupport purpose.
+ALTER TABLE metro.email_verification_challenges DROP CONSTRAINT email_verification_challenges_purpose_check;
+ALTER TABLE metro.email_verification_challenges ADD CONSTRAINT email_verification_challenges_purpose_check
+ CHECK(purpose IN ('VERIFY_EMAIL','RESET_PASSWORD','MFA','TICKET_QR_SUPPORT'));
+ALTER TABLE metro.email_verification_challenges DROP CONSTRAINT email_verification_challenges_check;
+UPDATE metro.email_verification_challenges SET expires_at=created_at+interval '5 minutes';
+ALTER TABLE metro.email_verification_challenges ADD CONSTRAINT email_verification_challenges_check
+ CHECK(expires_at=created_at+interval '5 minutes');
+
+CREATE TABLE metro.gate_qr_intents (
+ operator_id uuid NOT NULL, id uuid NOT NULL, ticket_id uuid NOT NULL,
+ actor_user_id text NOT NULL REFERENCES public."AspNetUsers"("Id"), session_id uuid NOT NULL REFERENCES metro.auth_sessions(id),
+ action text NOT NULL CHECK(action IN ('DISPLAY','REPLACE')), profile_hash char(64) NOT NULL, reason_hash char(64) NOT NULL,
+ credential_id uuid NOT NULL, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(operator_id,id), FOREIGN KEY(operator_id,ticket_id) REFERENCES metro.tickets(operator_id,id),
+ FOREIGN KEY(operator_id,credential_id) REFERENCES metro.ticket_credentials(operator_id,id)
+);
+CREATE TABLE metro.gate_qr_challenges (
+ operator_id uuid NOT NULL, challenge_id uuid NOT NULL REFERENCES metro.email_verification_challenges(id), intent_id uuid NOT NULL,
+ PRIMARY KEY(operator_id,challenge_id), FOREIGN KEY(operator_id,intent_id) REFERENCES metro.gate_qr_intents(operator_id,id)
+);
+CREATE TABLE metro.gate_qr_requests (
+ operator_id uuid NOT NULL REFERENCES metro.operators(id), request_id uuid NOT NULL, operation_id uuid NOT NULL,
+ actor_user_id text NOT NULL REFERENCES public."AspNetUsers"("Id"), session_id uuid NOT NULL REFERENCES metro.auth_sessions(id),
+ kind text NOT NULL CHECK(kind IN ('CHALLENGE','ACCESS')), status text NOT NULL CHECK(status IN ('QUEUED','READY','DENIED')),
+ payload_hash char(64) NOT NULL, response jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ PRIMARY KEY(operator_id,request_id)
+);
+CREATE UNIQUE INDEX uq_qr_operation_ready ON metro.gate_qr_requests(operator_id,operation_id) WHERE kind='ACCESS' AND status='READY';
+CREATE TABLE metro.gate_qr_verifications (
+ operator_id uuid NOT NULL, request_id uuid NOT NULL, ticket_id uuid NOT NULL, method text NOT NULL CHECK(method IN ('EMAIL','DOCUMENT')),
+ challenge_id uuid REFERENCES metro.email_verification_challenges(id), evidence_reference text, reason text NOT NULL,
+ before_credential_id uuid NOT NULL, after_credential_id uuid NOT NULL,
+ PRIMARY KEY(operator_id,request_id), FOREIGN KEY(operator_id,request_id) REFERENCES metro.gate_qr_requests(operator_id,request_id) DEFERRABLE INITIALLY DEFERRED,
+ FOREIGN KEY(operator_id,ticket_id) REFERENCES metro.tickets(operator_id,id),
+ FOREIGN KEY(operator_id,before_credential_id) REFERENCES metro.ticket_credentials(operator_id,id),
+ FOREIGN KEY(operator_id,after_credential_id) REFERENCES metro.ticket_credentials(operator_id,id),
+ CHECK((method='EMAIL' AND challenge_id IS NOT NULL AND evidence_reference IS NULL) OR
+       (method='DOCUMENT' AND challenge_id IS NULL AND length(btrim(evidence_reference)) BETWEEN 1 AND 1000))
+);
+CREATE TABLE metro.gate_email_outbox (
+ id uuid PRIMARY KEY, operator_id uuid NOT NULL REFERENCES metro.operators(id),
+ challenge_id uuid REFERENCES metro.email_verification_challenges(id), notification_id uuid,
+ kind text NOT NULL CHECK(kind IN ('OTP','QR_CHANGED')), protected_payload text,
+ status text NOT NULL DEFAULT 'QUEUED' CHECK(status IN ('QUEUED','SENDING','ACCEPTED','FAILED','CANCELLED','EXPIRED')),
+ attempts smallint NOT NULL DEFAULT 0, created_at timestamptz NOT NULL DEFAULT clock_timestamp(), next_attempt_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+ expires_at timestamptz, last_error_code varchar(60), accepted_at timestamptz,
+ FOREIGN KEY(operator_id,notification_id) REFERENCES metro.notifications(operator_id,id),
+ CHECK((kind='OTP' AND challenge_id IS NOT NULL AND expires_at IS NOT NULL AND attempts BETWEEN 0 AND 2)
+    OR (kind='QR_CHANGED' AND challenge_id IS NULL AND attempts BETWEEN 0 AND 3))
+);
+CREATE INDEX ix_gate_email_due ON metro.gate_email_outbox(next_attempt_at) WHERE status='QUEUED';
+CREATE TABLE metro.gate_email_attempts (
+ delivery_id uuid NOT NULL REFERENCES metro.gate_email_outbox(id), attempt_no smallint NOT NULL,
+ status text NOT NULL CHECK(status IN ('ACCEPTED','FAILED')), attempted_at timestamptz NOT NULL DEFAULT clock_timestamp(), error_code varchar(60),
+ PRIMARY KEY(delivery_id,attempt_no)
+);
+
+CREATE FUNCTION metro.enforce_email_code_policy() RETURNS trigger LANGUAGE plpgsql SET search_path=metro,public,pg_catalog AS $f$
+BEGIN
+ IF NEW.purpose NOT IN ('VERIFY_EMAIL','RESET_PASSWORD','TICKET_QR_SUPPORT') THEN RETURN NEW; END IF;
+ -- Unique immutable account email: count across all purposes/operators/devices under the same user lock.
+ PERFORM pg_advisory_xact_lock(hashtextextended(NEW.user_id,35));
+ IF EXISTS(SELECT 1 FROM metro.email_verification_challenges c WHERE c.user_id=NEW.user_id
+   AND c.purpose IN ('VERIFY_EMAIL','RESET_PASSWORD','TICKET_QR_SUPPORT') AND c.created_at>NEW.created_at-interval '60 seconds') OR
+   (SELECT count(*) FROM metro.email_verification_challenges c WHERE c.user_id=NEW.user_id
+     AND c.purpose IN ('VERIFY_EMAIL','RESET_PASSWORD','TICKET_QR_SUPPORT') AND c.created_at>NEW.created_at-interval '15 minutes')>=3 THEN
+   RAISE EXCEPTION USING ERRCODE='P0001', MESSAGE='EMAIL_CODE_RATE_LIMIT';
+ END IF;
+ UPDATE metro.email_verification_challenges SET superseded_at=NEW.created_at WHERE user_id=NEW.user_id AND purpose=NEW.purpose
+   AND consumed_at IS NULL AND superseded_at IS NULL;
+ RETURN NEW;
+END $f$;
+CREATE TRIGGER trg_shared_email_code_policy BEFORE INSERT ON metro.email_verification_challenges
+ FOR EACH ROW EXECUTE FUNCTION metro.enforce_email_code_policy();
+CREATE FUNCTION metro.erase_finished_qr_email() RETURNS trigger LANGUAGE plpgsql SET search_path=metro,public,pg_catalog AS $f$
+BEGIN
+ IF NEW.consumed_at IS NOT NULL OR NEW.superseded_at IS NOT NULL THEN
+  UPDATE metro.gate_email_outbox SET protected_payload=NULL,status=CASE WHEN status='ACCEPTED' THEN status ELSE 'CANCELLED' END
+   WHERE challenge_id=NEW.id AND protected_payload IS NOT NULL;
+ END IF; RETURN NEW;
+END $f$;
+CREATE TRIGGER trg_erase_finished_qr_email AFTER UPDATE OF consumed_at,superseded_at ON metro.email_verification_challenges
+ FOR EACH ROW EXECUTE FUNCTION metro.erase_finished_qr_email();
+CREATE TRIGGER trg_qr_intents_immutable BEFORE UPDATE OR DELETE ON metro.gate_qr_intents FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_qr_requests_immutable BEFORE UPDATE OR DELETE ON metro.gate_qr_requests FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_qr_verifications_immutable BEFORE UPDATE OR DELETE ON metro.gate_qr_verifications FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+CREATE TRIGGER trg_gate_email_attempts_immutable BEFORE UPDATE OR DELETE ON metro.gate_email_attempts FOR EACH ROW EXECUTE FUNCTION metro.reject_gate_history_mutation();
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (16, '016_gate_qr_support.sql', 'c7c730e25ab28c05e00f192b53fab21a7ca29980e812c2aea0dcd1323e9737b3');
+END $migration_016$;
+
+-- 017_gate_support_review.sql
+DO $migration_017$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 17) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 17
+                   AND name = '017_gate_support_review.sql' AND checksum = '764f59a9a6e253c0e419c59a67dd5f0a1db089a809e1272128aeb76f6ae9a920') THEN
+      RAISE EXCEPTION 'Migration 017 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 017 already applied';
+    RETURN;
+  END IF;
+
+-- FR-17.05: an administrator can review/close an escalated case without granting passage.
+ALTER TABLE metro.gate_resolutions DROP CONSTRAINT gate_resolutions_action_check;
+ALTER TABLE metro.gate_resolutions ADD CONSTRAINT gate_resolutions_action_check
+ CHECK(action IN ('CLOSE_JOURNEY','SUPPLY_ENTRY_AND_EXIT','UNDO_SCAN','ESCALATE','CLOSE_SUPPORT'));
+ALTER TABLE metro.gate_resolutions DROP CONSTRAINT gate_resolutions_check;
+ALTER TABLE metro.gate_resolutions ADD CONSTRAINT gate_resolutions_check CHECK(action IN ('ESCALATE','CLOSE_SUPPORT') OR identity_verified);
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (17, '017_gate_support_review.sql', '764f59a9a6e253c0e419c59a67dd5f0a1db089a809e1272128aeb76f6ae9a920');
+END $migration_017$;
+
+-- 018_metro_map_geometry.sql
+DO $migration_018$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 18) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 18
+                   AND name = '018_metro_map_geometry.sql' AND checksum = 'b7219c31bdb423eb5fcd6691ff5b4d0e9b196e5131f4044471631847be59e5bb') THEN
+      RAISE EXCEPTION 'Migration 018 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 018 already applied';
+    RETURN;
+  END IF;
+
+-- Metro map support: line display colour and verified railway geometry.
+-- No PostGIS dependency: geometry is stored as validated GeoJSON LineString so the
+-- backend can return it directly to VietMap GL JS addSource/addLayer.
+-- Station coordinates already live in metro.stations (migration 002).
+
+ALTER TABLE metro.lines ADD COLUMN IF NOT EXISTS color varchar(16);
+
+DO $map_color$
+BEGIN
+  ALTER TABLE metro.lines DROP CONSTRAINT IF EXISTS lines_color_check;
+  ALTER TABLE metro.lines ADD CONSTRAINT lines_color_check
+    CHECK (color IS NULL OR color ~ '^#[0-9A-Fa-f]{6}$');
+END $map_color$;
+
+CREATE TABLE IF NOT EXISTS metro.line_geometries (
+    operator_id uuid NOT NULL,
+    line_id uuid NOT NULL,
+    direction smallint NOT NULL CHECK (direction IN (0, 1)),
+    geometry jsonb NOT NULL CHECK (jsonb_typeof(geometry) = 'object'),
+    source text NOT NULL DEFAULT 'VERIFIED_IMPORT'
+        CHECK (source IN ('VERIFIED_IMPORT', 'MANUAL_VALIDATED')),
+    notes text,
+    updated_by_user_id text REFERENCES public."AspNetUsers" ("Id"),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    PRIMARY KEY (operator_id, line_id, direction),
+    FOREIGN KEY (operator_id, line_id) REFERENCES metro.lines (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS ix_line_geometries_line
+    ON metro.line_geometries (operator_id, line_id);
+
+-- Reuse the existing catalog revision namespace: geometry changes invalidate
+-- cached /api/v1/metro/* overviews together with the rest of the catalog.
+CREATE OR REPLACE FUNCTION metro.bump_operation_revision_for_geometry()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $map_revision$
+BEGIN
+    INSERT INTO metro.operation_revisions (operator_id, revision)
+    VALUES (COALESCE(NEW.operator_id, OLD.operator_id), 1)
+    ON CONFLICT (operator_id) DO UPDATE SET revision = metro.operation_revisions.revision + 1;
+    RETURN NULL;
+END $map_revision$;
+
+DROP TRIGGER IF EXISTS trg_line_geometries_revision ON metro.line_geometries;
+CREATE TRIGGER trg_line_geometries_revision
+    AFTER INSERT OR UPDATE OR DELETE ON metro.line_geometries
+    FOR EACH ROW EXECUTE FUNCTION metro.bump_operation_revision_for_geometry();
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (18, '018_metro_map_geometry.sql', 'b7219c31bdb423eb5fcd6691ff5b4d0e9b196e5131f4044471631847be59e5bb');
+END $migration_018$;
+
+-- 019_profile_citizen_verification.sql
+DO $migration_019$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 19) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 19
+                   AND name = '019_profile_citizen_verification.sql' AND checksum = '1da8167dd15364e0aa9d5bc5d3e781a9cff73e321c81963155603d1d93682cbb') THEN
+      RAISE EXCEPTION 'Migration 019 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 019 already applied';
+    RETURN;
+  END IF;
+
+-- Extend BE-04; preserve requests, private attachments, decisions and ticket snapshots.
+ALTER TABLE metro.profile_eligibility_requests
+    ADD COLUMN deleted_at timestamptz,
+    ADD COLUMN verification_source text NOT NULL DEFAULT 'MANUAL'
+        CHECK (verification_source IN ('MANUAL','REGISTRY'));
+
+DO $category_checks$
+DECLARE item record;
+BEGIN
+    FOR item IN SELECT conname FROM pg_constraint
+        WHERE conrelid = 'metro.profile_eligibility_requests'::regclass AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%category%'
+    LOOP
+        EXECUTE format('ALTER TABLE metro.profile_eligibility_requests DROP CONSTRAINT %I', item.conname);
+    END LOOP;
+END;
+$category_checks$;
+
+ALTER TABLE metro.profile_eligibility_requests
+    ADD CONSTRAINT ck_profile_eligibility_category CHECK
+        (category IN ('STUDENT','ELDERLY','CHILD_UNDER_6','DISABILITY','PRIORITY','OTHER')),
+    DROP CONSTRAINT ck_profile_eligibility_decision,
+    ADD CONSTRAINT ck_profile_eligibility_decision CHECK (
+        (status = 'PENDING' AND decided_at IS NULL AND decided_by_user_id IS NULL)
+        OR (status <> 'PENDING' AND decided_at IS NOT NULL AND
+            (decided_by_user_id IS NOT NULL OR verification_source = 'REGISTRY'))),
+    ADD CONSTRAINT ck_profile_eligibility_deleted CHECK (deleted_at IS NULL OR status = 'REVOKED');
+
+CREATE INDEX ix_profile_eligibility_active ON metro.profile_eligibility_requests(user_id, valid_to)
+    WHERE deleted_at IS NULL AND status IN ('PENDING','NEEDS_INFO','VERIFIED');
+COMMENT ON COLUMN metro.profile_eligibility_requests.deleted_at IS
+    'Owner soft deletion. Revokes future eligibility; issued ticket and order snapshots are retained.';
+
+-- Reuse both existing free-issuance paths. Once a child has entered BE-04,
+-- deleting/rejecting that profile must not fall back to a legacy guardian link.
+CREATE FUNCTION metro.require_child_profile_for_new_free_order() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog, metro, public AS $child_profile$
+DECLARE request record; has_profile boolean := false; approved boolean := false;
+BEGIN
+    IF OLD.free_confirmed_at IS NOT NULL OR NEW.free_confirmed_at IS NULL THEN RETURN NEW; END IF;
+    -- Row locks serialize deletion with confirmation without changing the existing
+    -- beneficiary/order advisory-lock order. Already confirmed orders are untouched.
+    FOR request IN SELECT * FROM metro.profile_eligibility_requests
+        WHERE user_id=NEW.beneficiary_user_id FOR SHARE
+    LOOP
+        has_profile := true;
+        IF request.category='CHILD_UNDER_6' AND request.status='VERIFIED' AND request.deleted_at IS NULL
+            AND request.valid_from <= (clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+            AND (request.valid_to IS NULL OR request.valid_to >= (clock_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+        THEN approved := true; END IF;
+    END LOOP;
+    IF has_profile AND NOT approved THEN
+        RAISE EXCEPTION USING ERRCODE='22023', MESSAGE='CHILD_PROFILE_REQUIRED';
+    END IF;
+    RETURN NEW;
+END;
+$child_profile$;
+CREATE TRIGGER trg_require_child_profile_for_new_free_order
+    BEFORE UPDATE OF free_confirmed_at ON metro.orders FOR EACH ROW
+    EXECUTE FUNCTION metro.require_child_profile_for_new_free_order();
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (19, '019_profile_citizen_verification.sql', '1da8167dd15364e0aa9d5bc5d3e781a9cff73e321c81963155603d1d93682cbb');
+END $migration_019$;
+
+-- 020_reference_content.sql
+DO $migration_020$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 20) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 20
+                   AND name = '020_reference_content.sql' AND checksum = 'c9a715bc265d546b4cba6f74c8288a2cb5c36933dd13b3bf7c4b50f0d4d87efb') THEN
+      RAISE EXCEPTION 'Migration 020 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 020 already applied';
+    RETURN;
+  END IF;
+
+-- Reference content published by the operator website: station amenities, exits and
+-- images, city bus routes and their station links, and nearby points of interest.
+-- These are read-only catalog data for the passenger app; they hold no passenger,
+-- ticket or transaction records. All rows are operator-scoped so catalog caching and
+-- access control stay consistent with metro.lines / metro.stations.
+
+CREATE TABLE IF NOT EXISTS metro.amenity_types (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    code varchar(50) NOT NULL,
+    name text NOT NULL,
+    sort_order smallint NOT NULL DEFAULT 0,
+    status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'HIDDEN')),
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_amenities (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    amenity_type_id uuid NOT NULL,
+    is_available boolean NOT NULL,
+    note text,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, amenity_type_id),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (operator_id, amenity_type_id) REFERENCES metro.amenity_types (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_exits (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    exit_code varchar(10) NOT NULL,
+    name text NOT NULL,
+    sort_order smallint NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, exit_code),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_images (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    url text NOT NULL CHECK (url ~ '^https://'),
+    alt_text text,
+    sort_order smallint NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, url),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.bus_routes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    code varchar(20) NOT NULL,
+    name text NOT NULL,
+    status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'SUSPENDED', 'RETIRED')),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_bus_routes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    bus_route_id uuid NOT NULL,
+    direction_note text,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, bus_route_id),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (operator_id, bus_route_id) REFERENCES metro.bus_routes (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.poi_categories (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    code varchar(50) NOT NULL,
+    name text NOT NULL,
+    icon_url text CHECK (icon_url IS NULL OR icon_url ~ '^https://'),
+    sort_order smallint NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS metro.pois (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    category_id uuid,
+    slug varchar(120) NOT NULL CHECK (slug ~ '^[a-z0-9-]+$'),
+    name text NOT NULL,
+    address text,
+    thumbnail_url text CHECK (thumbnail_url IS NULL OR thumbnail_url ~ '^https://'),
+    opening_hours jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(opening_hours) = 'array'),
+    status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'HIDDEN')),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, slug),
+    FOREIGN KEY (operator_id, category_id) REFERENCES metro.poi_categories (operator_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_pois (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    poi_id uuid NOT NULL,
+    sort_order smallint NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, poi_id),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (operator_id, poi_id) REFERENCES metro.pois (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS ix_station_amenities_station
+    ON metro.station_amenities (operator_id, station_id);
+CREATE INDEX IF NOT EXISTS ix_station_exits_station
+    ON metro.station_exits (operator_id, station_id);
+CREATE INDEX IF NOT EXISTS ix_station_images_station
+    ON metro.station_images (operator_id, station_id, sort_order);
+CREATE INDEX IF NOT EXISTS ix_station_bus_routes_route
+    ON metro.station_bus_routes (operator_id, bus_route_id);
+CREATE INDEX IF NOT EXISTS ix_pois_category
+    ON metro.pois (operator_id, category_id);
+CREATE INDEX IF NOT EXISTS ix_station_pois_poi
+    ON metro.station_pois (operator_id, poi_id);
+
+-- Reference content changes are catalog changes: bump the same revision consumed by
+-- /api/v1/metro/* so cached station and map overviews are rebuilt.
+CREATE OR REPLACE FUNCTION metro.bump_operation_revision_for_content()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $content_revision$
+DECLARE
+    target_operator uuid := COALESCE(NEW.operator_id, OLD.operator_id);
+BEGIN
+    INSERT INTO metro.operation_revisions (operator_id, revision)
+    VALUES (target_operator, 1)
+    ON CONFLICT (operator_id) DO UPDATE SET revision = metro.operation_revisions.revision + 1;
+    RETURN NULL;
+END $content_revision$;
+
+DO $content_triggers$
+DECLARE
+    target text;
+BEGIN
+    FOREACH target IN ARRAY ARRAY[
+        'amenity_types', 'station_amenities', 'station_exits', 'station_images',
+        'bus_routes', 'station_bus_routes', 'poi_categories', 'pois', 'station_pois'
+    ] LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_revision ON metro.%I', target, target);
+        EXECUTE format(
+            'CREATE TRIGGER trg_%s_revision AFTER INSERT OR UPDATE OR DELETE ON metro.%I '
+            'FOR EACH ROW EXECUTE FUNCTION metro.bump_operation_revision_for_content()',
+            target, target);
+    END LOOP;
+END $content_triggers$;
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (20, '020_reference_content.sql', 'c9a715bc265d546b4cba6f74c8288a2cb5c36933dd13b3bf7c4b50f0d4d87efb');
+END $migration_020$;
+
 COMMIT;

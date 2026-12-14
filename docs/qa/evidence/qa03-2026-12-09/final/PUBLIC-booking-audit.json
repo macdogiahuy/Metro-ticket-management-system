@@ -1,0 +1,63 @@
+{
+  "widths": [
+    {
+      "viewport": 375,
+      "content": 375
+    },
+    {
+      "viewport": 768,
+      "content": 768
+    },
+    {
+      "viewport": 1440,
+      "content": 1440
+    }
+  ],
+  "violations": [
+    {
+      "id": "color-contrast",
+      "impact": "serious",
+      "count": 2,
+      "nodes": [
+        {
+          "target": [
+            "div[role=\"button\"] > div > .ant-typography-secondary.ant-typography:nth-child(3)"
+          ],
+          "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.95 (foreground color: #706a5e, background color: #e6dbd8, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1"
+        },
+        {
+          "target": [
+            ".ant-typography-secondary.ant-typography.css-dev-only-do-not-override-i19pbt:nth-child(5)"
+          ],
+          "summary": "Fix any of the following:\n  Element has insufficient color contrast of 3.95 (foreground color: #706a5e, background color: #e6dbd8, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1"
+        }
+      ]
+    },
+    {
+      "id": "label",
+      "impact": "critical",
+      "count": 1,
+      "nodes": [
+        {
+          "target": [
+            "#_r_1_"
+          ],
+          "summary": "Fix any of the following:\n  Element does not have an implicit (wrapped) <label>\n  Element does not have an explicit <label>\n  aria-label attribute does not exist or is empty\n  aria-labelledby attribute does not exist, references elements that do not exist or references elements that are empty\n  Element has no title attribute\n  Element has no placeholder attribute\n  Element's default semantics were not overridden with role=\"none\" or role=\"presentation\""
+        }
+      ]
+    },
+    {
+      "id": "nested-interactive",
+      "impact": "serious",
+      "count": 1,
+      "nodes": [
+        {
+          "target": [
+            "div[role=\"button\"]"
+          ],
+          "summary": "Fix any of the following:\n  Element has focusable descendants. Move them outside of the element, or remove them."
+        }
+      ]
+    }
+  ]
+}
