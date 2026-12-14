@@ -63,7 +63,7 @@ public sealed partial class ProfileEndpointsTests
     }
 
     [PostgreSqlFact]
-    public async Task Registry_mismatch_returns_exact_message_and_match_approves_atomically_then_owner_can_delete()
+    public async Task Registry_mismatch_returns_exact_message_and_match_verifies_identity_but_requires_manual_review_for_evidence()
     {
         var registry = new StubCitizenRegistry { Result = CitizenMatch.NotFound };
         using var baseApp = CreateApp(new MemoryObjectStorage());
@@ -74,10 +74,11 @@ public sealed partial class ProfileEndpointsTests
         using var mismatch = await ReadJsonAsync(await SendSubmissionAsync(client, citizenId: number), HttpStatusCode.UnprocessableEntity);
         Assert.Equal("không tìm thấy thông tin hành khách", mismatch.RootElement.GetProperty("detail").GetString());
         registry.Result = CitizenMatch.Matched;
-        using var approved = await ReadJsonAsync(await SendSubmissionAsync(client, citizenId: number), HttpStatusCode.Created);
-        var id = approved.RootElement.GetProperty("id").GetGuid();
-        Assert.Equal("VERIFIED", approved.RootElement.GetProperty("status").GetString());
-        Assert.Equal("REGISTRY", approved.RootElement.GetProperty("verificationSource").GetString());
+        using var created = await ReadJsonAsync(await SendSubmissionAsync(client, citizenId: number), HttpStatusCode.Created);
+        var id = created.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal("PENDING", created.RootElement.GetProperty("status").GetString());
+        Assert.Equal("REGISTRY", created.RootElement.GetProperty("verificationSource").GetString());
+        Assert.Contains("CCCD đã khớp", created.RootElement.GetProperty("decisionReason").GetString());
         Assert.Equal("Profile Test Passenger", registry.LastName);
         Assert.Equal(new DateOnly(2000, 1, 1), registry.LastBirthDate);
         using var blocked = await SendSubmissionAsync(client, citizenId: number);
@@ -89,10 +90,13 @@ public sealed partial class ProfileEndpointsTests
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/v1/me/eligibility/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/v1/me/eligibility/{id}")).StatusCode);
         await using var scope = app.Services.CreateAsyncScope();
-        var saved = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().EligibilityEvidence.Include(e => e.Decisions).AsNoTracking().SingleAsync(e => e.Id == id);
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var saved = await db.EligibilityEvidence.Include(e => e.Decisions).AsNoTracking().SingleAsync(e => e.Id == id);
+        var profile = await db.UserProfiles.AsNoTracking().SingleAsync(p => p.UserId == owner.UserId);
         Assert.NotNull(saved.DeletedAt);
         Assert.Equal("REVOKED", saved.Status);
-        Assert.Contains(saved.Decisions, d => d.Status == "VERIFIED");
+        Assert.NotNull(profile.CitizenIdVerifiedAt);
+        Assert.DoesNotContain(saved.Decisions, d => d.Status == "VERIFIED");
         Assert.Contains(saved.Decisions, d => d.Status == "REVOKED");
         using var replacement = await SendSubmissionAsync(client, citizenId: number);
         Assert.Equal(HttpStatusCode.Created, replacement.StatusCode);

@@ -134,7 +134,7 @@ public sealed class FareQuoteService(
             return new PassengerEligibilityContext(true, birthDate,
                 profileRequest.Status == "VERIFIED" && profileRequest.DeletedAt == null,
                 profileRequest.ValidFrom, profileRequest.ValidTo);
-        if (await db.EligibilityEvidence.AnyAsync(e => e.UserId == userId, ct))
+        if (await db.EligibilityEvidence.AnyAsync(e => e.UserId == userId && e.Category == group, ct))
             return new PassengerEligibilityContext(true, birthDate, false, null, null);
 
         var approved = await db.EligibilityApplications.AsNoTracking()

@@ -46,13 +46,18 @@ public sealed class PostgresCitizenRegistry(IOptions<CitizenRegistryOptions> opt
             command.Parameters.AddWithValue("id", citizenId);
             await using var reader = await command.ExecuteReaderAsync(ct);
             if (!await reader.ReadAsync(ct)) return CitizenMatch.NotFound;
-            return Normalize(reader.GetString(0)) == Normalize(fullName) && reader.GetFieldValue<DateOnly>(1) == birthDate
+            var name = await reader.IsDBNullAsync(0, ct) ? null : reader.GetString(0);
+            if (name is null || await reader.IsDBNullAsync(1, ct)) return CitizenMatch.Unavailable;
+            var registryBirthDate = reader.GetFieldValue<DateOnly>(1);
+            return Normalize(name) == Normalize(fullName) && registryBirthDate == birthDate
                 ? CitizenMatch.Matched : CitizenMatch.NotFound;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (NpgsqlException) { return CitizenMatch.Unavailable; }
         catch (TimeoutException) { return CitizenMatch.Unavailable; }
         catch (ArgumentException) { return CitizenMatch.Unavailable; }
+        catch (InvalidCastException) { return CitizenMatch.Unavailable; }
+        catch (FormatException) { return CitizenMatch.Unavailable; }
     }
 
     private static string Normalize(string value) => string.Join(" ", value.Normalize(NormalizationForm.FormKC)

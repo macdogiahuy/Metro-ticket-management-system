@@ -268,11 +268,26 @@ public sealed partial class ProfileEndpointsTests(MetroWebApplicationFactory fac
         using var client = owner.Client;
         using var admin = await CreateReviewerAsync(app);
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
-        var id = await SubmitAsync(client);
+        // Document expiry is 24 months, so the 12-month cap is the binding constraint.
+        using var identity = await ReadJsonAsync(await client.GetAsync("/api/v1/auth/me"), HttpStatusCode.OK);
+        Guid id;
+        await using (var db = LifecycleDb())
+        {
+            var item = new EligibilityEvidence
+            {
+                UserId = identity.RootElement.GetProperty("userId").GetString()!,
+                Category = "STUDENT",
+                ValidFrom = today,
+                ValidTo = today.AddMonths(24),
+            };
+            db.EligibilityEvidence.Add(item);
+            await db.SaveChangesAsync();
+            id = item.Id;
+        }
         Assert.Equal(HttpStatusCode.OK, (await UploadAsync(client, id, Png("student proof"))).StatusCode);
         using (var beyondDocument = await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
         {
-            decision = "VERIFIED", reason = "Cannot exceed document expiry", validFrom = today, validTo = today.AddMonths(7)
+            decision = "VERIFIED", reason = "Cannot exceed document expiry", validFrom = today, validTo = today.AddMonths(25)
         }))
             Assert.Equal(HttpStatusCode.BadRequest, beyondDocument.StatusCode);
         using (var beyondYear = await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
@@ -280,7 +295,10 @@ public sealed partial class ProfileEndpointsTests(MetroWebApplicationFactory fac
             decision = "VERIFIED", reason = "Cannot exceed twelve months", validFrom = today, validTo = today.AddMonths(13)
         }))
             Assert.Equal(HttpStatusCode.BadRequest, beyondYear.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await DecideAsync(admin, id, "VERIFIED", "Valid dates")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync($"/api/v1/eligibility/{id}/decision", new
+        {
+            decision = "VERIFIED", reason = "Valid dates", validFrom = today, validTo = today.AddMonths(12)
+        })).StatusCode);
     }
 
     [PostgreSqlFact]

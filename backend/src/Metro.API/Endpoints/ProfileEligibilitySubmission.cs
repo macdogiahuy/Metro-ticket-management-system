@@ -104,13 +104,15 @@ public static partial class ProfileEndpoints
                     if (match == CitizenMatch.Matched) profile.CitizenIdVerifiedAt = DateTime.UtcNow;
                     db.AuditLogs.Add(Audit(principal, "PROFILE_CITIZEN_ID_SUBMITTED", "user_profiles", profile.UserId, ["citizen_id"], null, HashProfile(profile, null)));
                 }
-                var approved = match == CitizenMatch.Matched;
+                // Identity match is recorded, but requests with evidence still require manual admin review.
+                var approved = match == CitizenMatch.Matched && category == "ELDERLY";
                 var item = new EligibilityEvidence
                 {
                     Id = requestId, UserId = profile.UserId, Category = category, ValidFrom = start, ValidTo = end,
-                    Status = approved ? "VERIFIED" : "PENDING", VerificationSource = approved ? "REGISTRY" : "MANUAL",
+                    Status = approved ? "VERIFIED" : "PENDING", VerificationSource = match == CitizenMatch.Matched ? "REGISTRY" : "MANUAL",
                     DecidedAt = approved ? DateTime.UtcNow : null,
                     DecisionReason = approved ? "Thông tin hành khách khớp dữ liệu đối chiếu CCCD."
+                        : match == CitizenMatch.Matched ? "CCCD đã khớp dữ liệu đối chiếu; hồ sơ chờ quản trị viên kiểm tra minh chứng."
                         : citizenId.Length > 0 ? "Chưa kết nối được DB đối chiếu CCCD; hồ sơ chờ quản trị viên kiểm tra." : null,
                 };
                 for (var i = 0; i < uploads.Count; i++)
