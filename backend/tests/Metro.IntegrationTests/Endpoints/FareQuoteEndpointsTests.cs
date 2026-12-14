@@ -145,6 +145,30 @@ public sealed class FareQuoteEndpointsTests(MetroWebApplicationFactory factory)
             Assert.Equal(24_000, doc.RootElement.GetProperty("totalAmountMinor").GetInt64());
         }
 
+        // A profile with no end date applies; deleting it must not resurrect the
+        // legacy APPROVED application above or alter any historical ticket.
+        var profileId = Guid.NewGuid();
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.EligibilityEvidence.Add(new EligibilityEvidence
+            {
+                Id = profileId, UserId = elderlyUserId, Category = "ELDERLY", Status = "VERIFIED",
+                ValidFrom = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7)).AddDays(-1), ValidTo = null,
+                DecidedAt = DateTime.UtcNow, VerificationSource = "REGISTRY", DecisionReason = "Registry test fixture",
+            });
+            await db.SaveChangesAsync();
+        }
+        var profileQuoteUrl = $"/api/v1/fares/quote?productCode={seed.DayCode}&eligibilityGroup=ELDERLY&operatorCode={seed.OperatorCode}";
+        using (var doc = JsonDocument.Parse(await (await client.GetAsync(profileQuoteUrl)).Content.ReadAsStringAsync()))
+            Assert.Equal(24_000, doc.RootElement.GetProperty("totalAmountMinor").GetInt64());
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/v1/me/eligibility/{profileId}")).StatusCode);
+        using (var doc = JsonDocument.Parse(await (await client.GetAsync(profileQuoteUrl)).Content.ReadAsStringAsync()))
+        {
+            Assert.Equal("ORDINARY", doc.RootElement.GetProperty("appliedEligibilityGroup").GetString());
+            Assert.Equal(30_000, doc.RootElement.GetProperty("totalAmountMinor").GetInt64());
+        }
+
         // Adult asking for CHILD_UNDER_6 is rejected with 422 (never silently falls back to paid fare, BR-021).
         await AssertProblemAsync(
             await client.GetAsync($"/api/v1/fares/quote?productCode={seed.SingleCode}&originStationId={seed.S1Id}&destinationStationId={seed.S4Id}&eligibilityGroup=CHILD_UNDER_6&operatorCode={seed.OperatorCode}"),

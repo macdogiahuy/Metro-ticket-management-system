@@ -15,17 +15,25 @@ const CODE_MAP: Record<string, readonly [string, string?]> = {
   EMAIL_IMMUTABLE: ['Email đăng ký không thể thay đổi.', 'email'],
   IDENTITY_FIELDS_LOCKED: ['Họ tên và ngày sinh đã khóa sau khi xác minh định danh hoặc ưu đãi.', 'fullName'],
   ELIGIBILITY_ALREADY_PENDING: ['Bạn đang có một yêu cầu xác minh ưu đãi chờ xử lý.'],
+  ELIGIBILITY_ALREADY_ACTIVE: ['Bạn đã có một hồ sơ ưu tiên đang hoạt động. Hãy xóa hồ sơ đó trước khi tạo yêu cầu mới.'],
+  INVALID_CITIZEN_ID: ['CCCD phải gồm đúng 12 chữ số.', 'citizenId'],
+  CITIZEN_ID_ALREADY_USED: ['CCCD đã được sử dụng cho tài khoản khác.', 'citizenId'],
+  CITIZEN_ID_LOCKED: ['Không thể đổi CCCD khi hồ sơ ưu tiên đang hoạt động hoặc danh tính đã được xác minh.', 'citizenId'],
+  CITIZEN_ID_NOT_FOUND: ['không tìm thấy thông tin hành khách', 'citizenId'],
+  CITIZEN_ID_NOT_CONFIGURED: ['Hệ thống chưa cấu hình khóa bảo vệ CCCD. Vui lòng liên hệ quản trị viên.'],
+  AGE_NOT_ELIGIBLE: ['Ngày sinh đã đăng ký không đáp ứng điều kiện tuổi của nhóm ưu đãi.', 'category'],
+  CHILD_PROFILE_REQUIRED: ['Hồ sơ trẻ dưới 6 tuổi cần được duyệt và còn hiệu lực trước khi đặt vé miễn phí.'],
   EVIDENCE_REQUEST_CLOSED: ['Hồ sơ đã đóng, không thể tải thêm minh chứng.'],
   EVIDENCE_TOO_LARGE: ['Tệp minh chứng vượt quá giới hạn 5 MiB.'],
   TOO_MANY_EVIDENCE_FILES: ['Mỗi hồ sơ chỉ chấp nhận tối đa 3 tệp minh chứng đang hoạt động.'],
-  INVALID_EVIDENCE_FILE: ['Chỉ chấp nhận tệp định dạng JPG, PNG hoặc PDF hợp lệ.'],
-  FILE_CONTENT_MISMATCH: ['Nội dung tệp không khớp định dạng JPG, PNG hoặc PDF.'],
+  INVALID_EVIDENCE_FILE: ['Chỉ chấp nhận ảnh JPG hoặc PNG hợp lệ.'],
+  FILE_CONTENT_MISMATCH: ['Nội dung ảnh không khớp định dạng JPG hoặc PNG.'],
   INVALID_FILE_NAME: ['Tên tệp không hợp lệ.'],
   INVALID_EVIDENCE_REPLACEMENT: ['Không thể thay thế tệp minh chứng đã chọn.'],
 };
 
 const MAX_BYTES = 5 * 1024 * 1024;
-const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+const ALLOWED_MIME = new Set(['image/jpeg', 'image/png']);
 
 export function parseApiFieldErrors<F extends string>(error: unknown, allowedFields: readonly F[]) {
   const apiErr = error as Partial<ApiError> | undefined;
@@ -71,8 +79,8 @@ export function validateEvidenceFiles(files: File[], activeCount: number, isRepl
   for (const file of files) {
     if (file.size <= 0) return `Tệp "${file.name}" rỗng.`;
     if (file.size > MAX_BYTES) return `Tệp "${file.name}" vượt quá 5 MiB.`;
-    if (!(file.type && ALLOWED_MIME.has(file.type)) && !/\.(jpe?g|png|pdf)$/i.test(file.name)) {
-      return `Tệp "${file.name}" không thuộc định dạng JPG, PNG hoặc PDF.`;
+    if ((file.type && !ALLOWED_MIME.has(file.type)) || !/\.(jpe?g|png)$/i.test(file.name)) {
+      return `Tệp "${file.name}" không thuộc định dạng JPG hoặc PNG.`;
     }
   }
   return null;

@@ -46,6 +46,10 @@ public static class DependencyInjection
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAdministrationService, AdministrationService>();
+        services.Configure<CitizenIdentityOptions>(configuration.GetSection("CitizenIdentity"));
+        services.Configure<CitizenRegistryOptions>(configuration.GetSection("CitizenRegistry"));
+        services.AddSingleton<CitizenIdentityProtection>();
+        services.AddScoped<ICitizenRegistry, PostgresCitizenRegistry>();
         services.AddScoped<AccountAccess>();
         services.AddScoped<Metro.Application.Abstractions.Gates.IGateService, Metro.Infrastructure.Gates.GateService>();
         services.AddScoped<Metro.Application.Abstractions.Gates.IGateQrSupportService, Metro.Infrastructure.Gates.GateQrSupportService>();

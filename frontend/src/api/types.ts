@@ -188,6 +188,8 @@ export type EligibilityEvidenceItem = {
   fileName?: string | null; contentType?: string | null; size?: number | null;
   decisionReason?: string | null; decidedAt?: string | null; createdAt?: string; updatedAt?: string;
   evidenceHold?: boolean;
+  verificationSource?: 'MANUAL' | 'REGISTRY';
+  passengerName?: string | null; passengerBirthDate?: string | null; citizenIdLast4?: string | null;
   attachments?: EligibilityAttachmentItem[];
   decisions?: EligibilityDecisionItem[];
 };

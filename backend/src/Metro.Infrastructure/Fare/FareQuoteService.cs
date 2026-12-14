@@ -124,6 +124,19 @@ public sealed class FareQuoteService(
         if (group == "ORDINARY")
             return new PassengerEligibilityContext(true, birthDate, false, null, null);
 
+        // BE-04 is authoritative once a passenger has used the profile workflow,
+        // including after deletion/revocation. Do not resurrect an older approval.
+        var profileRequest = await db.EligibilityEvidence.AsNoTracking()
+            .Where(e => e.UserId == userId && e.Category == group)
+            .OrderByDescending(e => e.CreatedAt).ThenByDescending(e => e.Id)
+            .Select(e => new { e.Status, e.DeletedAt, e.ValidFrom, e.ValidTo }).FirstOrDefaultAsync(ct);
+        if (profileRequest is not null)
+            return new PassengerEligibilityContext(true, birthDate,
+                profileRequest.Status == "VERIFIED" && profileRequest.DeletedAt == null,
+                profileRequest.ValidFrom, profileRequest.ValidTo);
+        if (await db.EligibilityEvidence.AnyAsync(e => e.UserId == userId && e.Category == group, ct))
+            return new PassengerEligibilityContext(true, birthDate, false, null, null);
+
         var approved = await db.EligibilityApplications.AsNoTracking()
             .Where(a => a.ApplicantUserId == userId && a.Status == "APPROVED" && a.EligibilityPolicy.BeneficiaryGroup == group)
             .OrderByDescending(a => a.DecidedAt).ThenByDescending(a => a.CreatedAt)
