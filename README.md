@@ -913,63 +913,43 @@ https://docs.github.com/actions
 
 ## 15. Environment Variables and Secrets
 
-Root `.env.example`:
+Environment files are split per application. Runtime variables do not live in
+the repository root; the root files are only for local tooling.
 
-``` env
-POSTGRES_PASSWORD=replace-with-local-password
-```
+| File | Purpose |
+| --- | --- |
+| `.env.example` / `.env.local` (root) | docker-compose `POSTGRES_PASSWORD` and Neon CLI variables (`DATABASE_URL`, `AWS_*`, `NEON_*`). No app runtime variables. |
+| `backend/.env.example` / `backend/.env.local` | Every ASP.NET Core setting: DB, Redis, JWT, CORS, VNPay, ticket QR signing, SMTP and object storage. |
+| `frontend/.env.example` / `frontend/.env.local` | Every `VITE_*` setting: API base URL, operator code, fare product codes and VietMap Tilemap key. |
 
-Backend environment example:
+Copy the `*.env.example` file to `*.env.local` in the same directory and fill
+in real values. `*.env.local` files are git-ignored, and real process
+environment variables always take precedence over the local files.
 
-``` env
-ASPNETCORE_ENVIRONMENT=Development
-ASPNETCORE_URLS=http://+:8080
+Backend notes:
 
-ConnectionStrings__DefaultConnection=
-Redis__ConnectionString=
+- `DATABASE_URL` is Neon's libpq URI. When empty, `ConnectionStrings__DefaultConnection` is used.
+- `TicketQr__ActiveKeyId` must match a base64-encoded 32-byte key under `TicketQr__Keys__*`.
+- VNPay IPN is `https://<public-backend-host>/api/v1/webhooks/vnpay`.
+- `VietMap__ServicesKey` (search/routes) stays backend-only. The frontend gets only the public tile key as `VITE_VIETMAP_TILEMAP_KEY`.
+- `neon deploy` rewrites the root `.env.local`; if `AWS_*` values rotate, update `backend/.env.local` too or supply them as real environment variables.
 
-Jwt__Issuer=metro-api
-Jwt__Audience=metro-web
-# Production requires a >= 32-character signing key; Development generates an
-# ephemeral one when empty (tokens become invalid after a restart).
-Jwt__SigningKey=
+Frontend notes:
 
-Frontend__AllowedOrigins=http://localhost:5173
+- Vite exposes only `VITE_*` variables to browser code. Never put database
+  passwords, JWT signing keys, private API keys, or payment secrets there.
+- Use the VietMap consumer "public tile" key, restricted by domain in the
+  VietMap console. Do not put the services (search/routes) key in `VITE_*`.
 
-Payment__Provider=
-Payment__PublicKey=
-Payment__SecretKey=
-Payment__WebhookSecret=
-```
+For deployment, pass the variables from `backend/.env.example` and
+`frontend/.env.example` as environment settings of the backend host and the
+static frontend host respectively. See `docs/deployment/DEPLOYMENT.md` for the
+Cloudflare Pages + Render + Neon topology and `render.yaml` for the backend
+blueprint.
 
-Frontend `.env.example`:
-
-``` env
-VITE_API_BASE_URL=http://localhost:8080
-```
-
-### Neon (Postgres + Object Storage)
-
-`neon deploy` provisions `neon.ts` and writes the cloud credentials to
-`.env.local` (git-ignored). The backend reads them at startup:
-
-``` env
-DATABASE_URL=postgresql://...        # pooled, used by EF Core/Npgsql
-DATABASE_URL_UNPOOLED=postgresql://...  # direct, used for migrations/psql
-AWS_ENDPOINT_URL_S3=https://...
-AWS_REGION=ap-southeast-1
-AWS_ACCESS_KEY_ID=...
-AWS_SECRET_ACCESS_KEY=...
-```
-
-See [docs/NEON-SETUP.md](docs/NEON-SETUP.md) for provisioning, schema
-deployment, and health/diagnostics endpoints.
-
-Vite exposes variables prefixed with `VITE_` to browser code. Never put
-database passwords, JWT signing keys, private API keys, or payment
-secrets in frontend variables. Store production secrets in
-hosting-provider environment settings and configure CORS for the exact
-frontend origin.
+Local `dotnet run` uses port `5192` from `launchSettings.json`; the container
+and Render use `8080`. Set `VITE_API_BASE_URL` to whichever backend origin
+the frontend should call.
 
 ## 16. Security and Reliability
 
