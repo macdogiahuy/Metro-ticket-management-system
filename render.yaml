@@ -1,0 +1,75 @@
+# Render blueprint: backend web service (README section 14).
+# Set every sync:false value in the Render dashboard. Never commit secrets.
+services:
+  - type: web
+    name: metro-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health/live
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: Redis__ConnectionString
+        sync: false
+      - key: Jwt__Issuer
+        value: metro-api
+      - key: Jwt__Audience
+        value: metro-web
+      - key: Jwt__SigningKey
+        sync: false
+      - key: Frontend__AllowedOrigins
+        sync: false
+      - key: Payment__Provider
+        value: VNPAY_SANDBOX
+      - key: Payment__BaseUrl
+        value: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+      - key: Payment__TmnCode
+        sync: false
+      - key: Payment__HashSecret
+        sync: false
+      - key: Payment__ReturnUrl
+        sync: false
+      - key: Payment__IpnUrl
+        sync: false
+      - key: TicketQr__ActiveKeyId
+        value: v1
+      - key: TicketQr__Keys__v1
+        sync: false
+      - key: TicketQr__WorkerEnabled
+        value: true
+      - key: GateEmail__WorkerEnabled
+        value: false
+      - key: GateEmail__Host
+        sync: false
+      - key: GateEmail__Port
+        value: "587"
+      - key: GateEmail__EnableSsl
+        value: true
+      - key: GateEmail__From
+        sync: false
+      - key: GateEmail__UserName
+        sync: false
+      - key: GateEmail__Password
+        sync: false
+      - key: GateEmail__KeyRingPath
+        sync: false
+      - key: ObjectStorage__Bucket
+        value: assets
+      - key: AWS_ENDPOINT_URL_S3
+        sync: false
+      - key: AWS_REGION
+        value: ap-southeast-1
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: VietMap__ServicesKey
+        sync: false
