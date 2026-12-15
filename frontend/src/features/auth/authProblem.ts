@@ -64,12 +64,16 @@ export function parseApiFieldErrors<F extends string>(error: unknown, allowedFie
 }
 
 export function resolvePostLoginPath(roles: MetroRole[], returnTo?: string): string {
-  if (typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && returnTo !== '/login') {
-    if (returnTo.startsWith('/admin') ? roles.includes('Admin')
-      : returnTo.startsWith('/staff') ? roles.includes('StationStaff') || roles.includes('Admin')
-      : returnTo.startsWith('/app') ? roles.includes('Passenger') : true) return returnTo;
-  }
-  return roles.includes('Admin') ? '/admin' : roles.includes('StationStaff') ? '/staff' : '/app/tickets';
+  const home = roles.includes('Admin') ? '/admin'
+    : roles.includes('StationStaff') ? '/staff'
+      : roles.includes('Passenger') ? '/app/tickets' : '/unauthorized';
+  if (home === '/unauthorized' || typeof returnTo !== 'string' || !returnTo.startsWith('/') ||
+      returnTo.startsWith('//') || returnTo.includes('\\')) return home;
+  const destination = new URL(returnTo, 'https://metro.invalid');
+  const workspace = home.split('/')[1];
+  const sameWorkspace = destination.pathname === `/${workspace}` || destination.pathname.startsWith(`/${workspace}/`);
+  const passengerCheckout = workspace === 'app' && destination.pathname === '/booking';
+  return sameWorkspace || passengerCheckout ? `${destination.pathname}${destination.search}${destination.hash}` : home;
 }
 
 export function validateEvidenceFiles(files: File[], activeCount: number, isReplace = false): string | null {

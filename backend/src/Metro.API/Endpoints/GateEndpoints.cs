@@ -15,6 +15,14 @@ public static class GateEndpoints
             context.HttpContext.Response.Headers.CacheControl = "no-store, private";
             return await next(context);
         });
+        group.MapGet("/devices", (HttpContext http, Guid stationId, string? action, string? operatorCode,
+            IGateService gate, CancellationToken ct) => gate.DevicesAsync(Actor(http), operatorCode, stationId, action, ct))
+            .WithName("ListGateDevices").WithSummary("List active registered gate devices for a station and entry/exit action")
+            .Produces<GateDeviceList>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(503);
+        group.MapGet("/trips", (HttpContext http, Guid stationId, string? operatorCode, IGateService gate, CancellationToken ct) =>
+            gate.BoardingTripsAsync(Actor(http), operatorCode, stationId, ct))
+            .WithName("ListGateBoardingTrips").WithSummary("List today's published trips currently boarding at the station, including load availability")
+            .Produces<GateBoardingTripList>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(503);
         group.MapPost("/scans", async (HttpContext http, GateScanRequest request, string? operatorCode,
             [FromHeader(Name = "Idempotency-Key")] string key, IGateService gate, CancellationToken ct) =>
             Response(await gate.ScanAsync(Actor(http), operatorCode, request, Key(http, key), ct)))
@@ -31,8 +39,8 @@ public static class GateEndpoints
             .Produces<GateResult>().Produces<GateResult>(202).ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409);
         group.MapPost("/lookup", (HttpContext http, GateLookupRequest request, string? operatorCode, IGateService gate, CancellationToken ct) =>
             gate.LookupAsync(Actor(http), operatorCode, request, ct))
-            .WithName("LookupGateTicket").WithSummary("UC18/UC19 - Audited minimal lookup by ticket code or passenger phone; never reveals or reissues QR")
-            .Produces<GateTicketLookup>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404);
+            .WithName("LookupGateTicket").WithSummary("UC18/UC19 - Audited minimal lookup by ticket code, passenger phone or current QR; never reveals or reissues QR")
+            .Produces<GateTicketLookup>().ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409);
         group.MapGet("/escalations",(HttpContext http,string? operatorCode,int? page,string? status,IGateService gate,CancellationToken ct)=>
             gate.EscalationsAsync(Actor(http),operatorCode,page??1,status??"OPEN",ct))
             .RequireAuthorization("Admin").WithName("ListGateEscalations").WithSummary("UC17 — Admin support queue; closing a support case never grants passage")

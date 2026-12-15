@@ -9,6 +9,57 @@ namespace Metro.IntegrationTests.Endpoints;
 public sealed partial class GateEndpointsTests
 {
     [PostgreSqlFact, Trait("Category", "PostgreSQL")]
+    public async Task Qr_lookup_is_audited_minimal_and_does_not_consume_the_ticket()
+    {
+        using var staff = await AccountAsync("StationStaff");
+        using var holder = await AccountAsync();
+        var n = await NetworkAsync(staff);
+        var ticket = await Issue(n, holder);
+        var response = await staff.Client.PostAsJsonAsync(Url(n, "lookup"),
+            new GateLookupRequest(null, "QR counter support", QrToken: ticket.Qr));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        var found = (await response.Content.ReadFromJsonAsync<GateTicketLookup>())!;
+        Assert.Equal(ticket.Id, found.TicketId);
+        Assert.Equal("ACTIVE", found.Status);
+        Assert.DoesNotContain(ticket.Qr, body);
+        Assert.DoesNotContain(ticket.Qr, string.Join('\n', factory.TestLogs.Messages));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM metro.journeys WHERE ticket_id=@id", ("id", ticket.Id)));
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM metro.afc_events WHERE ticket_id=@id", ("id", ticket.Id)));
+        Assert.Equal(1L, await Sql("SELECT count(*) FROM metro.audit_logs WHERE operator_id=@op AND action='GATE_LOOKUP' AND entity_id=@id AND reason='QR counter support'",
+            ("op", n.Op), ("id", ticket.Id.ToString())));
+        Assert.Equal("Allow", (await Scan(staff, n, Entry(n, ticket.Qr))).Decision);
+    }
+
+    [PostgreSqlFact, Trait("Category", "PostgreSQL")]
+    public async Task Qr_lookup_rejects_tampering_wrong_operator_and_revoked_credentials()
+    {
+        using var staff = await AccountAsync("StationStaff");
+        using var holder = await AccountAsync();
+        using var passenger = await AccountAsync();
+        var n = await NetworkAsync(staff);
+        var other = await NetworkAsync(staff);
+        var ticket = await Issue(n, holder);
+        async Task Reject(string token, Network network, string code, HttpStatusCode status)
+        {
+            var response = await staff.Client.PostAsJsonAsync(Url(network, "lookup"), new GateLookupRequest(null, "QR support", QrToken: token));
+            Assert.Equal(status, response.StatusCode);
+            var body = await response.Content.ReadAsStringAsync();
+            using var json = JsonDocument.Parse(body);
+            Assert.Equal(code, json.RootElement.GetProperty("code").GetString());
+            Assert.DoesNotContain(token, body);
+        }
+        await Reject("not-a-ticket-qr", n, "QR_INVALID", HttpStatusCode.BadRequest);
+        await Reject(ticket.Qr[..^1] + (ticket.Qr[^1] == '0' ? "1" : "0"), n, "QR_INVALID", HttpStatusCode.BadRequest);
+        await Reject(ticket.Qr, other, "QR_INVALID", HttpStatusCode.BadRequest);
+        var denied = await passenger.Client.PostAsJsonAsync(Url(n, "lookup"), new GateLookupRequest(null, "Support", QrToken: ticket.Qr));
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+        await Sql("UPDATE metro.ticket_credentials SET status='REVOKED',revoked_at=clock_timestamp() WHERE ticket_id=@id", ("id", ticket.Id));
+        await Reject(ticket.Qr, n, "QR_REVOKED", HttpStatusCode.Conflict);
+        Assert.Equal(0L, await Sql("SELECT count(*) FROM metro.audit_logs WHERE operator_id=@op AND action='GATE_LOOKUP'", ("op", n.Op)));
+    }
+
+    [PostgreSqlFact, Trait("Category", "PostgreSQL")]
     public async Task Phone_lookup_returns_minimal_ticket_and_audits_without_exposing_the_number()
     {
         using var staff = await AccountAsync("StationStaff");
@@ -48,6 +99,10 @@ public sealed partial class GateEndpointsTests
             new GateLookupRequest("", "Counter support", "12345"),
             new GateLookupRequest(new string('x', 61), "Counter support"),
             new GateLookupRequest("T-1", ""),
+            new GateLookupRequest("T-1", "Support", QrToken: "M1.test"),
+            new GateLookupRequest(null, "Support", "0912345678", "M1.test"),
+            new GateLookupRequest(null, "Support", QrToken: new string('x', 513)),
+            new GateLookupRequest(null, "", QrToken: "M1.test"),
         };
         foreach (var request in invalid)
         {

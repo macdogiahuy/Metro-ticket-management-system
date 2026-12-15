@@ -17,6 +17,8 @@ public sealed partial class GateEndpointsTests
         foreach(var client in new[]{anonymous,passenger.Client,outsider.Client})
         {
             var expected=client==anonymous ? HttpStatusCode.Unauthorized : HttpStatusCode.Forbidden;
+            Assert.Equal(expected,(await client.GetAsync(Url(n,"devices")+$"&stationId={n.A}&action=ENTRY")).StatusCode);
+            Assert.Equal(expected,(await client.GetAsync(Url(n,"trips")+$"&stationId={n.A}")).StatusCode);
             Assert.Equal(expected,(await client.GetAsync(Url(n,$"scans/{Guid.NewGuid()}"))).StatusCode);
             Assert.Equal(expected,(await client.PostAsJsonAsync(Url(n,"lookup"),new GateLookupRequest("ANY","support"))).StatusCode);
             foreach(var route in new[]{"scans","resolutions"})
@@ -95,7 +97,7 @@ public sealed partial class GateEndpointsTests
     public async Task Wrong_station_direction_departed_train_missing_actual_arrival_and_revoked_QR_cannot_authorize_entry()
     {
         using var staff=await AccountAsync("StationStaff"); using var holder=await AccountAsync(); var n=await NetworkAsync(staff); var t=await Issue(n,holder);
-        Assert.Equal("Deny",(await Scan(staff,n,Entry(n,t.Qr) with{StationId=n.B})).Decision);
+        Assert.Equal("Deny",(await Scan(staff,n,Entry(n,t.Qr) with{StationId=n.B,DeviceCode="BE10-B"})).Decision);
         Assert.Equal("Deny",(await Scan(staff,n,Entry(n,t.Qr) with{Direction=1})).Decision);
         await Sql("UPDATE metro.actual_stop_times SET actual_arrival_at=NULL WHERE operator_id=@op",("op",n.Op));
         Assert.Equal("TRIP_NOT_BOARDING_AT_STATION",(await Scan(staff,n,Entry(n,t.Qr))).ReasonCode);

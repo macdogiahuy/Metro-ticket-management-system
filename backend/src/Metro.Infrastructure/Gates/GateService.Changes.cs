@@ -2,6 +2,7 @@ using System.Text.Json;
 using Metro.Application.Abstractions.Gates;
 using Metro.Application.Gates;
 using Metro.Application.Ticketing;
+using Metro.Infrastructure.Ticketing;
 
 namespace Metro.Infrastructure.Gates;
 
@@ -194,9 +195,24 @@ public sealed partial class GateService
         GateLookupRules.Validate(request);
         var ticketCode = (request.TicketCode ?? string.Empty).Trim();
         var phone = GateLookupRules.NormalizePhone(request.Phone);
+        var qrToken = (request.QrToken ?? string.Empty).Trim();
         GateTicketLookup? found = null;
         var outcome = await Transaction(actor, code, Guid.NewGuid(), null, async s =>
         {
+            Guid qrTicketId = Guid.Empty;
+            if (qrToken.Length > 0)
+            {
+                var reference = TicketQrCodec.Read(qrToken);
+                if (reference is null || reference.Operator != s.Operator) throw new GateException("QR_INVALID", 400);
+                // Hold the credential while checking it so a concurrent replacement cannot invalidate this lookup.
+                await s.Execute("SELECT id FROM metro.ticket_credentials WHERE operator_id=@op AND id=@id FOR SHARE", ct, ("id", reference.Credential));
+                var match = (await s.Tickets([reference.Credential], ct)).SingleOrDefault();
+                if (match is null || match.Reference != reference.TicketReference || match.Version != reference.Version ||
+                    match.KeyId != reference.KeyId || !TicketQrCodec.Matches(qrToken, match.TokenHash))
+                    throw new GateException("QR_INVALID", 400);
+                if (match.CredentialStatus != "ACTIVE") throw new GateException("QR_REVOKED", 409);
+                qrTicketId = match.Id;
+            }
             found = (await s.Rows<GateTicketLookup>("""
                 SELECT t.id AS "TicketId",t.ticket_code AS "TicketCode",t.status AS "Status",p.product_type AS "ProductType",
                   t.effective_from AS "EffectiveFrom",t.expires_at AS "ExpiresAt",t.origin_station_id AS "OriginStationId",
@@ -207,10 +223,11 @@ public sealed partial class GateService
                   LEFT JOIN metro.journeys j ON j.operator_id=t.operator_id AND j.ticket_id=t.id AND j.status IN ('OPEN','MANUAL_REVIEW')
                 WHERE t.operator_id=@op AND (
                     (@byCode AND t.ticket_code=@code) OR
-                    (@byPhone AND regexp_replace(regexp_replace(coalesce(acct."PhoneNumber",''),'\D','','g'),'^(84|0)','','')=@phone))
+                    (@byPhone AND regexp_replace(regexp_replace(coalesce(acct."PhoneNumber",''),'\D','','g'),'^(84|0)','','')=@phone) OR
+                    t.id=@qrTicket)
                 ORDER BY t.issued_at DESC,t.id DESC LIMIT 1
                 """, ct, ("byCode", ticketCode.Length > 0), ("code", ticketCode),
-                    ("byPhone", phone.Length > 0), ("phone", phone))).FirstOrDefault() ?? throw new GateException("TICKET_NOT_FOUND", 404);
+                    ("byPhone", phone.Length > 0), ("phone", phone), ("qrTicket", qrTicketId))).FirstOrDefault() ?? throw new GateException("TICKET_NOT_FOUND", 404);
             await s.Audit(found.TicketId, "LOOKUP", request.Reason, ct);
             return new(Guid.Empty, "Deny", "LOOKUP_ONLY", s.Now, []);
         }, ct);

@@ -91,7 +91,8 @@ export async function fetchTicketProducts(
   const singleCode = import.meta.env.VITE_PRODUCT_CODE_SINGLE?.trim();
   const passCodes = [
     import.meta.env.VITE_PRODUCT_CODE_DAY?.trim(),
-    import.meta.env.VITE_PRODUCT_CODE_MONTHLY?.trim(),
+    import.meta.env.VITE_PRODUCT_CODE_WEEK?.trim() || import.meta.env.VITE_PRODUCT_CODE_WEEKLY?.trim(),
+    import.meta.env.VITE_PRODUCT_CODE_MONTHLY?.trim() || import.meta.env.VITE_PRODUCT_CODE_MONTH?.trim(),
   ].filter((code): code is string => Boolean(code));
 
   const products: TicketProduct[] = [];

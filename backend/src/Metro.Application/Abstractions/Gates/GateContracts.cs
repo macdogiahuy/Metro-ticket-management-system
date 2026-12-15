@@ -7,7 +7,15 @@ public sealed record GateScanRequest(Guid RequestId, string Action, Guid Station
 public sealed record GateResult(Guid RequestId, string Decision, string ReasonCode,
     DateTimeOffset? ProcessedAt, IReadOnlyList<GatePassage> Passages);
 
-public sealed record GatePassage(Guid TicketId, Guid? JourneyId, Guid EventId);
+public sealed record GateEntryContext(Guid? StationId, Guid? PlannedTripId, short? Direction, DateTimeOffset? EnteredAt,
+    string Source = "RECORDED_ENTRY");
+public sealed record GatePassage(Guid TicketId, Guid? JourneyId, Guid EventId, GateEntryContext? EntryContext = null);
+
+public sealed record GateDevice(Guid Id, Guid StationId, string Code, string Name, string GateAction, bool IsSimulated);
+public sealed record GateDeviceList(IReadOnlyList<GateDevice> Items);
+public sealed record GateBoardingTrip(Guid Id, Guid StationId, string TripCode, string LineCode, short Direction,
+    DateTimeOffset PlannedDepartureAt, string DestinationStationName, string LoadStatus, bool IsSimulated);
+public sealed record GateBoardingTripList(IReadOnlyList<GateBoardingTrip> Items);
 
 // Evidence is an internal reference/description, never an uploaded document or QR token.
 public sealed record GateResolutionRequest(Guid RequestId, Guid SourceRequestId, string Action,
@@ -16,7 +24,7 @@ public sealed record GateResolutionRequest(Guid RequestId, Guid SourceRequestId,
     DateTimeOffset? ProvenEnteredAt = null, Guid? EntryStationId = null,
     Guid? EntryPlannedTripId = null, short? EntryDirection = null);
 
-public sealed record GateLookupRequest(string TicketCode, string Reason, string? Phone = null);
+public sealed record GateLookupRequest(string? TicketCode, string Reason, string? Phone = null, string? QrToken = null);
 public sealed record GateTicketLookup(Guid TicketId, string TicketCode, string Status,
     string ProductType, DateTimeOffset? EffectiveFrom, DateTimeOffset? ExpiresAt,
     Guid? OriginStationId, Guid? DestinationStationId, Guid? OpenJourneyId,
@@ -27,6 +35,8 @@ public sealed record GateEscalationPage(IReadOnlyList<GateEscalation> Items,int 
 
 public interface IGateService
 {
+    Task<GateDeviceList> DevicesAsync(string actor, string? operatorCode, Guid stationId, string? action, CancellationToken ct);
+    Task<GateBoardingTripList> BoardingTripsAsync(string actor, string? operatorCode, Guid stationId, CancellationToken ct);
     Task<GateResult> ScanAsync(string actor, string? operatorCode, GateScanRequest request, string key, CancellationToken ct);
     Task<GateResult> ResultAsync(string actor, string? operatorCode, Guid requestId, CancellationToken ct);
     Task<GateResult> ResolveAsync(string actor, string? operatorCode, GateResolutionRequest request, string key, CancellationToken ct);

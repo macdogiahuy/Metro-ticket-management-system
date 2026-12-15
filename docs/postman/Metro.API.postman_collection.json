@@ -67,7 +67,7 @@
     },
     {
       "key": "productCode",
-      "value": "DEMO-SINGLE"
+      "value": "SINGLE_TRIP"
     },
     {
       "key": "adminAccessToken",
@@ -258,6 +258,14 @@
     },
     {
       "key": "adminNoticeId",
+      "value": ""
+    },
+    {
+      "key": "gateDeviceCode",
+      "value": ""
+    },
+    {
+      "key": "gateExitDeviceCode",
       "value": ""
     }
   ],
@@ -1870,7 +1878,7 @@
     },
     {
       "name": "Gate validation (BE-10)",
-      "description": "Active StationStaff/Admin JWT and matching operator membership required. Use current raw BE-09 QR payloads; never save secrets or real passenger QR in the collection. Empty gateRequestId generates a UUID. Keep it fixed with exactly the same body when replaying; clear it before a different action. Copy the source scan UUID into gateSourceRequestId for resolution. Pending (202) grants no passage. PairPresentConfirmed is required for both entry and exit of guardian-child pairs. UC18 verified QR display/replacement is in the QR support subfolder; OTP is never returned in HTTP.",
+      "description": "Active StationStaff/Admin JWT and matching operator membership required. Use current raw BE-09 QR payloads; never save secrets or real passenger QR in the collection. Empty gateRequestId generates a UUID. Keep it fixed with exactly the same body when replaying; clear it before a different action. Copy the source scan UUID into gateSourceRequestId for resolution. Pending (202) grants no passage. PairPresentConfirmed is required for both entry and exit of guardian-child pairs. UC18 verified QR display/replacement is in the QR support subfolder; OTP is never returned in HTTP. Load registered ENTRY/EXIT device lists first and copy a returned code into gateDeviceCode/gateExitDeviceCode. Arbitrary device codes are rejected; codes must match the scan station and action.",
       "auth": {
         "type": "bearer",
         "bearer": [
@@ -1904,6 +1912,30 @@
       ],
       "item": [
         {
+          "name": "List boarding trips at station",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/gate/trips?operatorCode={{operatorCode}}&stationId={{gateStationId}}",
+            "description": "Returns currently boarding trips for today. Select an AVAILABLE trip and use its id and direction for ENTRY."
+          }
+        },
+        {
+          "name": "List registered ENTRY devices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/gate/devices?operatorCode={{operatorCode}}&stationId={{gateStationId}}&action=ENTRY",
+            "description": "Use an active code from items as gateDeviceCode before scanning. Devices are station/operator scoped; isSimulated identifies test inventory."
+          }
+        },
+        {
+          "name": "List registered EXIT devices",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/v1/gate/devices?operatorCode={{operatorCode}}&stationId={{gateExitStationId}}&action=EXIT",
+            "description": "Use an active code from items as gateExitDeviceCode before scanning. Devices are station/operator scoped; isSimulated identifies test inventory."
+          }
+        },
+        {
           "name": "Entry (keep requestId and body unchanged for retry)",
           "request": {
             "method": "POST",
@@ -1920,7 +1952,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"ENTRY\",\n  \"stationId\": \"{{gateStationId}}\",\n  \"plannedTripId\": \"{{gatePlannedTripId}}\",\n  \"direction\": 0,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\"\n  ],\n  \"deviceCode\": \"STAFF_BROWSER\",\n  \"pairPresentConfirmed\": false\n}",
+              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"ENTRY\",\n  \"stationId\": \"{{gateStationId}}\",\n  \"plannedTripId\": \"{{gatePlannedTripId}}\",\n  \"direction\": 0,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\"\n  ],\n  \"deviceCode\": \"{{gateDeviceCode}}\",\n  \"pairPresentConfirmed\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1946,7 +1978,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"EXIT\",\n  \"stationId\": \"{{gateExitStationId}}\",\n  \"plannedTripId\": null,\n  \"direction\": null,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\"\n  ],\n  \"deviceCode\": \"STAFF_BROWSER\",\n  \"pairPresentConfirmed\": false\n}",
+              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"EXIT\",\n  \"stationId\": \"{{gateExitStationId}}\",\n  \"plannedTripId\": null,\n  \"direction\": null,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\"\n  ],\n  \"deviceCode\": \"{{gateExitDeviceCode}}\",\n  \"pairPresentConfirmed\": false\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1972,7 +2004,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"ENTRY\",\n  \"stationId\": \"{{gateStationId}}\",\n  \"plannedTripId\": \"{{gatePlannedTripId}}\",\n  \"direction\": 0,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\",\n    \"{{gateSecondQrToken}}\"\n  ],\n  \"deviceCode\": \"STAFF_BROWSER\",\n  \"pairPresentConfirmed\": true\n}",
+              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"ENTRY\",\n  \"stationId\": \"{{gateStationId}}\",\n  \"plannedTripId\": \"{{gatePlannedTripId}}\",\n  \"direction\": 0,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\",\n    \"{{gateSecondQrToken}}\"\n  ],\n  \"deviceCode\": \"{{gateDeviceCode}}\",\n  \"pairPresentConfirmed\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1998,7 +2030,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"EXIT\",\n  \"stationId\": \"{{gateExitStationId}}\",\n  \"plannedTripId\": null,\n  \"direction\": null,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\",\n    \"{{gateSecondQrToken}}\"\n  ],\n  \"deviceCode\": \"STAFF_BROWSER\",\n  \"pairPresentConfirmed\": true\n}",
+              "raw": "{\n  \"requestId\": \"{{gateRequestId}}\",\n  \"action\": \"EXIT\",\n  \"stationId\": \"{{gateExitStationId}}\",\n  \"plannedTripId\": null,\n  \"direction\": null,\n  \"qrTokens\": [\n    \"{{gateQrToken}}\",\n    \"{{gateSecondQrToken}}\"\n  ],\n  \"deviceCode\": \"{{gateExitDeviceCode}}\",\n  \"pairPresentConfirmed\": true\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2056,6 +2088,19 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "Audited lookup by current QR",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/v1/gate/lookup?operatorCode={{operatorCode}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"qrToken\": \"{{gateQrToken}}\",\n  \"reason\": \"Passenger support using scanned QR\"\n}",
+              "options": { "raw": { "language": "json" } }
             }
           }
         },

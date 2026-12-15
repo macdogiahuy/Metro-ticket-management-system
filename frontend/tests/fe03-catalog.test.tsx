@@ -362,8 +362,10 @@ describe('FE-03 UC07–UC10 screens', () => {
     vi.stubEnv('VITE_PRODUCT_CODE_DAY', 'DAY');
     vi.stubEnv('VITE_PRODUCT_CODE_WEEK', '');
     vi.stubEnv('VITE_PRODUCT_CODE_WEEKLY', '');
+    vi.stubEnv('VITE_PRODUCT_CODE_MONTHLY', '');
+    vi.stubEnv('VITE_PRODUCT_CODE_MONTH', '');
     vi.spyOn(metroApi, 'stations').mockResolvedValue({ ...sampleStations, stations: sampleStations.stations.slice(0, 2) });
-    const quoteSpy = vi.spyOn(metroApi, 'fareQuote')
+    const interactiveQuote = vi.fn<typeof metroApi.fareQuote>()
       .mockResolvedValueOnce(sampleQuote)
       .mockResolvedValueOnce({
         ...sampleQuote,
@@ -379,6 +381,12 @@ describe('FE-03 UC07–UC10 screens', () => {
       .mockResolvedValueOnce({ ...sampleQuote, isFreeTicket: true, baseAmountMinor: 12000, discountAmountMinor: 12000, totalAmountMinor: 0, requestedEligibilityGroup: 'CHILD_UNDER_6', appliedEligibilityGroup: 'CHILD_UNDER_6', verificationRequired: false })
       .mockRejectedValueOnce(makeApiError(422, 'CHILD_SINGLE_TRIP_ONLY'))
       .mockRejectedValueOnce(makeApiError(422, 'CHILD_FREE_INELIGIBLE'));
+    vi.spyOn(metroApi, 'fareQuote').mockImplementation((input) => {
+      if (input.productCode === 'DAY' && input.eligibilityGroup === 'ORDINARY') {
+        return Promise.resolve({ ...sampleQuote, totalAmountMinor: 30000 });
+      }
+      return interactiveQuote(input);
+    });
     const createOrderSpy = vi.spyOn(bookingApi, 'createOrder');
 
     renderWithProviders(<FigmaTicketsPage />, ['/fare?origin=st-a&destination=st-b&product=SINGLE_TRIP&group=STUDENT']);
@@ -387,7 +395,8 @@ describe('FE-03 UC07–UC10 screens', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Tra cứu giá tham khảo' }));
     expect(await screen.findByText(/GIÁ THAM KHẢO — KHÔNG PHẢI GIÁ CHỐT/i)).toBeTruthy();
-    expect(screen.getByText(/HN-2026 · v2/i)).toBeTruthy();
+    expect(screen.getByText(/Phiên bản 2 · Áp dụng từ/i)).toBeTruthy();
+    expect(screen.queryByText(/HN-2026/)).toBeNull();
     expect(screen.getByText(/Công thức theo số chặng/i)).toBeTruthy();
     expect(screen.getAllByText(/10\.800/).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Giá tham khảo cho HSSV/i)).toBeTruthy();
@@ -410,7 +419,37 @@ describe('FE-03 UC07–UC10 screens', () => {
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Tra cứu loại vé này' })[0]); // CHILD_FREE_INELIGIBLE
     expect(await screen.findByText(/không tự chuyển sang vé trả phí/i)).toBeTruthy();
-    expect(quoteSpy).toHaveBeenCalledTimes(5);
+    expect(interactiveQuote).toHaveBeenCalledTimes(5);
+  });
+
+  it('UC09 displays all periodic prices from the API on initial load and keeps each card price tied to its product', async () => {
+    vi.stubEnv('VITE_PRODUCT_CODE_DAY', 'DAY');
+    vi.stubEnv('VITE_PRODUCT_CODE_WEEK', 'WEEK');
+    vi.stubEnv('VITE_PRODUCT_CODE_MONTHLY', 'MONTH');
+    vi.spyOn(metroApi, 'stations').mockResolvedValue(sampleStations);
+    const amounts: Record<string, number> = { DAY: 30000, WEEK: 150000, MONTH: 500000 };
+    const quoteSpy = vi.spyOn(metroApi, 'fareQuote').mockImplementation(async (input) => ({
+      ...sampleQuote,
+      product: { ...sampleQuote.product, code: input.productCode!, productType: input.productCode! },
+      journey: undefined,
+      baseAmountMinor: amounts[input.productCode!],
+      totalAmountMinor: amounts[input.productCode!],
+      discountAmountMinor: 0,
+      requestedEligibilityGroup: 'ORDINARY',
+      appliedEligibilityGroup: 'ORDINARY',
+      verificationRequired: false,
+      eligibilityNote: undefined,
+    }));
+    const { container } = renderWithProviders(<FigmaTicketsPage />, ['/fare']);
+    await screen.findByText(/500\.000/);
+    const cardPrices = () => Array.from(container.querySelectorAll('.ticket-card .price b')).map((node) => node.textContent?.replace(/\s+/g, ' '));
+    expect(cardPrices()).toEqual(['Tra cứu giá', '30.000 ₫', '150.000 ₫', '500.000 ₫']);
+    expect(quoteSpy).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Tra cứu loại vé này' })[1]);
+    await screen.findByText(/Chi tiết báo giá tham khảo/);
+    await waitFor(() => expect(quoteSpy).toHaveBeenCalledTimes(4));
+    fireEvent.click(container.querySelectorAll('.ticket-card')[2]);
+    expect(cardPrices()).toEqual(['Tra cứu giá', '30.000 ₫', '150.000 ₫', '500.000 ₫']);
   });
 
   it('UC10 Service Status: renders real BE-05 incident/notice/ETA fields, BR-052 fallback, and never fakes NORMAL on empty/error', async () => {

@@ -56,7 +56,7 @@ public sealed partial class GateEndpointsTests
         var t=await Issue(n,holder,destination:n.C,snapshot:new{FirstLineId=n.Line,FirstDirection=0,FirstLegEnd=n.B});
         await Sql("DELETE FROM metro.planned_stop_times WHERE planned_trip_id=@trip AND station_id=@dest",("dest",n.C),("trip",n.Trip));
         Assert.Equal("Allow",(await Scan(staff,n,Entry(n,t.Qr))).Decision);
-        Assert.Equal("Allow",(await Scan(staff,n,Exit(n,t.Qr) with{StationId=n.C})).Decision);
+        Assert.Equal("Allow",(await Scan(staff,n,Exit(n,t.Qr) with{StationId=n.C,DeviceCode="BE10-C"})).Decision);
     }
 
     [PostgreSqlFact, Trait("Category","PostgreSQL")]
