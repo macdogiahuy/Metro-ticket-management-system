@@ -14,6 +14,7 @@ using Metro.Application.Abstractions.Ticketing;
 using Metro.Infrastructure.Ticketing;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
@@ -27,6 +28,15 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddControllers();
+// AWS App Runner terminates TLS at the edge and forwards the original scheme.
+// Trust those headers so HTTPS redirection and client-IP based middleware see
+// the browser's real values instead of the container-to-LB hop.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -129,6 +139,7 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ClientRateLimitMiddleware>();

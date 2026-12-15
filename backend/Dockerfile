@@ -6,7 +6,9 @@ COPY src/Metro.Domain/Metro.Domain.csproj src/Metro.Domain/
 COPY src/Metro.Application/Metro.Application.csproj src/Metro.Application/
 COPY src/Metro.Infrastructure/Metro.Infrastructure.csproj src/Metro.Infrastructure/
 COPY src/Metro.API/Metro.API.csproj src/Metro.API/
-RUN dotnet restore Metro.sln
+# Restore only the API project (and its project references); test projects are
+# intentionally excluded by .dockerignore and are not needed in the runtime image.
+RUN dotnet restore src/Metro.API/Metro.API.csproj
 COPY src/ src/
 RUN dotnet publish src/Metro.API/Metro.API.csproj -c Release -o /app/publish --no-restore
 

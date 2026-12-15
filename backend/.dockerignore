@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+**/.env
+**/.env.*
+**/bin
+**/obj
+**/node_modules
+tests/**
+docs/**
+*.md
+.vscode
+.idea
+Dockerfile
+.dockerignore
