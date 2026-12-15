@@ -8,6 +8,8 @@ Mọi route cần JWT StationStaff hoặc Admin, tài khoản còn hoạt độn
 
 | Method và route sau `/api/v1` | Nội dung |
 | --- | --- |
+| GET `/gate/devices` | `stationId`, `action=ENTRY/EXIT` tùy chọn, `operatorCode`; trả `items` thiết bị ACTIVE đúng nhà vận hành/ga/loại cổng, bao gồm cờ `isSimulated` |
+| GET `/gate/trips` | `stationId`, `operatorCode`; trả `items` chuyến hôm nay đang đón khách tại ga, kèm chiều, tuyến, giờ dự kiến, ga cuối, trạng thái tải và cờ mô phỏng |
 | POST `/gate/scans` | `requestId`, `action=ENTRY/EXIT`, `stationId`, `plannedTripId`, `direction=0/1`, `qrTokens` một hoặc hai mã, `deviceCode`, `pairPresentConfirmed` |
 | GET `/gate/scans/{requestId}` | Khôi phục kết quả trước khi tạo scan mới. Chỉ người gửi đọc receipt của mình trong operator |
 | POST `/gate/resolutions` | `requestId`, `sourceRequestId`, action, ga thực tế, reason, evidenceReference, identityVerified; thêm xác nhận cặp/khách chưa đi hoặc chứng cứ lượt vào tùy action |

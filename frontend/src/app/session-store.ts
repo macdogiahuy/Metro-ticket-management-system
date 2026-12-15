@@ -24,6 +24,7 @@ type SessionTokens = {
 };
 
 type SessionState = {
+  sessionVersion: number;
   accessToken: string | null;
   refreshToken: string | null;
   expiresAt: string | null;
@@ -39,6 +40,7 @@ type SessionState = {
 // Tokens deliberately stay in memory. Auth screens can populate this store once the
 // login/refresh flow is connected; no token or private data is written to browser storage.
 export const useSessionStore = create<SessionState>((set) => ({
+  sessionVersion: 0,
   accessToken: null,
   refreshToken: null,
   expiresAt: null,
@@ -49,12 +51,12 @@ export const useSessionStore = create<SessionState>((set) => ({
   establishSession: ({ accessToken, refreshToken, expiresAt = null }, user) => {
     const previousUserId = useSessionStore.getState().user?.userId;
     if (previousUserId && previousUserId !== user.userId) queryClient.clear();
-    set({ accessToken, refreshToken, expiresAt, user, profileLoading: false });
+    set((state) => ({ accessToken, refreshToken, expiresAt, user, profileLoading: false, sessionVersion: state.sessionVersion + 1 }));
   },
   updateTokens: ({ accessToken, refreshToken, expiresAt = null }) =>
     set({ accessToken, refreshToken, expiresAt }),
   clearSession: () => {
     queryClient.clear();
-    set({ accessToken: null, refreshToken: null, expiresAt: null, user: null, profileLoading: false });
+    set((state) => ({ accessToken: null, refreshToken: null, expiresAt: null, user: null, profileLoading: false, sessionVersion: state.sessionVersion + 1 }));
   },
 }));

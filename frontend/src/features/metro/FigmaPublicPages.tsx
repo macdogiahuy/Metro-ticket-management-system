@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi, bookingApi, metroApi, paymentApi } from '../../api/endpoints';
 import type {
@@ -70,20 +70,15 @@ export function FigmaPublicShell() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const workspacePath = user?.roles.includes('Admin')
-    ? '/admin'
-    : user?.roles.includes('StationStaff')
-      ? '/staff'
-      : '/app';
+  const workspacePath = user ? resolvePostLoginPath(user.roles) : '/login';
 
   const handleLogout = async () => {
+    clearSession();
+    go('/');
     try {
       if (refreshToken) await authApi.logout(refreshToken);
     } catch {
       // Clear local in-memory session even if network call fails.
-    } finally {
-      clearSession();
-      go('/');
     }
   };
 
@@ -1030,6 +1025,27 @@ export function FigmaTicketsPage() {
 
   const ticketTypes = getCatalogTicketTypes();
 
+  const passPrices = useQueries({
+    queries: ticketTypes.map((ticket) => ({
+      queryKey: ['catalog', 'pass-price', ticket.productCode],
+      queryFn: () => metroApi.fareQuote({ productCode: ticket.productCode, eligibilityGroup: 'ORDINARY' }),
+      enabled: ticket.available && ticket.productType !== 'SINGLE_TRIP',
+      staleTime: 60_000,
+    })),
+  });
+
+  const ticketPriceLabel = (index: number) => {
+    const ticket = ticketTypes[index];
+    if (selected === index && quote?.product?.code === ticket.productCode) {
+      return quote.isFreeTicket ? 'Miễn phí' : formatVnd(quote.totalAmountMinor, quote.currency);
+    }
+    if (!ticket.available) return 'Chưa công bố';
+    if (ticket.productType === 'SINGLE_TRIP') return 'Tra cứu giá';
+    const price = passPrices[index];
+    if (price.data) return formatVnd(price.data.totalAmountMinor, price.data.currency);
+    return price.isError ? 'Chưa tải được giá' : 'Đang tải giá…';
+  };
+
   const quoteTicket = async (index = selected) => {
     const spec = ticketTypes[index] ?? ticketTypes[0];
     if (!spec.available) {
@@ -1190,7 +1206,7 @@ export function FigmaTicketsPage() {
               <h3>{t.name}</h3>
               <p>{t.note}</p>
               <div className="price">
-                <b>{selected === i && quote ? (quote.isFreeTicket ? 'Miễn phí' : formatVnd(quote.totalAmountMinor, quote.currency)) : (t.available ? 'Tra cứu giá' : 'Chưa công bố')}</b>
+                <b>{ticketPriceLabel(i)}</b>
                 <small>{t.unit}</small>
               </div>
               <ul>{t.features.map((f) => <li key={f}><Icon name="check" size={16} />{f}</li>)}</ul>
@@ -1296,7 +1312,7 @@ export function FigmaTicketsPage() {
                         {quote.farePolicy && (
                           <div className="fe-quote-row">
                             <span>Chính sách giá</span>
-                            <strong>{quote.farePolicy.code} · v{quote.farePolicy.version} (từ {formatCatalogTime(quote.farePolicy.effectiveFrom)})</strong>
+                            <strong>Phiên bản {quote.farePolicy.version} · Áp dụng từ {formatCatalogTime(quote.farePolicy.effectiveFrom)}</strong>
                           </div>
                         )}
                         {quote.ageReferenceDate && (
@@ -1655,6 +1671,7 @@ export function FigmaLoginPage() {
       setFieldErrors(errs); setError('Vui lòng kiểm tra lại các trường được đánh dấu.'); return;
     }
     setFieldErrors({}); setBusy(true);
+    const sessionVersion = useSessionStore.getState().sessionVersion;
     try {
       if (mode === 'register') {
         const res = await authApi.register({ email: trimmedEmail, password: form.password, fullName: form.fullName.trim(), birthDate: form.birthDate });
@@ -1670,7 +1687,8 @@ export function FigmaLoginPage() {
       } else {
         const tokens = await authApi.login({ email: trimmedEmail, password: form.password });
         const me = await authApi.me(tokens.accessToken);
-        const roles = (me.roles ?? ['Passenger']) as MetroRole[];
+        if (useSessionStore.getState().sessionVersion !== sessionVersion) return;
+        const roles = (me.roles ?? []) as MetroRole[];
         establishSession(tokens, { ...me, roles });
         navigate(resolvePostLoginPath(roles, returnTo), { replace: true });
       }

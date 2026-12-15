@@ -84,7 +84,7 @@ const apiEnv = {
 // Explicit overrides keep Development's .env.local loader from selecting cloud targets.
 const api = start('dotnet', [resolve(root, 'backend/src/Metro.API/bin/Release/net9.0/Metro.API.dll'), '--contentRoot', resolve(root, 'backend/src/Metro.API')], apiEnv, 'api.log');
 const frontend = start(process.execPath, [resolve(root, 'frontend/node_modules/vite/bin/vite.js'), resolve(root, 'frontend'), '--host', 'localhost', '--port', '5174', '--strictPort'], {
-  VITE_API_BASE_URL: 'http://localhost:5193', VITE_OPERATOR_CODE: 'DEMO-METRO', VITE_PRODUCT_CODE_SINGLE: 'DEMO-SINGLE', VITE_PRODUCT_CODE_DAY: '', VITE_PRODUCT_CODE_MONTHLY: '', VITE_VIETMAP_TILEMAP_KEY: '',
+  VITE_API_BASE_URL: 'http://localhost:5193', VITE_OPERATOR_CODE: 'DEMO-METRO', VITE_PRODUCT_CODE_SINGLE: 'SINGLE_TRIP', VITE_PRODUCT_CODE_DAY: 'DAY', VITE_PRODUCT_CODE_WEEK: 'WEEK', VITE_PRODUCT_CODE_MONTHLY: 'MONTH', VITE_VIETMAP_TILEMAP_KEY: '',
 }, 'vite.log');
 for (const url of ['http://localhost:5193/health/live', 'http://localhost:5174']) {
   let ready = false;

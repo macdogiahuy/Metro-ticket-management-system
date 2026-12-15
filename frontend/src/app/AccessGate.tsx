@@ -14,18 +14,18 @@ type AccessGateProps = {
 
 export function AccessGate({ roles, children }: AccessGateProps) {
   const location = useLocation();
-  const { accessToken, user, setUser, clearSession } = useSessionStore();
+  const { accessToken, user, sessionVersion, setUser, clearSession } = useSessionStore();
   const profileQuery = useQuery({
-    queryKey: queryKeys.session,
-    queryFn: async () => (await apiClient.get<SessionUser>('/api/v1/auth/me')).data,
+    queryKey: [...queryKeys.session, sessionVersion],
+    queryFn: async ({ signal }) => (await apiClient.get<SessionUser>('/api/v1/auth/me', { signal })).data,
     enabled: Boolean(accessToken) && !user,
     retry: false,
   });
   const resolvedUser = user ?? profileQuery.data ?? null;
 
   useEffect(() => {
-    if (profileQuery.data && !user) setUser(profileQuery.data);
-  }, [profileQuery.data, setUser, user]);
+    if (accessToken && profileQuery.data && !user) setUser(profileQuery.data);
+  }, [accessToken, profileQuery.data, setUser, user]);
 
   if (!accessToken) {
     return <Navigate to="/login" replace state={{ returnTo: `${location.pathname}${location.search}` }} />;

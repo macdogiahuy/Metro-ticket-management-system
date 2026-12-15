@@ -9,7 +9,7 @@ public sealed record TicketDetail(TicketView Ticket, IReadOnlyList<TripHint> Tri
 public sealed record OrderHistoryItem(Guid Id, string Code, int Version, string Status,
     long TotalMinor, string Currency, DateTime CreatedAt, DateTime? PaidAt,
     DateTime? FreeConfirmedAt, DateTime? IssuedAt, string? BeneficiaryName, string ProductType,
-    IReadOnlyList<OrderVersionView> Versions);
+    IReadOnlyList<OrderVersionView> Versions, bool CanCancel = false);
 public sealed record OrderVersionView(int Version, string Status, string ProductType, DateOnly? ServiceDate,
     long TotalMinor, string? EligibilityGroup);
 public sealed record RefundHistoryItem(Guid Id, long AmountMinor, string Status);

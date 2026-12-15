@@ -13,7 +13,12 @@ public sealed partial class GateEndpointsTests
     {
         using var staff=await AccountAsync("StationStaff"); using var holder=await AccountAsync(); var n=await NetworkAsync(staff); var t=await Issue(n,holder);
         var entered=await Scan(staff,n,Entry(n,t.Qr));
-        var wrong=Exit(n,t.Qr) with{StationId=n.C}; var rejected=await Scan(staff,n,wrong); Assert.Equal("Deny",rejected.Decision);
+        var wrong=Exit(n,t.Qr) with{StationId=n.C,DeviceCode="BE10-C"}; var rejected=await Scan(staff,n,wrong); Assert.Equal("Deny",rejected.Decision);
+        var defaults=Assert.IsType<GateEntryContext>(Assert.Single(rejected.Passages).EntryContext);
+        Assert.Equal(n.A,defaults.StationId); Assert.Equal(n.Trip,defaults.PlannedTripId);
+        Assert.Equal((short?)0,defaults.Direction); Assert.Equal(entered.ProcessedAt,defaults.EnteredAt);
+        Assert.Equal("RECORDED_ENTRY",defaults.Source);
+        Assert.Equal(defaults,Assert.Single((await Scan(staff,n,wrong)).Passages).EntryContext);
         var r=new GateResolutionRequest(Guid.NewGuid(),wrong.RequestId,"CLOSE_JOURNEY",n.C,"Verified wrong exit","case-wrong-exit",true);
         Assert.Equal(HttpStatusCode.BadRequest,(await Resolve(staff,n,r with{IdentityVerified=false})).StatusCode);
         var resolved=await Resolve(staff,n,r); Assert.Equal(HttpStatusCode.OK,resolved.StatusCode);
@@ -32,7 +37,10 @@ public sealed partial class GateEndpointsTests
     public async Task Missing_entry_needs_proven_time_and_context_and_escalation_never_grants_passage()
     {
         using var staff=await AccountAsync("StationStaff"); using var holder=await AccountAsync(); var n=await NetworkAsync(staff); var t=await Issue(n,holder);
-        var exit=Exit(n,t.Qr); Assert.Equal("Deny",(await Scan(staff,n,exit)).Decision);
+        var exit=Exit(n,t.Qr); var denied=await Scan(staff,n,exit); Assert.Equal("Deny",denied.Decision);
+        var defaults=Assert.IsType<GateEntryContext>(Assert.Single(denied.Passages).EntryContext);
+        Assert.Equal(n.A,defaults.StationId); Assert.Equal("TICKET_ORIGIN",defaults.Source);
+        Assert.Null(defaults.PlannedTripId); Assert.Null(defaults.Direction); Assert.Null(defaults.EnteredAt);
         var support=new GateResolutionRequest(Guid.NewGuid(),exit.RequestId,"ESCALATE",n.B,"Need more evidence","case-open",false);
         var escalated=await Resolve(staff,n,support); Assert.Equal("NEEDS_ADMIN_SUPPORT",(await escalated.Content.ReadFromJsonAsync<GateResult>())!.ReasonCode);
         Assert.Equal(0L,await Sql("SELECT count(*) FROM metro.journeys WHERE ticket_id=@id",("id",t.Id)));

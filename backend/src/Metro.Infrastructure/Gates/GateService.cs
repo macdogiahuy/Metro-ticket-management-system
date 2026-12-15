@@ -63,6 +63,7 @@ public sealed partial class GateService(ApplicationDbContext db) : IGateService
     {
         if (await s.Scalar("SELECT EXISTS(SELECT 1 FROM metro.stations WHERE operator_id=@op AND id=@id)", ct, ("id", r.StationId)) is not true)
             throw new GateException("GATE_STATION_NOT_FOUND", 404);
+        await RequireDevice(s, r, ct);
         if (r.PlannedTripId is not null && await s.Scalar("SELECT EXISTS(SELECT 1 FROM metro.planned_trips WHERE operator_id=@op AND id=@id)", ct, ("id", r.PlannedTripId)) is not true)
             throw new GateException("GATE_TRIP_NOT_FOUND", 404);
         var tokens = r.QrTokens.Select(TicketQrCodec.Read).ToArray();
@@ -110,6 +111,9 @@ public sealed partial class GateService(ApplicationDbContext db) : IGateService
         foreach (var t in tickets)
         {
             var journey = journeys.SingleOrDefault(j => j.Ticket == t.Id);
+            GateEntryContext? entryContext = journey is not null
+                ? new(journey.EntryStation, journey.EntryTrip, journey.Direction, journey.EnteredAt)
+                : t.Origin is Guid origin ? new(origin, null, null, null, "TICKET_ORIGIN") : null;
             Guid? jid = journey?.Id;
             var eventId = Guid.NewGuid();
             if (denial is null)
@@ -117,11 +121,12 @@ public sealed partial class GateService(ApplicationDbContext db) : IGateService
                 jid = r.Action == "ENTRY" ? ids[t.Id] : journey!.Id;
                 await Change(s, r.RequestId, t, jid.Value, r.Action, r.StationId, r.PlannedTripId, r.Direction,
                     tickets.Count == 2 ? ids[tickets.Single(v => v.Id != t.Id).Id] : null, ct);
+                if (r.Action == "ENTRY") entryContext = new(r.StationId, r.PlannedTripId, r.Direction, s.Now);
             }
             await Event(s, r.RequestId, eventId, t, jid, r.Action == "ENTRY" ? "TAP_IN" : "TAP_OUT",
                 r.StationId, r.DeviceCode, denial is null ? "ALLOW" : "DENY", denial ?? "PASSAGE_RECORDED",
                 r.PlannedTripId, r.Direction, null, ct);
-            passages.Add(new(t.Id, jid, eventId));
+            passages.Add(new(t.Id, jid, eventId, entryContext));
         }
         var result = new GateResult(r.RequestId, denial is null ? "Allow" : "Deny", denial ?? "PASSAGE_RECORDED", s.Now, passages);
         await s.Save(r.RequestId, r, result, "SCAN", ct);

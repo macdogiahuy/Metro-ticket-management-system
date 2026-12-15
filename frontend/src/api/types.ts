@@ -141,6 +141,7 @@ export type TripSuggestionResponse = {
 };
 export type OrderHistoryItem = {
   id: string; code: string; version: number; status: string;
+  canCancel?: boolean;
   totalMinor: number; currency: string; createdAt: string; paidAt: string | null; freeConfirmedAt: string | null;
   issuedAt: string | null; beneficiaryName: string | null; productType: string;
   versions: Array<{ version: number; status: string; productType: string; serviceDate: string | null;
@@ -193,11 +194,26 @@ export type EligibilityEvidenceItem = {
   attachments?: EligibilityAttachmentItem[];
   decisions?: EligibilityDecisionItem[];
 };
+export type GateEntryContext = {
+  stationId?: string | null; plannedTripId?: string | null; direction?: number | null;
+  enteredAt?: string | null; source?: 'RECORDED_ENTRY' | 'TICKET_ORIGIN';
+};
 export type GateScanResult = {
   requestId: string; decision: 'Allow' | 'Deny' | 'Pending' | string;
   reasonCode?: string | null; processedAt?: string;
-  passages?: Array<{ ticketId?: string; ticketCode?: string; status?: string }>;
+  passages?: Array<{ ticketId?: string; ticketCode?: string; status?: string; entryContext?: GateEntryContext | null }>;
 };
+export type GateDevice = {
+  id: string; stationId: string; code: string; name: string;
+  gateAction: 'ENTRY' | 'EXIT' | 'BOTH'; isSimulated: boolean;
+};
+export type GateDeviceList = { items: GateDevice[] };
+export type GateBoardingTrip = {
+  id: string; stationId: string; tripCode: string; lineCode: string; direction: 0 | 1;
+  plannedDepartureAt: string; destinationStationName: string;
+  loadStatus: 'AVAILABLE' | 'FULL' | 'NO_DATA' | 'NO_LIMIT'; isSimulated: boolean;
+};
+export type GateBoardingTripList = { items: GateBoardingTrip[] };
 export type GateTicketLookup = {
   ticketId: string; ticketCode: string; status: string; productType?: string;
   effectiveFrom?: string | null; expiresAt?: string | null;

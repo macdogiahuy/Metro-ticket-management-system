@@ -352,14 +352,25 @@ public sealed class BookingService(ApplicationDbContext db, IOperatorContext sco
         return (version, item, consent);
     }
 
-    private async Task<DateOnly> RequireActiveAsync(string userId, CancellationToken ct)
+    private Task<DateOnly?> ActiveBirthDateAsync(string userId, CancellationToken ct) =>
+        (from profile in db.UserProfiles
+         join user in db.Users on profile.UserId equals user.Id
+         where profile.UserId == userId && profile.Status == "ACTIVE" && user.EmailConfirmed &&
+             (user.LockoutEnd == null || user.LockoutEnd <= time.GetUtcNow())
+         select (DateOnly?)profile.BirthDate).SingleOrDefaultAsync(ct);
+
+    private async Task<DateOnly> RequireActiveAsync(string userId, CancellationToken ct) =>
+        await ActiveBirthDateAsync(userId, ct) ?? throw new BookingException("BOOKING_ACCOUNT_INELIGIBLE", 403);
+
+    internal async Task<HashSet<Guid>> CancellableOrderIdsAsync(string actor, IReadOnlyList<Order> orders, CancellationToken ct)
     {
-        var birthDate = await (from profile in db.UserProfiles
-            join user in db.Users on profile.UserId equals user.Id
-            where profile.UserId == userId && profile.Status == "ACTIVE" && user.EmailConfirmed &&
-                (user.LockoutEnd == null || user.LockoutEnd <= time.GetUtcNow())
-            select (DateOnly?)profile.BirthDate).SingleOrDefaultAsync(ct);
-        return birthDate ?? throw new BookingException("BOOKING_ACCOUNT_INELIGIBLE", 403);
+        var now = time.GetUtcNow();
+        var candidates = orders.Where(order => order.PayerUserId == actor && IsBooking(order.FareSnapshot) &&
+            BookingRules.EditabilityError(order.Status, order.CreatedAt, order.ServiceDate, now) is null &&
+            order.PaidAt is null && order.FreeConfirmedAt is null).Select(order => order.Id).ToArray();
+        if (candidates.Length == 0 || await ActiveBirthDateAsync(actor, ct) is null) return [];
+        var blocked = await paymentGuard.OrdersWithUnresolvedPaymentsAsync(candidates, ct);
+        return candidates.Where(id => !blocked.Contains(id)).ToHashSet();
     }
 
     private static void RequireBuyer(Order order, string actor)
@@ -376,10 +387,8 @@ public sealed class BookingService(ApplicationDbContext db, IOperatorContext sco
     private async Task RequireEditableAsync(Order order, int version, DateTimeOffset now, CancellationToken ct)
     {
         if (order.OrderVersion != version) throw new BookingException("ORDER_VERSION_CONFLICT", 409);
-        if (order.Status is not ("DRAFT" or "PENDING_PAYMENT"))
-            throw new BookingException("BOOKING_ALREADY_STARTED_OR_CLOSED", 409);
-        if (BookingRules.Deadline(order.CreatedAt, order.ServiceDate) <= now)
-            throw new BookingException("BOOKING_EXPIRED", 409);
+        var error = BookingRules.EditabilityError(order.Status, order.CreatedAt, order.ServiceDate, now);
+        if (error is not null) throw new BookingException(error, 409);
         await paymentGuard.RequireNoUnresolvedAttemptAsync(order, ct);
     }
 

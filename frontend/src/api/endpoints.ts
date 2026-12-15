@@ -1,16 +1,17 @@
 import apiClient, { createIdempotencyKey, toApiProblem } from '../lib/axios';
 import type {
-  FareQuoteResponse, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapGeometry, MetroMapLine, MetroMapResponse,
+  FareQuoteResponse, GateBoardingTripList, GateDeviceList, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapGeometry, MetroMapLine, MetroMapResponse,
   MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
   StationCatalogResponse, TicketDetail, TicketPage, TokenResult, UpsertLineGeometryRequest,
 } from './types';
 
 const operatorCode = import.meta.env.VITE_OPERATOR_CODE?.trim() || undefined;
 
-function withOperator(params: Record<string, string | number | undefined> = {}) {
+function withOperator(params: Record<string, string | number | undefined> = {}, explicitOperatorCode?: string) {
   const result: Record<string, string | number> = {};
   for (const [key, value] of Object.entries(params)) if (value !== undefined && value !== '') result[key] = value;
-  if (operatorCode) result.operatorCode = operatorCode;
+  const selectedOperator = explicitOperatorCode || operatorCode;
+  if (selectedOperator) result.operatorCode = selectedOperator;
   return { params: result };
 }
 
@@ -182,13 +183,17 @@ export const profileApi = {
 };
 
 export const gateApi = {
-  scan: (requestId: string, body: Record<string, unknown>) =>
-    unwrap<GateScanResult>(apiClient.post('/api/v1/gate/scans', { requestId, ...body }, { ...withOperator(), ...idemHeaders('gate-scan', requestId) })),
-  getScan: (requestId: string) => unwrap<GateScanResult>(apiClient.get(`/api/v1/gate/scans/${requestId}`, withOperator())),
-  resolve: (requestId: string, body: Record<string, unknown>) =>
-    unwrap<GateScanResult>(apiClient.post('/api/v1/gate/resolutions', { requestId, ...body }, { ...withOperator(), ...idemHeaders('gate-res', requestId) })),
-  lookup: (body: { ticketCode?: string; phone?: string; reason: string }) =>
-    unwrap<GateTicketLookup>(apiClient.post('/api/v1/gate/lookup', body, withOperator())),
+  boardingTrips: (stationId: string, explicitOperatorCode?: string) =>
+    unwrap<GateBoardingTripList>(apiClient.get('/api/v1/gate/trips', withOperator({ stationId }, explicitOperatorCode))),
+  devices: (stationId: string, action: 'ENTRY' | 'EXIT', explicitOperatorCode?: string) =>
+    unwrap<GateDeviceList>(apiClient.get('/api/v1/gate/devices', withOperator({ stationId, action }, explicitOperatorCode))),
+  scan: (requestId: string, body: Record<string, unknown>, explicitOperatorCode?: string) =>
+    unwrap<GateScanResult>(apiClient.post('/api/v1/gate/scans', { requestId, ...body }, { ...withOperator({}, explicitOperatorCode), ...idemHeaders('gate-scan', requestId) })),
+  getScan: (requestId: string, explicitOperatorCode?: string) => unwrap<GateScanResult>(apiClient.get(`/api/v1/gate/scans/${requestId}`, withOperator({}, explicitOperatorCode))),
+  resolve: (requestId: string, body: Record<string, unknown>, explicitOperatorCode?: string) =>
+    unwrap<GateScanResult>(apiClient.post('/api/v1/gate/resolutions', { requestId, ...body }, { ...withOperator({}, explicitOperatorCode), ...idemHeaders('gate-res', requestId) })),
+  lookup: (body: { ticketCode?: string; phone?: string; qrToken?: string; reason: string }, explicitOperatorCode?: string) =>
+    unwrap<GateTicketLookup>(apiClient.post('/api/v1/gate/lookup', body, withOperator({}, explicitOperatorCode))),
   escalations: (page = 1) =>
     unwrap<PagedResult<GateEscalationItem>>(apiClient.get('/api/v1/gate/escalations', withOperator({ page, pageSize: 20 }))),
   createQrChallenge: (ticketId: string, body: GateQrChallengeRequest) =>

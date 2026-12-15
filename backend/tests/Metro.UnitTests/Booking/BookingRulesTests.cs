@@ -5,6 +5,20 @@ namespace Metro.UnitTests.Booking;
 
 public sealed class BookingRulesTests
 {
+    [Fact]
+    public void Editability_ends_at_the_exact_deadline_and_rejects_closed_states()
+    {
+        var created = new DateTimeOffset(2026, 12, 15, 16, 0, 0, TimeSpan.Zero);
+        var day = new DateOnly(2026, 12, 15);
+        var deadline = BookingRules.Deadline(created, day);
+        Assert.Null(BookingRules.EditabilityError("DRAFT", created, day, deadline.AddTicks(-1)));
+        Assert.Null(BookingRules.EditabilityError("PENDING_PAYMENT", created, day, deadline.AddTicks(-1)));
+        Assert.Equal("BOOKING_EXPIRED", BookingRules.EditabilityError("DRAFT", created, day, deadline));
+        Assert.Equal("BOOKING_EXPIRED", BookingRules.EditabilityError("DRAFT", created, null, created.AddHours(24)));
+        foreach (var status in new[] { "PAID", "PENDING_ISSUE", "ISSUED", "CANCELLED", "EXPIRED" })
+            Assert.Equal("BOOKING_ALREADY_STARTED_OR_CLOSED", BookingRules.EditabilityError(status, created, day, created));
+    }
+
     [Theory]
     [InlineData(7, true)]
     [InlineData(8, false)]
