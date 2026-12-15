@@ -176,6 +176,51 @@ describe('FE-05 tickets connected to backend contracts', () => {
 });
 
 describe('FE-05 order and payment histories', () => {
+  it('only offers cancellation when the backend allows it and refreshes after a confirmed cancellation', async () => {
+    const draft = { ...order, status: 'DRAFT', paidAt: null, freeConfirmedAt: null, issuedAt: null, canCancel: true };
+    let cancelled = false;
+    respond = (config) => {
+      if (config.method === 'post') {
+        expect(config.url).toBe(`/api/v1/orders/${draft.id}/cancel`);
+        expect(JSON.parse(config.data)).toEqual({ orderVersion: draft.version });
+        expect(config.headers.get('Idempotency-Key')).toBeTruthy();
+        cancelled = true;
+        return { id: draft.id, status: 'CANCELLED', orderVersion: draft.version };
+      }
+      return page([
+        { ...draft, status: cancelled ? 'CANCELLED' : 'DRAFT', canCancel: !cancelled },
+        { ...draft, id: 'blocked', code: 'BLOCKED', canCancel: false },
+        { ...order, id: 'paid', code: 'PAID', canCancel: false },
+      ]);
+    };
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    mount(<HistoryWorkspace mode="orders" />);
+    const button = await screen.findByRole('button', { name: 'Hủy đơn' });
+    expect(screen.getAllByRole('button', { name: 'Hủy đơn' })).toHaveLength(1);
+    fireEvent.click(button);
+    expect(requests.every((request) => request.method === 'get')).toBe(true);
+    fireEvent.click(button);
+    expect(confirm).toHaveBeenCalledWith(`Bạn muốn hủy đơn ${draft.code}?`);
+    expect(await screen.findByRole('status')).toHaveTextContent('Đã hủy đơn hàng.');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Hủy đơn' })).not.toBeInTheDocument());
+    expect(requests.filter((request) => request.method === 'post')).toHaveLength(1);
+    expect(screen.getByRole('rowheader', { name: draft.code }).closest('tr')).toHaveTextContent('Đã hủy');
+  });
+
+  it('refreshes cancellation eligibility when the order changes before the cancel request completes', async () => {
+    let allowed = true;
+    respond = (config) => {
+      if (config.method === 'post') { allowed = false; return reject(config, 409); }
+      return page([{ ...order, status: 'DRAFT', canCancel: allowed }]);
+    };
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mount(<HistoryWorkspace mode="orders" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hủy đơn' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Đơn đã thay đổi hoặc không còn đủ điều kiện hủy');
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Hủy đơn' })).not.toBeInTheDocument());
+    expect(requests.filter((request) => request.method === 'post')).toHaveLength(1);
+  });
+
   it('renders the order code, version history and free confirmation separately from paid time', async () => {
     mount(<HistoryWorkspace mode="orders" />);
     expect(await screen.findByRole('rowheader', { name: order.code })).toBeInTheDocument();

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { bookingApi, paymentApi } from '../../api/endpoints';
 import type { OrderHistoryItem, PaymentHistoryItem } from '../../api/types';
 import { useSessionStore } from '../../app/session-store';
@@ -31,7 +31,7 @@ function HistoryFrame({ title, children, filter, refresh, busy }: {
   return <section className="page-wrap workspace-page fe05-page">
     <div className="eyebrow">HÀNH KHÁCH · LỊCH SỬ</div>
     <div className="fe05-heading"><h1>{title}</h1>
-      <button type="button" className="button button-secondary" disabled={busy} onClick={refresh}>Làm mới</button>
+      <button type="button" className="button button-primary" disabled={busy} onClick={refresh}>Làm mới</button>
     </div>
     {filter}{children}
   </section>;
@@ -39,10 +39,32 @@ function HistoryFrame({ title, children, filter, refresh, busy }: {
 
 function OrdersHistory() {
   const userId = useSessionStore((state) => state.user?.userId);
+  const queryClient = useQueryClient();
+  const [notice, setNotice] = useState('');
   const { page, setPage, filters, apply } = useHistoryFilters();
   const orders = useQuery({ queryKey: ['fe05', userId, 'orders', page, filters],
     queryFn: ({ signal }) => bookingApi.listOrders(page, filters, signal), enabled: Boolean(userId), staleTime: 0 });
+  const cancel = useMutation({
+    mutationFn: ({ order }: { order: OrderHistoryItem; actor: string | undefined }) => bookingApi.cancelOrder(order.id, order.version),
+    retry: false,
+    onMutate: () => setNotice(''),
+    onSuccess: () => setNotice('Đã hủy đơn hàng.'),
+    onError: (error: { status?: number; code?: string }) => {
+      if (error.status === 409) {
+        setNotice('Đơn đã thay đổi hoặc không còn đủ điều kiện hủy. Vui lòng kiểm tra trạng thái mới nhất.');
+      } else if (error.status === 401 || error.status === 403) {
+        setNotice('Bạn không có quyền hủy đơn này hoặc phiên đăng nhập đã hết hạn.');
+      } else {
+        setNotice('Chưa xác nhận được kết quả hủy. Vui lòng làm mới danh sách trước khi thử lại.');
+      }
+    },
+    onSettled: async (_data, _error, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['fe05', variables.actor, 'orders'] });
+      await queryClient.invalidateQueries({ queryKey: ['orders', 'consents'] });
+    },
+  });
   return <HistoryFrame title="Lịch sử đơn hàng" busy={orders.isFetching} refresh={() => { void orders.refetch(); }} filter={<HistoryFilter apply={apply} />}>
+    {notice && <p role={cancel.isError ? 'alert' : 'status'}>{notice}</p>}
     {orders.isPending ? <ResourceState status="loading" title="Đang tải đơn hàng" />
       : orders.isError ? <LoadError error={orders.error} retry={() => { void orders.refetch(); }} />
       : !orders.data.items.length ? <ResourceState status="empty" title="Chưa có đơn hàng trong khoảng ngày đã chọn" />
@@ -50,7 +72,17 @@ function OrdersHistory() {
         <thead><tr><th scope="col">Mã đơn</th><th scope="col">Loại vé</th><th scope="col">Số tiền</th><th scope="col">Trạng thái</th><th scope="col">Ngày tạo (UTC+7)</th><th scope="col">Lịch sử điều chỉnh</th></tr></thead>
         <tbody>{orders.data.items.map((order) => <tr key={order.id}>
           <th scope="row">{order.code}</th><td>{productLabel(order.productType)}</td><td>{money(order.totalMinor, order.currency)}</td>
-          <td><StatusBadge value={order.status} /></td><td>{dateTime(order.createdAt)}</td><td><OrderDetails order={order} /></td>
+          <td><StatusBadge value={order.status} /></td><td>{dateTime(order.createdAt)}</td><td>
+            <OrderDetails order={order} />
+            {order.canCancel === true && <div className="fe05-actions">
+              <button type="button" className="button button-primary" disabled={cancel.isPending}
+                onClick={() => {
+                  if (window.confirm(`Bạn muốn hủy đơn ${order.code}?`)) cancel.mutate({ order, actor: userId });
+                }}>
+                {cancel.isPending && cancel.variables?.order.id === order.id ? 'Đang hủy…' : 'Hủy đơn'}
+              </button>
+            </div>}
+          </td>
         </tr>)}</tbody>
       </table></div>}
     {orders.isSuccess && <Pager page={orders.data.page} pageSize={orders.data.pageSize} total={orders.data.total} onChange={setPage} busy={orders.isFetching} />}

@@ -399,7 +399,7 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/v1/fares/quote?productCode=DEMO-SINGLE&originStationId={{originStationId}}&destinationStationId={{destinationStationId}}&eligibilityGroup=ORDINARY&operatorCode={{operatorCode}}"
+            "url": "{{baseUrl}}/api/v1/fares/quote?productCode=SINGLE_TRIP&originStationId={{originStationId}}&destinationStationId={{destinationStationId}}&eligibilityGroup=ORDINARY&operatorCode={{operatorCode}}"
           }
         }
       ]

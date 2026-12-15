@@ -16,7 +16,7 @@ function Brand() {
 
 function Navigation({ kind, close }: { kind: ShellKind; close?: () => void }) {
   return <nav className="side-nav" aria-label={`Điều hướng ${shellTitle[kind]}`}>
-    <span className="nav-section-title">{kind === 'admin' ? 'QUẢN LÝ HỆ THỐNG' : kind === 'staff' ? 'VẬN HÀNH NHÀ GA' : 'KHÔNG GIAN CỦA BẠN'}</span>{navigation[kind].map(([label, path]) => { const Icon = navigationIcons[path] ?? TeamOutlined; return <NavLink key={path} to={path} onClick={close} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}><Icon aria-hidden="true" /><span>{label}</span></NavLink>; })}
+    <span className="nav-section-title">{kind === 'admin' ? 'QUẢN LÝ HỆ THỐNG' : kind === 'staff' ? 'VẬN HÀNH NHÀ GA' : 'KHÔNG GIAN CỦA BẠN'}</span>{navigation[kind].map(([label, path]) => { const Icon = navigationIcons[path] ?? TeamOutlined; return <NavLink key={path} to={path} end={path === '/staff/gate'} onClick={close} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}><Icon aria-hidden="true" /><span>{label}</span></NavLink>; })}
   </nav>;
 }
 
@@ -28,19 +28,21 @@ export function AppShell({ kind }: { kind: ShellKind }) {
   const refreshToken = useSessionStore((state) => state.refreshToken);
   const clearSession = useSessionStore((state) => state.clearSession);
   const currentPath = useLocation().pathname;
-  const pageTitle = navigation[kind].find(([, path]) => currentPath === path || currentPath.startsWith(`${path}/`))?.[0] ?? shellTitle[kind];
+  const activePage = navigation[kind].find(([, path]) => currentPath === path)
+    ?? navigation[kind].find(([, path]) => currentPath.startsWith(`${path}/`));
+  const pageTitle = activePage?.[0] ?? shellTitle[kind];
 
   const handleLogout = async () => {
     setLoggingOut(true);
+    clearSession();
+    setOpen(false);
+    navigate('/login', { replace: true, state: null });
     try {
       if (refreshToken) await authApi.logout(refreshToken);
     } catch {
       // UC03: Expired/invalid server sessions still transition the UI to logged-out state.
     } finally {
-      clearSession();
       setLoggingOut(false);
-      setOpen(false);
-      navigate('/login', { replace: true });
     }
   };
 

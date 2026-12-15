@@ -125,7 +125,10 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
     it('returns SINGLE_TRIP metadata without calling /api/v1/fares/quote before stations are chosen', async () => {
       vi.stubEnv('VITE_PRODUCT_CODE_SINGLE', 'SINGLE_TRIP');
       vi.stubEnv('VITE_PRODUCT_CODE_DAY', '');
+      vi.stubEnv('VITE_PRODUCT_CODE_WEEK', '');
+      vi.stubEnv('VITE_PRODUCT_CODE_WEEKLY', '');
       vi.stubEnv('VITE_PRODUCT_CODE_MONTHLY', '');
+      vi.stubEnv('VITE_PRODUCT_CODE_MONTH', '');
       const getSpy = vi.spyOn(apiClient, 'get');
 
       const products = await fetchTicketProducts();
@@ -138,6 +141,7 @@ describe('FE-04 Booking & Payment Flow Tests', () => {
         type: 'SINGLE_TRIP',
       });
     });
+
   });
 
   describe('OrderConfirmStep', () => {

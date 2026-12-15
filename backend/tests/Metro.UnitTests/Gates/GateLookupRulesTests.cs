@@ -19,11 +19,16 @@ public sealed class GateLookupRulesTests
     {
         GateLookupRules.Validate(new GateLookupRequest("T-1", "Counter support"));
         GateLookupRules.Validate(new GateLookupRequest("", "Counter support", "0912345678"));
+        GateLookupRules.Validate(new GateLookupRequest(null, "Counter support", QrToken: "M1.test"));
         Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest("", "Counter support")));
         Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest("T-1", "Counter support", "0912345678")));
         Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest("T-1", "")));
         Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest("", "Support", "123")));
         Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest(new string('x', 61), "Support")));
+        Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest("T-1", "Support", QrToken: "M1.test")));
+        Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest(null, "Support", "0912345678", "M1.test")));
+        Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest(null, "Support", QrToken: new string('x', 513))));
+        Assert.Throws<GateException>(() => GateLookupRules.Validate(new GateLookupRequest(null, "Support", QrToken: "M1.\ntest")));
     }
 
     [Fact]

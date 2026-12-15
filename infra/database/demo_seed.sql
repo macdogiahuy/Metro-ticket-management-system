@@ -41,6 +41,7 @@ ON CONFLICT (code) DO NOTHING;
 
 -- Public station names/order are shared with the incremental demo refresh.
 \ir seeds/hanoi_demo_network.sql
+\ir seeds/gate_demo_devices.sql
 
 INSERT INTO metro.service_calendars (id, operator_id, code, name, day_type, days_of_week, effective_from, status, created_by_user_id) VALUES
     ('40000000-0000-0000-0000-000000000018', '10000000-0000-0000-0000-000000000018', 'DEMO-WEEKDAY', 'Demo weekday service', 'WEEKDAY', ARRAY[1,2,3,4,5]::smallint[], DATE '2026-01-01', 'DRAFT', 'demo-admin')
@@ -85,7 +86,15 @@ ON CONFLICT(operator_id,planned_trip_id,station_id) DO UPDATE
 SET sequence_no=EXCLUDED.sequence_no,planned_arrival_at=EXCLUDED.planned_arrival_at,planned_departure_at=EXCLUDED.planned_departure_at;
 
 INSERT INTO metro.ticket_products (id, operator_id, code, name, product_type, expiry_rule, created_by_user_id) VALUES
-    ('70000000-0000-0000-0000-000000000018', '10000000-0000-0000-0000-000000000018', 'DEMO-SINGLE', 'Demo single journey', 'SINGLE_TRIP', 'SINGLE_JOURNEY', 'demo-admin')
+    ('70000000-0000-0000-0000-000000000018', '10000000-0000-0000-0000-000000000018', 'SINGLE_TRIP', 'Vé lượt', 'SINGLE_TRIP', 'SINGLE_JOURNEY', 'demo-admin')
+ON CONFLICT (operator_id, code) DO NOTHING;
+
+INSERT INTO metro.ticket_products
+    (operator_id, code, name, product_type, duration_value, duration_unit, expiry_rule, created_by_user_id)
+VALUES
+    ('10000000-0000-0000-0000-000000000018', 'DAY', 'Vé ngày', 'DAY', 1, 'DAY', 'NEXT_LOCAL_MIDNIGHT', 'demo-admin'),
+    ('10000000-0000-0000-0000-000000000018', 'WEEK', 'Vé tuần', 'WEEK', 7, 'DAY', 'NEXT_LOCAL_MIDNIGHT', 'demo-admin'),
+    ('10000000-0000-0000-0000-000000000018', 'MONTH', 'Vé tháng', 'MONTH', 30, 'DAY', 'NEXT_LOCAL_MIDNIGHT', 'demo-admin')
 ON CONFLICT (operator_id, code) DO NOTHING;
 
 INSERT INTO metro.fare_policy_versions (id, operator_id, code, version, scope_key, status, currency, effective_from, created_by_user_id) VALUES
@@ -94,13 +103,23 @@ ON CONFLICT (operator_id, code) DO NOTHING;
 
 INSERT INTO metro.fare_matrix_entries (operator_id, fare_policy_version_id, ticket_product_id, line_id, origin_station_id, destination_station_id, payment_channel, eligibility_group, amount_minor)
 SELECT '10000000-0000-0000-0000-000000000018', fp.id, tp.id, l.id, o.id, d.id, 'ANY', 'ORDINARY', 10000 + abs(ds.sequence_no - os.sequence_no) * 5000
-FROM metro.fare_policy_versions fp JOIN metro.ticket_products tp ON tp.operator_id = fp.operator_id AND tp.code = 'DEMO-SINGLE'
+FROM metro.fare_policy_versions fp JOIN metro.ticket_products tp ON tp.operator_id = fp.operator_id AND tp.code = 'SINGLE_TRIP'
 JOIN metro.lines l ON l.operator_id = fp.operator_id AND l.code IN ('HN-2A','HN-3')
 JOIN metro.line_stations os ON os.operator_id = l.operator_id AND os.line_id = l.id AND os.direction = 0
 JOIN metro.line_stations ds ON ds.operator_id = l.operator_id AND ds.line_id = l.id AND ds.direction = os.direction AND ds.sequence_no <> os.sequence_no
 JOIN metro.stations o ON o.operator_id = os.operator_id AND o.id = os.station_id
 JOIN metro.stations d ON d.operator_id = ds.operator_id AND d.id = ds.station_id
 WHERE fp.code = 'DEMO-FARE'
+ON CONFLICT DO NOTHING;
+
+-- BR-017 reference prices for the four-product SRS catalog.
+INSERT INTO metro.fare_matrix_entries
+    (operator_id, fare_policy_version_id, ticket_product_id, payment_channel, eligibility_group, amount_minor)
+SELECT fp.operator_id, fp.id, tp.id, 'ANY', 'ORDINARY', price.amount_minor
+FROM (VALUES ('DAY', 30000), ('WEEK', 150000), ('MONTH', 500000)) AS price(code, amount_minor)
+JOIN metro.ticket_products tp ON tp.code = price.code
+JOIN metro.fare_policy_versions fp ON fp.operator_id = tp.operator_id
+WHERE fp.operator_id = '10000000-0000-0000-0000-000000000018' AND fp.code = 'DEMO-FARE'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO metro.operator_accounts (id, operator_id, user_id, account_type, status, mfa_required) VALUES

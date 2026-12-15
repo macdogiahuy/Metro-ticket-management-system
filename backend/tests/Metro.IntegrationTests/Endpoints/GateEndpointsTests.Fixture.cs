@@ -52,6 +52,8 @@ public sealed partial class GateEndpointsTests(MetroWebApplicationFactory factor
             INSERT INTO metro.operators(id,code,name) VALUES(@op,@code,'BE10 fixture');
             INSERT INTO metro.operator_accounts(operator_id,user_id,account_type,mfa_required) VALUES(@op,@staff,'STAFF',true);
             INSERT INTO metro.stations(id,operator_id,code,name) VALUES(@a,@op,'A','Origin'),(@b,@op,'B','Destination'),(@c,@op,'C','Other');
+            INSERT INTO metro.gate_devices(operator_id,station_id,code,name,is_simulated)
+              VALUES(@op,@a,'BE10-A','Fixture A',true),(@op,@b,'BE10-B','Fixture B',true),(@op,@c,'BE10-C','Fixture C',true);
             INSERT INTO metro.lines(id,operator_id,code,name) VALUES(@line,@op,'L','Line');
             INSERT INTO metro.line_stations(operator_id,line_id,station_id,direction,sequence_no,distance_from_origin_m)
               VALUES(@op,@line,@a,0,1,0),(@op,@line,@b,0,2,1000),(@op,@line,@c,0,3,2000);
@@ -114,8 +116,8 @@ public sealed partial class GateEndpointsTests(MetroWebApplicationFactory factor
         return (id,codec.Token(n.Op,reference,credential,1,codec.ActiveKeyId));
     }
     private static string Url(Network n,string path) => $"/api/v1/gate/{path}?operatorCode={n.Code}";
-    private static GateScanRequest Entry(Network n, params string[] tokens) => new(Guid.NewGuid(),"ENTRY",n.A,n.Trip,0,tokens,"BE10_BROWSER",tokens.Length==2);
-    private static GateScanRequest Exit(Network n, params string[] tokens) => new(Guid.NewGuid(),"EXIT",n.B,null,null,tokens,"BE10_BROWSER",tokens.Length==2);
+    private static GateScanRequest Entry(Network n, params string[] tokens) => new(Guid.NewGuid(),"ENTRY",n.A,n.Trip,0,tokens,"BE10-A",tokens.Length==2);
+    private static GateScanRequest Exit(Network n, params string[] tokens) => new(Guid.NewGuid(),"EXIT",n.B,null,null,tokens,"BE10-B",tokens.Length==2);
     private static async Task<GateResult> Scan(Account staff,Network n,GateScanRequest r)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post,Url(n,"scans")){Content=JsonContent.Create(r)};

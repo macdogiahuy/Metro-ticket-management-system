@@ -5,6 +5,12 @@ namespace Metro.Application.Booking;
 
 public static class BookingRules
 {
+    public static string? EditabilityError(string status, DateTimeOffset createdAt, DateOnly? serviceDate, DateTimeOffset now)
+    {
+        if (status is not ("DRAFT" or "PENDING_PAYMENT")) return "BOOKING_ALREADY_STARTED_OR_CLOSED";
+        return Deadline(createdAt, serviceDate) <= now ? "BOOKING_EXPIRED" : null;
+    }
+
     public static DateTimeOffset Deadline(DateTimeOffset start, DateOnly? serviceDate)
     {
         var deadline = start.AddHours(24);

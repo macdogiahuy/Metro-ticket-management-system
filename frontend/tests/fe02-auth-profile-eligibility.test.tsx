@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import axios from 'axios';
@@ -83,6 +83,14 @@ describe('FE-02 helpers & in-memory token refresh', () => {
     expect(resolvePostLoginPath(['Passenger'], '/app/profile')).toBe('/app/profile');
     expect(resolvePostLoginPath(['Passenger'], '/admin/accounts')).toBe('/app/tickets');
     expect(resolvePostLoginPath(['Admin'], '//evil.example')).toBe('/admin');
+    expect(resolvePostLoginPath(['Passenger', 'StationStaff'], '/app/tickets')).toBe('/staff');
+    expect(resolvePostLoginPath(['Passenger', 'StationStaff'], '/staff/lookup')).toBe('/staff/lookup');
+    expect(resolvePostLoginPath(['Passenger', 'Admin'], '/staff/gate')).toBe('/admin');
+    expect(resolvePostLoginPath([], '/app/tickets')).toBe('/unauthorized');
+    expect(resolvePostLoginPath(['Passenger'], '/booking?product=DAY')).toBe('/booking?product=DAY');
+    for (const destination of ['/app/../admin/accounts', '/app/%2e%2e/admin/accounts', '/staffing', '/\\evil.example', 'https://evil.example']) {
+      expect(resolvePostLoginPath(['Passenger'], destination)).toBe('/app/tickets');
+    }
 
     const okPdf = new File(['photo'], 'student-card.png', { type: 'image/png' });
     const badExe = new File(['MZ'], 'virus.exe', { type: 'application/octet-stream' });
@@ -139,9 +147,89 @@ describe('FE-02 helpers & in-memory token refresh', () => {
       apiClient.defaults.adapter = origAdapter;
     }
   });
+
+  it.each([true, false])('keeps the new account session when an old token refresh finishes (success=%s)', async (succeeds) => {
+    useSessionStore.getState().establishSession(
+      { accessToken: 'old-access', refreshToken: 'old-refresh' },
+      { userId: 'old-user', email: 'old@example.invalid', fullName: 'Old', roles: ['Passenger'], profileStatus: 'ACTIVE' },
+    );
+    let finishRefresh: () => void = () => {};
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(() => new Promise((resolve, reject) => {
+      finishRefresh = () => succeeds
+        ? resolve({ data: { accessToken: 'stale-access', refreshToken: 'stale-refresh' } })
+        : reject(new Error('Old refresh failed'));
+    }));
+    const originalAdapter = apiClient.defaults.adapter;
+    let calls = 0;
+    apiClient.defaults.adapter = async (config) => {
+      calls++;
+      throw new axios.AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, {
+        status: 401, statusText: 'Unauthorized', headers: {}, config, data: {},
+      });
+    };
+    try {
+      const oldRequest = apiClient.get('/api/v1/me').catch((error: unknown) => error);
+      await waitFor(() => expect(postSpy).toHaveBeenCalledTimes(1));
+      useSessionStore.getState().clearSession();
+      useSessionStore.getState().establishSession(
+        { accessToken: 'staff-access', refreshToken: 'staff-refresh' },
+        { userId: 'staff-user', email: 'staff@example.invalid', fullName: 'Staff', roles: ['StationStaff'], profileStatus: 'ACTIVE' },
+      );
+      finishRefresh();
+      await oldRequest;
+      expect(useSessionStore.getState().user?.userId).toBe('staff-user');
+      expect(useSessionStore.getState().accessToken).toBe('staff-access');
+      expect(useSessionStore.getState().refreshToken).toBe('staff-refresh');
+      expect(calls).toBe(1);
+    } finally { apiClient.defaults.adapter = originalAdapter; }
+  });
 });
 
 describe('FE-02 Auth screens (UC01–UC04)', () => {
+  it.each([
+    { granted: ['Passenger'] as const, required: ['StationStaff', 'Admin'] as const, allowed: false },
+    { granted: ['Passenger'] as const, required: ['Admin'] as const, allowed: false },
+    { granted: ['StationStaff'] as const, required: ['Admin'] as const, allowed: false },
+    { granted: ['StationStaff'] as const, required: ['Passenger'] as const, allowed: false },
+    { granted: ['Passenger', 'StationStaff'] as const, required: ['Passenger'] as const, allowed: true },
+    { granted: ['StationStaff'] as const, required: ['StationStaff', 'Admin'] as const, allowed: true },
+    { granted: ['Admin'] as const, required: ['StationStaff', 'Admin'] as const, allowed: true },
+    { granted: ['Admin'] as const, required: ['Admin'] as const, allowed: true },
+    { granted: [] as const, required: ['Passenger'] as const, allowed: false },
+  ])('checks direct route access for $granted against $required', async ({ granted, required, allowed }) => {
+    useSessionStore.getState().establishSession(
+      { accessToken: 'route-access', refreshToken: 'route-refresh' },
+      { userId: 'route-user', email: 'route@example.invalid', fullName: 'Route', roles: [...granted], profileStatus: 'ACTIVE', operatorMember: true },
+    );
+    renderWithProviders(<Routes>
+      <Route path="/protected" element={<AccessGate roles={[...required]}><div>Protected workspace</div></AccessGate>} />
+      <Route path="/unauthorized" element={<div>Access denied</div>} />
+    </Routes>, ['/protected']);
+    expect(await screen.findByText(allowed ? 'Protected workspace' : 'Access denied')).toBeTruthy();
+    expect(screen.queryByText(allowed ? 'Access denied' : 'Protected workspace')).toBeNull();
+  });
+
+  it('removes private pages immediately while the logout request is still pending', async () => {
+    let finishLogout: () => void = () => {};
+    vi.spyOn(authApi, 'logout').mockImplementation(() => new Promise<void>((resolve) => { finishLogout = resolve; }));
+    useSessionStore.getState().establishSession(
+      { accessToken: 'logout-access', refreshToken: 'logout-refresh' },
+      { userId: 'logout-user', email: 'logout@example.invalid', fullName: 'Logout', roles: ['Passenger'], profileStatus: 'ACTIVE' },
+    );
+    renderWithProviders(<Routes>
+      <Route path="/login" element={<div>Signed out</div>} />
+      <Route path="/app" element={<AccessGate roles={['Passenger']}><AppShell kind="passenger" /></AccessGate>}>
+        <Route path="tickets" element={<div>Private tickets</div>} />
+      </Route>
+    </Routes>, ['/app/tickets']);
+    expect(await screen.findByText('Private tickets')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Đăng xuất/i }));
+    expect(await screen.findByText('Signed out')).toBeTruthy();
+    expect(useSessionStore.getState().accessToken).toBeNull();
+    expect(screen.queryByText('Private tickets')).toBeNull();
+    await act(async () => finishLogout());
+  });
+
   it('shows server 400 field errors on exact inputs during registration', async () => {
     vi.spyOn(authApi, 'register').mockRejectedValueOnce(
       makeApiError(400, undefined, 'Validation failed', {

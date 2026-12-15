@@ -6,12 +6,14 @@ using Metro.Application.Ticketing;
 using Metro.Domain.Entities.Passengers;
 using Metro.Domain.Entities.Tickets;
 using Metro.Infrastructure.Persistence.Context;
+using Metro.Infrastructure.Booking;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Metro.Infrastructure.Ticketing;
 
-public sealed class TicketService(ApplicationDbContext db, IOperatorContext scope, TicketQrCodec qr, TimeProvider time) : ITicketService
+public sealed class TicketService(ApplicationDbContext db, IOperatorContext scope, TicketQrCodec qr, TimeProvider time,
+    BookingService booking) : ITicketService
 {
     private async Task<Guid> ResolveAsync(string? code, CancellationToken ct)
     {
@@ -105,10 +107,12 @@ public sealed class TicketService(ApplicationDbContext db, IOperatorContext scop
         var (since, until) = HistoryWindow(fromDate, toDate);
         var query = db.Orders.AsNoTracking().Where(o => o.PayerUserId == user && o.CreatedAt >= since && o.CreatedAt < until);
         var total = await query.CountAsync(ct);
-        var items = await query.OrderByDescending(o => o.CreatedAt).ThenBy(o => o.Id).Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(o => new OrderHistoryItem(o.Id, o.OrderCode, o.OrderVersion, o.Status, o.TotalMinor, o.Currency, o.CreatedAt, o.PaidAt, o.FreeConfirmedAt, o.IssuedAt,
+        var entries = await query.OrderByDescending(o => o.CreatedAt).ThenBy(o => o.Id).Skip((page - 1) * pageSize).Take(pageSize)
+            .Select(o => new { Order = o, History = new OrderHistoryItem(o.Id, o.OrderCode, o.OrderVersion, o.Status, o.TotalMinor, o.Currency, o.CreatedAt, o.PaidAt, o.FreeConfirmedAt, o.IssuedAt,
                 o.BeneficiaryNameSnapshot, o.Items.Select(i => i.TicketProduct.ProductType).FirstOrDefault() ?? "UNKNOWN",
-                o.Versions.OrderByDescending(v => v.Version).Select(v => new OrderVersionView(v.Version, v.Status, v.TicketProduct.ProductType, v.ServiceDate, v.TotalMinor, v.EligibilityGroup)).ToList())).ToListAsync(ct);
+                o.Versions.OrderByDescending(v => v.Version).Select(v => new OrderVersionView(v.Version, v.Status, v.TicketProduct.ProductType, v.ServiceDate, v.TotalMinor, v.EligibilityGroup)).ToList(), false) }).ToListAsync(ct);
+        var cancellable = await booking.CancellableOrderIdsAsync(user, entries.Select(entry => entry.Order).ToArray(), ct);
+        var items = entries.Select(entry => entry.History with { CanCancel = cancellable.Contains(entry.Order.Id) }).ToArray();
         return new(items, page, pageSize, total);
     }
     public async Task<TicketPage<PaymentHistoryItem>> GetPaymentsAsync(string user, string? operatorCode, int page, int pageSize, DateOnly? fromDate, DateOnly? toDate, CancellationToken ct)

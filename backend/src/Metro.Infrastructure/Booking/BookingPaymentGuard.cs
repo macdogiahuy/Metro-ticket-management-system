@@ -55,9 +55,14 @@ public sealed class BookingPaymentGuard(ApplicationDbContext db)
     {
         if (order.PaidAt is not null || order.FreeConfirmedAt is not null)
             throw new BookingException("BOOKING_ALREADY_STARTED_OR_CLOSED", 409);
-        var attempts = await db.Payments.Where(p => p.OrderId == order.Id).ToListAsync(ct);
-        if (attempts.Any(p => !IsFinalNoCharge(p)))
+        if ((await OrdersWithUnresolvedPaymentsAsync([order.Id], ct)).Count > 0)
             throw new BookingException("BOOKING_PAYMENT_UNRESOLVED", 409);
+    }
+
+    internal async Task<HashSet<Guid>> OrdersWithUnresolvedPaymentsAsync(Guid[] orderIds, CancellationToken ct)
+    {
+        var attempts = await db.Payments.Where(p => orderIds.Contains(p.OrderId)).ToListAsync(ct);
+        return attempts.Where(p => !IsFinalNoCharge(p)).Select(p => p.OrderId).ToHashSet();
     }
 
     internal static bool IsFinalNoCharge(Payment p) =>
