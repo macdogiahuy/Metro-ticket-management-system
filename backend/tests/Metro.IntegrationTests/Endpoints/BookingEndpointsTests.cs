@@ -88,14 +88,16 @@ public sealed partial class BookingEndpointsTests(PaymentTestFactory factory)
         var payment = (await paymentResponse.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
         Assert.Equal(HttpStatusCode.Conflict, (await Send(buyer, HttpMethod.Delete, path + "?orderVersion=2", null)).StatusCode);
         Assert.Equal("NOT_AVAILABLE", (await buyer.GetFromJsonAsync<TripSuggestionResponse>(path + "/suggestion"))!.Status);
-        var payload = JsonSerializer.Serialize(new
+        var payload = Metro.IntegrationTests.Payments.StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
         {
-            eventId = Guid.NewGuid().ToString(), idempotencyKey = Guid.NewGuid().ToString(), paymentId = payment.ToString(),
-            amount = 6000, currency = "VND"
+            ["vnp_Amount"] = ((long)(6000) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={payment:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = (Guid.NewGuid().ToString()).ToString(),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = (Guid.NewGuid().ToString()).ToString(),
         });
-        using var webhook = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo") { Content = new StringContent(payload, Encoding.UTF8, "application/json") };
-        webhook.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(payload))));
+        using var webhook = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/webhooks/vnpay?{payload}");
         await Expect(await buyer.SendAsync(webhook), HttpStatusCode.OK);
         Assert.Equal("PENDING", (await buyer.GetFromJsonAsync<TripSuggestionResponse>(path + "/suggestion"))!.Status);
         await worker.ProcessAsync(0, default);

@@ -30,7 +30,7 @@ Không tạo kết nối chuyển tuyến đang hoạt động tại Cát Linh, 
 | 11 | Văn Khê | — |
 | 12 | Yên Nghĩa | — |
 
-Ví dụ mã: `HN-2A-S01`, `HN-2A-S12`, `HN-3-S01`, `HN-3-S08`. Operator là `DEMO-METRO`, mã sản phẩm vé lượt là `SINGLE_TRIP`. Migration `020_single_trip_product_code.sql` đổi mã sản phẩm cũ sang `SINGLE_TRIP` và giữ ID sản phẩm để bảo toàn liên kết giá, đơn hàng và vé.
+Ví dụ mã: `HN-2A-S01`, `HN-2A-S12`, `HN-3-S01`, `HN-3-S08`. Operator là `DEMO-METRO`, mã sản phẩm vé lượt là `SINGLE_TRIP`. Migration `021_single_trip_product_code.sql` đổi mã sản phẩm cũ sang `SINGLE_TRIP` và giữ ID sản phẩm để bảo toàn liên kết giá, đơn hàng và vé.
 
 ## Seed mới và cập nhật dữ liệu mẫu cũ
 

@@ -1,7 +1,7 @@
 import apiClient, { createIdempotencyKey, toApiProblem } from '../lib/axios';
 import type {
   FareQuoteResponse, GateBoardingTripList, GateDeviceList, JourneySearchResponse, LineCatalogResponse, MeResult, MetroMapGeometry, MetroMapLine, MetroMapResponse,
-  MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
+  MetroStationReferenceResponse, MetroStationSearchResponse, ProblemDetails, RegisterResult, ServiceStatusResponse,
   StationCatalogResponse, TicketDetail, TicketPage, TokenResult, UpsertLineGeometryRequest,
 } from './types';
 
@@ -43,6 +43,8 @@ export const metroApi = {
   map: () => unwrap<MetroMapResponse>(apiClient.get('/api/v1/metro/map', withOperator())),
   searchStations: (q: string, lineId?: string) =>
     unwrap<MetroStationSearchResponse>(apiClient.get('/api/v1/metro/stations/search', withOperator({ q, lineId }))),
+  stationReference: (stationId: string) =>
+    unwrap<MetroStationReferenceResponse>(apiClient.get(`/api/v1/metro/stations/${stationId}/reference`, withOperator())),
   journeys: (originStationId: string, destinationStationId: string) =>
     unwrap<JourneySearchResponse>(apiClient.get('/api/v1/journeys', withOperator({ originStationId, destinationStationId }))),
   fareQuote: (input: Record<string, string | undefined>) =>

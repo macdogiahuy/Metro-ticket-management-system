@@ -14,6 +14,7 @@ import {
   formatCatalogError, formatCatalogTime, formatVnd, getCatalogTicketTypes, getStatusMeta, getVietnamDateIso, orderedStopsForDirection,
   type CatalogProductType, type EligibilityGroupCode,
 } from './catalogHelpers';
+import { StationReferencePanel } from './StationReferencePanel';
 
 const navItems: { label: string; to: string; match: string[] }[] = [
   { label: 'Trang chủ', to: '/', match: ['/'] },
@@ -1511,6 +1512,7 @@ export function FigmaStationsPage() {
             </div>
           )}
         </div>
+        <StationReferencePanel stationId={selectedStation?.id} />
       </div>
     </main>
   );

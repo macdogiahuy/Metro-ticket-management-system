@@ -4615,15 +4615,199 @@ CREATE TRIGGER trg_require_child_profile_for_new_free_order
   VALUES (19, '019_profile_citizen_verification.sql', '1da8167dd15364e0aa9d5bc5d3e781a9cff73e321c81963155603d1d93682cbb');
 END $migration_019$;
 
--- 020_single_trip_product_code.sql
+-- 020_reference_content.sql
 DO $migration_020$
 BEGIN
   IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 20) THEN
     IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 20
-                   AND name = '020_single_trip_product_code.sql' AND checksum = '6c9385cfecb0b89fd7a02bd3ba6bdaf4fa9f1162ea1431b9473d79b755aebb50') THEN
+                   AND name = '020_reference_content.sql' AND checksum = 'c9a715bc265d546b4cba6f74c8288a2cb5c36933dd13b3bf7c4b50f0d4d87efb') THEN
       RAISE EXCEPTION 'Migration 020 checksum mismatch; add a new migration';
     END IF;
     RAISE NOTICE 'Migration 020 already applied';
+    RETURN;
+  END IF;
+
+-- Reference content published by the operator website: station amenities, exits and
+-- images, city bus routes and their station links, and nearby points of interest.
+-- These are read-only catalog data for the passenger app; they hold no passenger,
+-- ticket or transaction records. All rows are operator-scoped so catalog caching and
+-- access control stay consistent with metro.lines / metro.stations.
+
+CREATE TABLE IF NOT EXISTS metro.amenity_types (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    code varchar(50) NOT NULL,
+    name text NOT NULL,
+    sort_order smallint NOT NULL DEFAULT 0,
+    status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'HIDDEN')),
+    created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_amenities (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    amenity_type_id uuid NOT NULL,
+    is_available boolean NOT NULL,
+    note text,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, amenity_type_id),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (operator_id, amenity_type_id) REFERENCES metro.amenity_types (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_exits (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    exit_code varchar(10) NOT NULL,
+    name text NOT NULL,
+    sort_order smallint NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, exit_code),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_images (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    url text NOT NULL CHECK (url ~ '^https://'),
+    alt_text text,
+    sort_order smallint NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, url),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.bus_routes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    code varchar(20) NOT NULL,
+    name text NOT NULL,
+    status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'SUSPENDED', 'RETIRED')),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_bus_routes (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    bus_route_id uuid NOT NULL,
+    direction_note text,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, bus_route_id),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (operator_id, bus_route_id) REFERENCES metro.bus_routes (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS metro.poi_categories (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    code varchar(50) NOT NULL,
+    name text NOT NULL,
+    icon_url text CHECK (icon_url IS NULL OR icon_url ~ '^https://'),
+    sort_order smallint NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, code)
+);
+
+CREATE TABLE IF NOT EXISTS metro.pois (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL REFERENCES metro.operators (id),
+    category_id uuid,
+    slug varchar(120) NOT NULL CHECK (slug ~ '^[a-z0-9-]+$'),
+    name text NOT NULL,
+    address text,
+    thumbnail_url text CHECK (thumbnail_url IS NULL OR thumbnail_url ~ '^https://'),
+    opening_hours jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(opening_hours) = 'array'),
+    status text NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'HIDDEN')),
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, slug),
+    FOREIGN KEY (operator_id, category_id) REFERENCES metro.poi_categories (operator_id, id)
+);
+
+CREATE TABLE IF NOT EXISTS metro.station_pois (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    operator_id uuid NOT NULL,
+    station_id uuid NOT NULL,
+    poi_id uuid NOT NULL,
+    sort_order smallint NOT NULL DEFAULT 0,
+    updated_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+    UNIQUE (operator_id, id),
+    UNIQUE (operator_id, station_id, poi_id),
+    FOREIGN KEY (operator_id, station_id) REFERENCES metro.stations (operator_id, id) ON DELETE CASCADE,
+    FOREIGN KEY (operator_id, poi_id) REFERENCES metro.pois (operator_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS ix_station_amenities_station
+    ON metro.station_amenities (operator_id, station_id);
+CREATE INDEX IF NOT EXISTS ix_station_exits_station
+    ON metro.station_exits (operator_id, station_id);
+CREATE INDEX IF NOT EXISTS ix_station_images_station
+    ON metro.station_images (operator_id, station_id, sort_order);
+CREATE INDEX IF NOT EXISTS ix_station_bus_routes_route
+    ON metro.station_bus_routes (operator_id, bus_route_id);
+CREATE INDEX IF NOT EXISTS ix_pois_category
+    ON metro.pois (operator_id, category_id);
+CREATE INDEX IF NOT EXISTS ix_station_pois_poi
+    ON metro.station_pois (operator_id, poi_id);
+
+-- Reference content changes are catalog changes: bump the same revision consumed by
+-- /api/v1/metro/* so cached station and map overviews are rebuilt.
+CREATE OR REPLACE FUNCTION metro.bump_operation_revision_for_content()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $content_revision$
+DECLARE
+    target_operator uuid := COALESCE(NEW.operator_id, OLD.operator_id);
+BEGIN
+    INSERT INTO metro.operation_revisions (operator_id, revision)
+    VALUES (target_operator, 1)
+    ON CONFLICT (operator_id) DO UPDATE SET revision = metro.operation_revisions.revision + 1;
+    RETURN NULL;
+END $content_revision$;
+
+DO $content_triggers$
+DECLARE
+    target text;
+BEGIN
+    FOREACH target IN ARRAY ARRAY[
+        'amenity_types', 'station_amenities', 'station_exits', 'station_images',
+        'bus_routes', 'station_bus_routes', 'poi_categories', 'pois', 'station_pois'
+    ] LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trg_%s_revision ON metro.%I', target, target);
+        EXECUTE format(
+            'CREATE TRIGGER trg_%s_revision AFTER INSERT OR UPDATE OR DELETE ON metro.%I '
+            'FOR EACH ROW EXECUTE FUNCTION metro.bump_operation_revision_for_content()',
+            target, target);
+    END LOOP;
+END $content_triggers$;
+
+  INSERT INTO metro.schema_migrations (version, name, checksum)
+  VALUES (20, '020_reference_content.sql', 'c9a715bc265d546b4cba6f74c8288a2cb5c36933dd13b3bf7c4b50f0d4d87efb');
+END $migration_020$;
+
+-- 021_single_trip_product_code.sql
+DO $migration_021$
+BEGIN
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 21) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 21
+                   AND name = '021_single_trip_product_code.sql' AND checksum = '6c9385cfecb0b89fd7a02bd3ba6bdaf4fa9f1162ea1431b9473d79b755aebb50') THEN
+      RAISE EXCEPTION 'Migration 021 checksum mismatch; add a new migration';
+    END IF;
+    RAISE NOTICE 'Migration 021 already applied';
     RETURN;
   END IF;
 
@@ -4665,18 +4849,18 @@ SET code = 'SINGLE_TRIP', name = 'Vé lượt', updated_at = clock_timestamp()
 WHERE code = 'DEMO-SINGLE';
 
   INSERT INTO metro.schema_migrations (version, name, checksum)
-  VALUES (20, '020_single_trip_product_code.sql', '6c9385cfecb0b89fd7a02bd3ba6bdaf4fa9f1162ea1431b9473d79b755aebb50');
-END $migration_020$;
+  VALUES (21, '021_single_trip_product_code.sql', '6c9385cfecb0b89fd7a02bd3ba6bdaf4fa9f1162ea1431b9473d79b755aebb50');
+END $migration_021$;
 
--- 021_srs_periodic_passes.sql
-DO $migration_021$
+-- 022_srs_periodic_passes.sql
+DO $migration_022$
 BEGIN
-  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 21) THEN
-    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 21
-                   AND name = '021_srs_periodic_passes.sql' AND checksum = 'caa1aee709aa99ba19241b77745d56f39078792ed3522dfc8ed09be1d60a79b9') THEN
-      RAISE EXCEPTION 'Migration 021 checksum mismatch; add a new migration';
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 22) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 22
+                   AND name = '022_srs_periodic_passes.sql' AND checksum = 'caa1aee709aa99ba19241b77745d56f39078792ed3522dfc8ed09be1d60a79b9') THEN
+      RAISE EXCEPTION 'Migration 022 checksum mismatch; add a new migration';
     END IF;
-    RAISE NOTICE 'Migration 021 already applied';
+    RAISE NOTICE 'Migration 022 already applied';
     RETURN;
   END IF;
 
@@ -4795,18 +4979,18 @@ BEGIN
 END $periodic_passes$;
 
   INSERT INTO metro.schema_migrations (version, name, checksum)
-  VALUES (21, '021_srs_periodic_passes.sql', 'caa1aee709aa99ba19241b77745d56f39078792ed3522dfc8ed09be1d60a79b9');
-END $migration_021$;
+  VALUES (22, '022_srs_periodic_passes.sql', 'caa1aee709aa99ba19241b77745d56f39078792ed3522dfc8ed09be1d60a79b9');
+END $migration_022$;
 
--- 022_gate_devices.sql
-DO $migration_022$
+-- 023_gate_devices.sql
+DO $migration_023$
 BEGIN
-  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 22) THEN
-    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 22
-                   AND name = '022_gate_devices.sql' AND checksum = '75ee151add6ba4b236c0a8f396471d97b8212b6ff8e44a9fdb84c8cc2c143d47') THEN
-      RAISE EXCEPTION 'Migration 022 checksum mismatch; add a new migration';
+  IF EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 23) THEN
+    IF NOT EXISTS (SELECT 1 FROM metro.schema_migrations WHERE version = 23
+                   AND name = '023_gate_devices.sql' AND checksum = '75ee151add6ba4b236c0a8f396471d97b8212b6ff8e44a9fdb84c8cc2c143d47') THEN
+      RAISE EXCEPTION 'Migration 023 checksum mismatch; add a new migration';
     END IF;
-    RAISE NOTICE 'Migration 022 already applied';
+    RAISE NOTICE 'Migration 023 already applied';
     RETURN;
   END IF;
 
@@ -4835,7 +5019,7 @@ CREATE INDEX ix_gate_devices_station_active
 COMMENT ON TABLE metro.gate_devices IS 'Gate inventory by operator and station; simulated devices must be explicitly marked.';
 
   INSERT INTO metro.schema_migrations (version, name, checksum)
-  VALUES (22, '022_gate_devices.sql', '75ee151add6ba4b236c0a8f396471d97b8212b6ff8e44a9fdb84c8cc2c143d47');
-END $migration_022$;
+  VALUES (23, '023_gate_devices.sql', '75ee151add6ba4b236c0a8f396471d97b8212b6ff8e44a9fdb84c8cc2c143d47');
+END $migration_023$;
 
 COMMIT;

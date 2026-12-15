@@ -1,6 +1,6 @@
 # Danh mục thiết bị soát vé
 
-Migration `022_gate_devices.sql` bổ sung `metro.gate_devices`. Mỗi thiết bị có nhà vận hành, nhà ga, mã duy nhất trong nhà vận hành, tên, loại cổng `ENTRY`/`EXIT`/`BOTH`, trạng thái `ACTIVE`/`DISABLED`/`MAINTENANCE` và cờ `is_simulated`. Nhật ký AFC cũ được giữ nguyên.
+Migration `023_gate_devices.sql` bổ sung `metro.gate_devices`. Mỗi thiết bị có nhà vận hành, nhà ga, mã duy nhất trong nhà vận hành, tên, loại cổng `ENTRY`/`EXIT`/`BOTH`, trạng thái `ACTIVE`/`DISABLED`/`MAINTENANCE` và cờ `is_simulated`. Nhật ký AFC cũ được giữ nguyên.
 
 `GET /api/v1/gate/devices?operatorCode=...&stationId=...&action=ENTRY` trả `{ items: [...] }`, chỉ cho StationStaff/Admin có membership đang hoạt động trong nhà vận hành. `action` có thể bỏ qua để xem cả hai loại cổng. Không có thiết bị phù hợp trả danh sách rỗng; lỗi nguồn dữ liệu trả 503. Phản hồi không cache.
 
@@ -13,3 +13,5 @@ Backend kiểm tra lại thiết bị trước khi xử lý lượt quét, giữ
 Thiết bị thực tế cần được quản trị đăng ký trong danh mục với ga và loại cổng tương ứng, `is_simulated=false`; tính năng này chưa thêm màn hình quản trị thiết bị hoặc tích hợp điều khiển cổng vật lý.
 
 Ghi chú môi trường backend local hiện tại: lịch sử DB có version 019 tên `019_reference_content.sql`, trong khi repo có `019_profile_citizen_verification.sql`. Gói deploy tổng dừng ở kiểm tra checksum và rollback; không sửa tên/checksum cũ để vượt kiểm tra. Migration 022 đã được áp dụng riêng sau khi xác nhận version 021 khớp repo và cấu trúc ga hỗ trợ khóa ngoại, sau đó chạy riêng seed thiết bị. Cần đối chiếu lịch sử 019 trước khi dùng lại gói deploy tổng trên DB này. Deploy tổng và toàn bộ test soát vé đã chạy thành công trên PostgreSQL test độc lập.
+
+Sau khi đồng bộ dev có migration `020_reference_content.sql`, ba migration chưa phát hành của nhánh này được đánh số lại thành `021_single_trip_product_code.sql`, `022_srs_periodic_passes.sql` và `023_gate_devices.sql`. Các số 020/021/022 của lần chạy thử local cũ không còn là số trong gói triển khai chính thức. Không chạy deploy tổng lên DB thử cũ khi lịch sử/checksum chưa khớp; không sửa checksum để vượt kiểm tra. Chưa thay đổi DB local trong bước đồng bộ Git.

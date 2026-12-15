@@ -111,20 +111,16 @@ public sealed class CancellationRefundExchangeEndpointsTests(PaymentTestFactory 
         var paymentId = paymentDoc.RootElement.GetProperty("id").GetGuid();
 
         // Simulate successful MoMo webhook callback
-        var webhookPayload = JsonSerializer.Serialize(new
+        var webhookPayload = Metro.IntegrationTests.Payments.StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
         {
-            eventId = Guid.NewGuid().ToString(),
-            idempotencyKey = "hook-refund-1",
-            paymentId = paymentId.ToString(),
-            amount = 15000,
-            currency = "VND"
+            ["vnp_Amount"] = ((long)(15000) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={paymentId:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = (Guid.NewGuid().ToString()).ToString(),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = ("hook-refund-1").ToString(),
         });
-        using var webhookMsg = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo")
-        {
-            Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
-        };
-        webhookMsg.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(webhookPayload))));
+        using var webhookMsg = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/webhooks/vnpay?{webhookPayload}");
         var webhookRes = await client.SendAsync(webhookMsg);
         Assert.Equal(HttpStatusCode.OK, webhookRes.StatusCode);
 
@@ -234,20 +230,16 @@ public sealed class CancellationRefundExchangeEndpointsTests(PaymentTestFactory 
         using var paymentDoc = JsonDocument.Parse(await payCreated.Content.ReadAsStringAsync());
         var paymentId = paymentDoc.RootElement.GetProperty("id").GetGuid();
 
-        var webhookPayload = JsonSerializer.Serialize(new
+        var webhookPayload = Metro.IntegrationTests.Payments.StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
         {
-            eventId = Guid.NewGuid().ToString(),
-            idempotencyKey = "hook-change-1",
-            paymentId = paymentId.ToString(),
-            amount = 15000,
-            currency = "VND"
+            ["vnp_Amount"] = ((long)(15000) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={paymentId:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = (Guid.NewGuid().ToString()).ToString(),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = ("hook-change-1").ToString(),
         });
-        using var webhookMsg = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo")
-        {
-            Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
-        };
-        webhookMsg.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(webhookPayload))));
+        using var webhookMsg = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/webhooks/vnpay?{webhookPayload}");
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(webhookMsg)).StatusCode);
 
         // Process issuance job
@@ -389,20 +381,16 @@ public sealed class CancellationRefundExchangeEndpointsTests(PaymentTestFactory 
         using var paymentDoc = JsonDocument.Parse(await payCreated.Content.ReadAsStringAsync());
         var paymentId = paymentDoc.RootElement.GetProperty("id").GetGuid();
 
-        var webhookPayload = JsonSerializer.Serialize(new
+        var webhookPayload = Metro.IntegrationTests.Payments.StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
         {
-            eventId = Guid.NewGuid().ToString(),
-            idempotencyKey = "hook-refund-partial-1",
-            paymentId = paymentId.ToString(),
-            amount = 15000,
-            currency = "VND"
+            ["vnp_Amount"] = ((long)(15000) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={paymentId:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = (Guid.NewGuid().ToString()).ToString(),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = ("hook-refund-partial-1").ToString(),
         });
-        using var webhookMsg = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo")
-        {
-            Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
-        };
-        webhookMsg.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(webhookPayload))));
+        using var webhookMsg = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/webhooks/vnpay?{webhookPayload}");
         await client.SendAsync(webhookMsg);
 
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -486,20 +474,16 @@ public sealed class CancellationRefundExchangeEndpointsTests(PaymentTestFactory 
         using var paymentDoc = JsonDocument.Parse(await payCreated.Content.ReadAsStringAsync());
         var paymentId = paymentDoc.RootElement.GetProperty("id").GetGuid();
 
-        var webhookPayload = JsonSerializer.Serialize(new
+        var webhookPayload = Metro.IntegrationTests.Payments.StubPaymentGateway.BuildSignedQuery(new Dictionary<string, string>
         {
-            eventId = Guid.NewGuid().ToString(),
-            idempotencyKey = "hook-change-val-1",
-            paymentId = paymentId.ToString(),
-            amount = 15000,
-            currency = "VND"
+            ["vnp_Amount"] = ((long)(15000) * 100).ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["vnp_OrderInfo"] = $"paymentId={paymentId:D}",
+            ["vnp_ResponseCode"] = "00",
+            ["vnp_TransactionNo"] = (Guid.NewGuid().ToString()).ToString(),
+            ["vnp_TransactionStatus"] = "00",
+            ["vnp_TxnRef"] = ("hook-change-val-1").ToString(),
         });
-        using var webhookMsg = new HttpRequestMessage(HttpMethod.Post, "/api/v1/webhooks/momo")
-        {
-            Content = new StringContent(webhookPayload, Encoding.UTF8, "application/json")
-        };
-        webhookMsg.Headers.Add("X-MoMo-Signature", Convert.ToHexStringLower(HMACSHA256.HashData(
-            Encoding.UTF8.GetBytes(StubPaymentGateway.Secret), Encoding.UTF8.GetBytes(webhookPayload))));
+        using var webhookMsg = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/webhooks/vnpay?{webhookPayload}");
         await client.SendAsync(webhookMsg);
 
         await using (var scope = factory.Services.CreateAsyncScope())
